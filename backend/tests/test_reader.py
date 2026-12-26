@@ -75,3 +75,19 @@ def test_arithmetic_is_found_and_then_enforced():
     altered = apply(fitted, invoice(total=999.0))
     assert altered.explained
     assert [p.kind for p in check(laws, altered)] == ["broken law"]
+
+
+def test_a_subtotal_line_is_not_accepted_as_an_item():
+    odd = [invoice("A-9", rows=[("Crown", 1, 640.0), ("Lab", 2, 42.75)], extra="")]
+    lines = odd[0].lines
+    y = lines[-2][0].y - 3.5
+    odd[0] = Page([*odd[0].words, Word(900, "Subtotal", 0, 48, y, 12), Word(901, "725.50", 240, 276, y, 12)], 480, 800)
+    _, faults = fit(LAYOUT, [*SAMPLES, *odd], date(2026, 5, 1))
+    assert any("Subtotal" in f and "table row" in f for f in faults)
+
+
+def test_a_later_page_with_an_incomplete_row_is_stopped():
+    clean = invoice()
+    missing = next(w for w in clean.words if w.text == "40.00")
+    damaged = Page([w for w in clean.words if w.id != missing.id], 480, 800)
+    assert "incomplete row" in {p.kind for p in apply(reader(), damaged).problems}

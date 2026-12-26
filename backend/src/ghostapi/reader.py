@@ -26,6 +26,7 @@ from .values import (
 
 SLACK = 3.0  # points a word may stick out of its learned column or drift from its learned place
 YEARS_APART = 5  # a sample date further than this from the day of printing was read wrongly
+LONGEST_BLANK = 4  # characters of a mark for "no value", such as n/a
 TABLE = "table"
 
 
@@ -82,6 +83,7 @@ class Reader(BaseModel):
     notations: dict[str, list[Notation]] = {}
     blanks: dict[str, list[str]] = {}
     places: dict[str, tuple[float, float]] = {}
+    filled: list[str] = []  # columns that had a value in every row
 
 
 @dataclass
@@ -376,6 +378,11 @@ def apply(reader: Reader, page: Page) -> Reading:
         low, high = reader.places.get(text, (x, x))
         if not low - SLACK <= x <= high + SLACK:
             out.problems.append(Problem("moved", f"'{text}' has moved on the page"))
+    for row in _rows(out):
+        missing = [name for name in reader.filled if name not in row]
+        if missing:
+            words = [w for cell in row.values() for w in cell.words]
+            out.problems.append(Problem("incomplete row", f"A table row has no {', '.join(missing)}", words))
     for cell in out.cells:
         if cell.printed in reader.blanks.get(notation_key(cell), []):
             continue
@@ -404,8 +411,8 @@ def fit(layout: Layout, pages: list[Page], printed_on: date | None = None) -> tu
     faults: list[str] = []
     printed: dict[str, tuple[Kind, set[str]]] = {}
     places: dict[str, tuple[float, float]] = {}
-    for number, page in enumerate(pages, 1):
-        reading = lay(layout, page)
+    readings = [lay(layout, page) for page in pages]
+    for number, reading in enumerate(readings, 1):
         faults += [f"Page {number}: {p.kind}: {p.message}" for p in reading.problems]
         for text, x in reading.places.items():
             low, high = places.get(text, (x, x))
@@ -420,7 +427,7 @@ def fit(layout: Layout, pages: list[Page], printed_on: date | None = None) -> tu
             faults += [f"{name}: '{t}' has spaces, so it is not a code" for t in sorted(texts) if " " in t][:2]
             continue
         empty = sorted(t for t in texts if not any(c.isdigit() for c in t))
-        if len(empty) > 2:
+        if len(empty) > 2 or any(len(t) > LONGEST_BLANK for t in empty):
             faults.append(f"{name} is not a {kind}: it prints {', '.join(empty[:4])}")
         blanks[name] = empty
         filled = sorted(texts - set(empty))
@@ -430,4 +437,32 @@ def fit(layout: Layout, pages: list[Page], printed_on: date | None = None) -> tu
         if filled and not fitting:
             faults.append(f"{name}: no single {kind} notation prints all of {', '.join(filled[:4])}")
         notations[name] = fitting
-    return Reader(layout=layout, notations=notations, blanks=blanks, places=places), faults
+    filled, gaps = _always_filled(layout, readings)
+    faults += gaps
+    return Reader(layout=layout, notations=notations, blanks=blanks, places=places, filled=filled), faults
+
+
+def _rows(reading: Reading) -> list[dict[str, Cell]]:
+    rows: dict[int, dict[str, Cell]] = {}
+    for cell in reading.cells:
+        if cell.row is not None:
+            rows.setdefault(cell.row, {})[cell.name] = cell
+    return [rows[i] for i in sorted(rows)]
+
+
+def _always_filled(layout: Layout, readings: list[Reading]) -> tuple[list[str], list[str]]:
+    """Columns with a value in every row, and rows that are probably something else, such as a subtotal."""
+    rows = [row for reading in readings for row in _rows(reading)]
+    filled, faults = [], []
+    for column in layout.table.columns if layout.table and rows else []:
+        present = [row for row in rows if column.name in row]
+        if len(present) == len(rows):
+            filled.append(column.name)
+        elif not column.optional and column.kind != "text" and len(present) > len(rows) / 2:
+            odd = next(row for row in rows if column.name not in row)
+            text = " ".join(c.printed for c in odd.values())
+            faults.append(
+                f"The line '{text}' was read as a table row but has no {column.name}. If it starts with fixed text, "
+                "that text is a label with one entry for each value, using `column`"
+            )
+    return filled, faults
