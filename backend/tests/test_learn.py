@@ -72,3 +72,9 @@ def test_values_that_share_a_label_are_told_apart_by_their_columns():
     fields = [PrintedField(name=n, kind="money", label="Sum") for n in ("a", "b", "c")]
     share_columns(fields, table, [page("Item  Net   Tax   Total\nSum   1.00  0.10  1.10".replace("Item", "    "))])
     assert [f.column for f in fields] == ["net", "tax", "total"]
+
+
+def test_a_quote_that_is_not_on_its_page_is_a_fault_and_not_a_crash():
+    item = PrintedField(name="note", kind="text", free_text=True)
+    found = locate(Layout(document="", fields=[]), item, [(page("Call us"), "Call us"), (page("Bye"), "Hello")], [])
+    assert found == "'note': not every quoted text is printed like that in one place"

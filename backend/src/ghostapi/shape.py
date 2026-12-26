@@ -107,8 +107,8 @@ def locate(layout: Layout, item: PrintedField, examples: list[Example], others: 
     Returns what is wrong if there is none.
     """
     found = [(page, text, _words(page, text)) for page, text in examples if text]
-    if not found:
-        return f"'{item.name}': none of the quoted texts is printed like that in one place"
+    if not found or any(words is None for _, _, words in found):
+        return f"'{item.name}': not every quoted text is printed like that in one place"
     if labelled := _beside(layout, item, examples, found, others):
         return labelled
     left = min(w.x0 for _, _, words in found for w in words or [])
