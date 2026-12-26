@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from ghostapi.values import Ambiguous, Notation, Unreadable, candidates, prints, read, show
+from ghostapi.values import Ambiguous, Notation, Unreadable, candidates, loose, prints, read, show
 
 
 def notations(kind, *samples):
@@ -52,3 +52,9 @@ def test_another_currency_is_not_accepted():
 def test_impossible_dates_are_unreadable():
     with pytest.raises(Unreadable):
         read("date", [Notation(date="dd/mm/yyyy")], "31/02/2026")
+
+
+def test_numbers_with_varying_decimals_are_read_as_printed():
+    results = loose("number", ["13.2", "0.64", "154"])
+    assert read("number", results, "11.05") == Decimal("11.05")
+    assert loose("money", ["13.2", "0.64"]) == []

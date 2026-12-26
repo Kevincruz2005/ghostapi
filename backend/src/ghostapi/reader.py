@@ -23,6 +23,7 @@ from .values import (
     Unreadable,
     Value,
     candidates,
+    loose,
     prints,
     read,
 )
@@ -472,6 +473,7 @@ def fit(layout: Layout, pages: list[Page], printed_on: date | None = None) -> tu
         fitting = [n for n in candidates(kind, filled[0]) if all(prints(kind, n, t) for t in filled)] if filled else []
         if kind == "date":
             fitting = [n for n in fitting if all(_is_recent(n, t, printed_on or date.today()) for t in filled)]
+        fitting = fitting or loose(kind, filled)
         if filled and not fitting:
             faults.append(f"{name}: no single {kind} notation prints all of {', '.join(filled[:4])}")
         notations[name] = fitting

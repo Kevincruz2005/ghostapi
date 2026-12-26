@@ -43,7 +43,7 @@ class Notation(BaseModel, frozen=True):
     group: str = ""
     indian: bool = False
     point: str = "."
-    places: int = 0
+    places: int | None = 0  # None: as many decimals as the value happens to have
     negative: Negative = "-x"
 
 
@@ -185,13 +185,22 @@ def _parse_number(n: Notation, text: str) -> Decimal | None:
 
 
 def _show_number(n: Notation, value: Decimal) -> str:
-    whole, _, fraction = f"{abs(value):.{n.places}f}".partition(".")
+    places = max(0, -int(value.as_tuple().exponent)) if n.places is None else n.places
+    whole, _, fraction = f"{abs(value):.{places}f}".partition(".")
     if n.group:
         head, tail = whole[:-3], whole[-3:]
         step = 2 if n.indian else 3
         groups = [head[max(0, i - step) : i] for i in range(len(head), 0, -step)][::-1]
         whole = n.group.join([*groups, tail])
-    body = f"{n.before}{whole}{n.point + fraction if n.places else ''}{n.after}"
+    body = f"{n.before}{whole}{n.point + fraction if fraction else ''}{n.after}"
     if value >= 0:
         return body
     return {"-x": f"-{body}", "(x)": f"({body})", "x-": f"{body}-"}[n.negative]
+
+
+def loose(kind: Kind, texts: list[str]) -> list[Notation]:
+    """Notations for numbers whose decimals vary, such as 13.2 above 0.64. Money is never written like that."""
+    if kind != "number":
+        return []
+    free = dict.fromkeys(n.model_copy(update={"places": None}) for text in texts for n in candidates(kind, text))
+    return [n for n in free if all(prints(kind, n, t) for t in texts)]
