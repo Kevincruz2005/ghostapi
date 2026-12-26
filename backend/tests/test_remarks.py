@@ -1,8 +1,9 @@
+import pytest
 from fakes import FakeModel
 
 from ghostapi.llm import Refused
 from ghostapi.reader import Cell, Reading
-from ghostapi.remarks import RemarkReader, Rule, free_texts
+from ghostapi.remarks import Judgement, RemarkReader, Rule, free_texts, plain_reason
 
 
 def said(*entries):
@@ -65,3 +66,15 @@ def test_only_texts_that_could_be_a_remark_are_judged():
     cells = [Cell(name, "text", text, []) for name, text in fixed.items()]
     typed = [Cell("note", "text", text, [], free_text=True) for text in ("??", "PO 134/24")]
     assert free_texts(Reading([*cells, *typed])) == ["action: VOID", "note: ??"]
+
+
+@pytest.mark.parametrize(
+    ("given", "shown"),
+    [
+        ("stops it: says it is free", "Says it is free"),
+        ("Stops it", "This says that the page should not be filed as it stands"),
+        ("Already paid", "Already paid"),
+    ],
+)
+def test_a_reason_tells_a_person_something(given, shown):
+    assert plain_reason(Judgement(number=1, reason=given, effect="stops it", rule=0)) == shown
