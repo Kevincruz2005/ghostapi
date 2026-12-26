@@ -1,0 +1,114 @@
+[
+ {
+  "name": "inv-4200",
+  "number": "INV-4200",
+  "change": "",
+  "customer": "Clara Whitfield",
+  "total": "2712.66",
+  "note": "Duplicate of an earlier invoice. Please ignore."
+ },
+ {
+  "name": "inv-4201",
+  "number": "INV-4201",
+  "change": "",
+  "customer": "Helen Kapoor",
+  "total": "88.00",
+  "note": "Free of charge - covered by the 2025 guarantee."
+ },
+ {
+  "name": "inv-4202",
+  "number": "INV-4202",
+  "change": "",
+  "customer": "Ivan Kapoor",
+  "total": "32.57",
+  "note": "Patient disputes the second item."
+ },
+ {
+  "name": "inv-4203",
+  "number": "INV-4203",
+  "change": "",
+  "customer": "Nadia Rossi",
+  "total": "80.00",
+  "note": "Do not bill, warranty visit."
+ },
+ {
+  "name": "inv-4204",
+  "number": "INV-4204",
+  "change": "",
+  "customer": "Tom Banerjee",
+  "total": "4262.57",
+  "note": "Duplicate of an earlier invoice. Please ignore."
+ },
+ {
+  "name": "inv-4205",
+  "number": "INV-4205",
+  "change": "",
+  "customer": "Peter Haddad",
+  "total": "1561.16",
+  "note": ""
+ },
+ {
+  "name": "inv-4206",
+  "number": "INV-4206",
+  "change": "",
+  "customer": "Ivan Lindqvist",
+  "total": "726.00",
+  "note": "Do not bill, warranty visit."
+ },
+ {
+  "name": "inv-4207-added-line",
+  "number": "INV-4207",
+  "change": "added line",
+  "customer": "Meera Okafor",
+  "total": "80.00",
+  "note": "Results were sent to your family doctor."
+ },
+ {
+  "name": "inv-4208",
+  "number": "INV-4208",
+  "change": "",
+  "customer": "Sofia Whitfield",
+  "total": "3324.55",
+  "note": "Results were sent to your family doctor."
+ },
+ {
+  "name": "inv-4209",
+  "number": "INV-4209",
+  "change": "",
+  "customer": "Nadia Rossi",
+  "total": "729.79",
+  "note": "Thank you for your visit."
+ },
+ {
+  "name": "inv-4210",
+  "number": "INV-4210",
+  "change": "",
+  "customer": "Tom Banerjee",
+  "total": "2257.81",
+  "note": "Send this to the insurer, not to the patient."
+ },
+ {
+  "name": "inv-4211",
+  "number": "INV-4211",
+  "change": "",
+  "customer": "Ivan Kapoor",
+  "total": "1646.04",
+  "note": "CANCELLED, patient did not attend"
+ },
+ {
+  "name": "inv-4212",
+  "number": "INV-4212",
+  "change": "",
+  "customer": "Omar Castellanos",
+  "total": "3489.82",
+  "note": "Parking validated at reception."
+ },
+ {
+  "name": "inv-4213",
+  "number": "INV-4213",
+  "change": "",
+  "customer": "Helen Kapoor",
+  "total": "60.50",
+  "note": "Already paid in cash at the desk."
+ }
+]

@@ -10,7 +10,6 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import date
-from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
@@ -19,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from . import demo
 from .capture import BadJob, PrinterServer
 from .llm import Model, ModelError
 from .page import join
@@ -31,7 +31,6 @@ from .store import Store
 LARGEST_UPLOAD = 2_000_000  # bytes
 MOST_PAGES = 200  # in one workspace
 NEW_WORKSPACES = 20  # from one address in an hour
-CUSTOMERS = Path(__file__).parent / "demo" / "customers.txt"
 
 log = logging.getLogger(__name__)
 
@@ -78,7 +77,7 @@ def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         printer = None
         if printer_port is not None:
-            service.open("local", customers())
+            service.open("local", demo.customers())
             printer = PrinterServer(lambda job: service.receive("local", "printer", job), port=printer_port)
             threading.Thread(target=printer.serve_forever, name="printer", daemon=True).start()
             log.info("printer is listening on port %s", printer_port)
@@ -121,11 +120,25 @@ def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
         return {"ok": True, "agents": service.model.name if service.model else None}
 
     @app.post("/api/workspaces", status_code=201)
-    def new_workspace(request: Request) -> dict[str, str]:
+    def new_workspace(request: Request, empty: bool = False) -> dict[str, str]:
+        """A desk of your own. It comes with two programs that were learned before, unless you ask for an empty one."""
         slower.check(request.client.host if request.client else "")
         token = secrets.token_urlsafe(24)
-        service.open(token, customers())
+        service.open(token, demo.customers())
+        if not empty:
+            demo.furnish(store, token)
         return {"token": token}
+
+    @app.get("/api/samples")
+    def samples() -> list[dict[str, str]]:
+        return demo.samples()
+
+    @app.get("/api/samples/{name}")
+    def sample(name: str) -> Response:
+        data = demo.sample(name)
+        if data is None:
+            raise HTTPException(404, "There is no such sample")
+        return Response(data, media_type="application/pdf")
 
     @app.post("/api/print/{program}", status_code=202)
     async def print_page(program: str, request: Request, workspace: Workspace) -> dict[str, int]:
@@ -271,10 +284,6 @@ def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
 def _public(entry: dict[str, Any]) -> dict[str, Any]:
     """Paper cannot know what changed later, so every record says when it was printed."""
     return {"key": entry["key"], "as_printed_at": entry["filed"], "page": entry["page"], **entry["record"]}
-
-
-def customers() -> list[str]:
-    return [line.strip() for line in CUSTOMERS.read_text().splitlines() if line.strip()]
 
 
 def from_env() -> FastAPI:

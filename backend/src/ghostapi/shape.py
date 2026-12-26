@@ -5,7 +5,7 @@ examples. Finding the fixed text, the table and the area that holds every quoted
 """
 
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from itertools import product
 
 from .page import Page, Word, join, phrases
@@ -22,6 +22,7 @@ from .reader import (
     present,
     stacks,
 )
+from .values import candidates
 
 Example = tuple[Page, str]  # a page and the text the field has on it, empty if it is not there
 
@@ -47,17 +48,35 @@ def headings(pages: list[Page]) -> tuple[list[str], set[str]]:
     return list(widest), {h for h in widest if any(h not in v for v in variants)}
 
 
-def fixed_text(pages: list[Page], layout: Layout) -> list[str]:
-    """Text without digits that stands on every page and is not already explained by the layout."""
+def fixed_text(pages: list[Page], layout: Layout, *, digits: bool = False) -> list[str]:
+    """Text that stands on every page and is not already explained by the layout.
+
+    Text with digits, such as an address in a letterhead, only counts once everything else has been explained. Until
+    then it could still turn out to be a value that happened not to change. A date never counts.
+    """
     taken = [_prepared(layout, page)[1] for page in pages]
-    texts = {join(run) for page in pages[:5] for line in page.lines for group in phrases(line) for run in _runs(group)}
+    texts = {
+        join(run)
+        for page, used in zip(pages[:5], taken, strict=False)
+        for line in page.lines
+        for group in phrases([w for w in line if w.id not in used])
+        for run in _runs(group, _is_date if digits else _has_digit)
+    }
     whole = [t for t in texts if all(find(p, t, used) for p, used in zip(pages, taken, strict=True))]
     return sorted(t for t in whole if not any(t != other and f" {t} " in f" {other} " for other in whole))
 
 
-def _runs(group: list[Word]) -> Iterator[list[Word]]:
-    """Beginnings of a phrase, longest first, up to its first word with a digit."""
-    stop = next((i for i, w in enumerate(group) if any(c.isdigit() for c in w.text)), len(group))
+def _has_digit(text: str) -> bool:
+    return any(c.isdigit() for c in text)
+
+
+def _is_date(text: str) -> bool:
+    return bool(candidates("date", text))
+
+
+def _runs(group: list[Word], stops: Callable[[str], bool]) -> Iterator[list[Word]]:
+    """Beginnings of a phrase, longest first, up to its first word that cannot be fixed text."""
+    stop = next((i for i, w in enumerate(group) if stops(w.text)), len(group))
     yield from (group[:end] for end in range(stop, 0, -1))
 
 
@@ -87,7 +106,7 @@ def locate(layout: Layout, item: PrintedField, examples: list[Example], others: 
     found = [(page, text, _words(page, text)) for page, text in examples if text]
     if not found:
         return f"'{item.name}': none of the quoted texts is printed like that in one place"
-    if labelled := _beside(layout, item, examples, found):
+    if labelled := _beside(layout, item, examples, found, others):
         return labelled
     left = min(w.x0 for _, _, words in found for w in words or [])
     right = max(w.x1 for _, _, words in found for w in words or [])
@@ -119,7 +138,9 @@ def locate(layout: Layout, item: PrintedField, examples: list[Example], others: 
     )
 
 
-def _beside(layout: Layout, item: PrintedField, examples: list[Example], found: list) -> PrintedField | None:
+def _beside(
+    layout: Layout, item: PrintedField, examples: list[Example], found: list, others: list[Page]
+) -> PrintedField | None:
     """Agents sometimes quote a value without saying that it has a label. Find the label they left out."""
     labels, columns = set(), set()
     for page, _, words in found:
@@ -138,7 +159,7 @@ def _beside(layout: Layout, item: PrintedField, examples: list[Example], found: 
         trial = layout.model_copy(update={"fields": [*layout.fields, guess]})
         cells = [[c for c in lay(trial, page).cells if c.name == item.name] for page, _ in examples]
         if all((c[0].printed if c else "") == text for c, (_, text) in zip(cells, examples, strict=True)):
-            guess.optional = not all(cells)
+            guess.optional = not all(find(page, label, set()) for page in [*(p for p, _ in examples), *others])
             return guess
     return None
 

@@ -1,0 +1,52 @@
+"""What a visitor finds on the desk: two programs whose layouts were already learned, and pages to print."""
+
+import json
+from importlib import resources
+from typing import Any
+
+from ..store import Store, now
+
+HERE = resources.files(__name__)
+
+
+def customers() -> list[str]:
+    return [line.strip() for line in HERE.joinpath("customers.txt").read_text().splitlines() if line.strip()]
+
+
+def samples() -> list[dict[str, str]]:
+    """Invoices that GnuCash printed, for visitors to print again."""
+    return json.loads(HERE.joinpath("samples.json").read_text())
+
+
+def sample(name: str) -> bytes | None:
+    if name not in {s["name"] for s in samples()}:
+        return None
+    return HERE.joinpath("jobs", f"{name}.pdf").read_bytes()
+
+
+def furnish(store: Store, workspace: str) -> None:
+    """Copy the recorded workspace into a new one. Numbers are given out again, so references are followed."""
+    seed: dict[str, list[dict[str, Any]]] = json.loads(HERE.joinpath("seed.json").read_text())
+    pages: dict[int, int] = {}
+    layouts: dict[int, int] = {}
+    moment = now()
+    with store.together():
+        for row in seed["layout"]:
+            old = row.pop("id")
+            layouts[old] = store.add("layout", **row | {"workspace": workspace, "created": moment, "sources": []})
+        for row in seed["page"]:
+            old = row.pop("id")
+            job = HERE.joinpath("jobs", row.pop("file")).read_bytes()
+            changes = {"workspace": workspace, "received": moment, "job": job, "layout": layouts.get(row["layout"])}
+            pages[old] = store.add("page", **row | changes)
+        for old, row in zip(layouts, seed["layout"], strict=True):
+            store.change("layout", {"id": layouts[old]}, sources=[pages[p] for p in row["sources"] if p in pages])
+        for table in ("entry", "event", "saved_test", "remark"):
+            for row in seed[table]:
+                row.pop("id", None)
+                row |= {"workspace": workspace}
+                if row.get("page"):
+                    row["page"] = pages[row["page"]]
+                if "filed" in row:
+                    row["filed"] = moment
+                store.add(table, **row)

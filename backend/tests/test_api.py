@@ -10,11 +10,11 @@ from ghostapi.store import Store
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(api, "customers", lambda: sorted(CUSTOMERS))
+    monkeypatch.setattr(api.demo, "customers", lambda: sorted(CUSTOMERS))
     service = Service(Store(), Agents(), patience=0)  # type: ignore[arg-type]
     with TestClient(api.create_app(service)) as client:
         client.service = service  # type: ignore[attr-defined]
-        token = client.post("/api/workspaces").json()["token"]
+        token = client.post("/api/workspaces?empty=true").json()["token"]
         client.headers["authorization"] = f"Bearer {token}"
         yield client
 
@@ -57,3 +57,23 @@ def test_bad_requests_get_a_reason(client):
     page = send(client, slip("A-1"))[0]
     refused = client.post(f"/api/pages/{page}/decision", json={"action": "file"})
     assert (refused.status_code, "not read completely" in refused.json()["detail"]) == (409, True)
+
+
+def test_a_new_desk_has_two_learned_programs_that_still_read_every_page(client, monkeypatch):
+    monkeypatch.undo()  # this desk comes with its own customers
+    token = client.post("/api/workspaces").json()["token"]
+    client.headers["authorization"] = f"Bearer {token}"
+    state = client.get("/api/state").json()
+    assert {x["program"] for x in state["layouts"] if x["trusted"]} == {"medibill", "gnucash"}
+    assert {p["status"] for p in state["pages"]} == {"filed", "held"}
+    assert client.post("/api/tests/run").json()["failed"] == 0
+    for page in state["pages"]:
+        detail = client.get(f"/api/pages/{page['id']}").json()
+        explained = detail["fixed"] + [w for cell in detail["cells"] for w in cell["words"]]
+        assert sorted(explained) == [w["id"] for w in detail["words"]]
+
+
+def test_samples_can_be_fetched_by_name_only(client):
+    name = client.get("/api/samples").json()[0]["name"]
+    assert client.get(f"/api/samples/{name}").content.startswith(b"%PDF-")
+    assert client.get("/api/samples/..%2Fseed").status_code == 404
