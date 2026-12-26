@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from .laws import Law, mine
 from .llm import Model, ModelError
 from .page import Page, join, phrases, plain
-from .reader import Column, Layout, PrintedField, Reader, Table, apply, find, fit, lay
+from .reader import SLACK, Column, Layout, PrintedField, Reader, Table, apply, find, fit, lay
 from .shape import fixed_text, headings, locate, placed_quotes, widen
 from .values import Kind
 
@@ -42,6 +42,8 @@ blocks: one entry for each other kind of value, never one per page: names and ad
   empty text if that page has none. Text that is the same on every page is not a value, unless it is a date.
 
 Fixed text can be broken over two lines, with its value beside either one; copy it as one label.
+document: what one page is, in one or two words, such as invoice or delivery note.
+
 Every word on the pages must belong to fixed text, a heading or exactly one value.
 - kind is code for identifiers without spaces, text for names and free writing, and date, money, number or percent when
   every value is one.
@@ -110,14 +112,28 @@ class NamedBlock(BaseModel):
 class Meaning(BaseModel):
     """What the writer gives back."""
 
-    document: str
     columns: list[NamedColumn]
     labels: list[NamedLabel]
     blocks: list[NamedBlock]
+    document: str
 
 
 def picture(page: Page) -> str:
-    return "\n".join(" ".join(f"[{join(g)}]" for g in phrases(line)) for line in page.lines)
+    """The page as the writer sees it. A line that only goes on with the text above it says so."""
+    rows = []
+    above: list[tuple[float, str]] = []  # left edge and text of the phrases one line up
+    for line in page.lines:
+        groups = [(g[0].x0, join(g)) for g in phrases(line)]
+        wrapped = all(
+            any(abs(x - left) <= SLACK and re.search("[a-z]", text) for left, text in above) for x, _ in groups
+        )
+        if len(above) >= 3 and len(groups) < len(above) / 2 and wrapped:
+            rows.append("   " + " ".join(f"(goes on with the text above it: {text})" for _, text in groups))
+            above = [next((g for g in groups if abs(g[0] - left) <= SLACK), (left, text)) for left, text in above]
+        else:
+            rows.append(" ".join(f"[{text}]" for _, text in groups))
+            above = groups
+    return "\n".join(rows)
 
 
 def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list[str], list[str]]:
