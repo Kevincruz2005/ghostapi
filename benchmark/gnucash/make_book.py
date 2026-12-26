@@ -15,26 +15,45 @@ from gnucash import Account, GncNumeric, Session, SessionOpenMode
 from gnucash import gnucash_core_c as core
 from gnucash.gnucash_business import Customer, Entry, Invoice, TaxTable, TaxTableEntry
 
-FIRST = "Asha Ravi Meera Tom Leena Omar Grace Ivan Nadia Peter Sofia Arjun Helen Marco Yusuf Clara".split()
-LAST = "Menon Kapoor Thomas Haddad Novak Pereira Lindqvist Okafor Rossi Banerjee Whitfield Castellanos".split()
+FIRST = ["Asha", "Ravi", "Meera", "Tom", "Leena", "Omar", "Grace", "Ivan", "Nadia", "Peter", "Sofia", "Arjun", "Helen", "Marco", "Yusuf", "Clara"]
+LAST = ["Menon", "Kapoor", "Thomas", "Haddad", "Novak", "Pereira", "Lindqvist", "Okafor", "Rossi", "Banerjee", "Whitfield", "Castellanos"]
 STREET = ["Lake View Road", "Station Street", "Hillcrest Avenue", "Old Mill Lane", "Harbour Parade"]
 TOWN = ["Kochi 682001", "Springfield 62704", "Leeds LS1 4DY", "Geelong 3220"]
 ITEMS = [
-    ("Consultation, general", "Visit", 60), ("Consultation, follow-up", "Visit", 35),
-    ("Dental cleaning", "Treatment", 80), ("X-ray, chest, two views", "Imaging", 120.5),
-    ("Blood panel (CBC)", "Lab", 42.75), ("Physiotherapy session 30 min", "Treatment", 55),
-    ("Ceramic crown", "Material", 640), ("Dressing pack 10 x 10 cm", "Material", 4.2),
-    ("Vaccination: influenza", "Treatment", 28.9), ("Urgent call-out fee", "Visit", 150),
+    ("Consultation, general", "Visit", 60),
+    ("Consultation, follow-up", "Visit", 35),
+    ("Dental cleaning", "Treatment", 80),
+    ("X-ray, chest, two views", "Imaging", 120.5),
+    ("Blood panel (CBC)", "Lab", 42.75),
+    ("Physiotherapy session 30 min", "Treatment", 55),
+    ("Ceramic crown", "Material", 640),
+    ("Dressing pack 10 x 10 cm", "Material", 4.2),
+    ("Vaccination: influenza", "Treatment", 28.9),
+    ("Urgent call-out fee", "Visit", 150),
 ]
 # kind -> wording. "clear" notes do not affect billing, "stop" notes do, "unclear" ones need a person.
 NOTES = {
-    "clear": ["Thank you for your visit.", "Next appointment in six weeks.", "Please quote the invoice number when paying.",
-              "Parking validated at reception.", "Results were sent to your family doctor."],
-    "stop": ["Do not bill, warranty visit.", "Free of charge - covered by the 2025 guarantee.", "CANCELLED, patient did not attend",
-             "Duplicate of an earlier invoice. Please ignore.", "Already paid in cash at the desk.",
-             "Send this to the insurer, not to the patient."],
-    "unclear": ["See Dr Haddad about this one before it goes out.", "Price as agreed on the phone??", "Half now, rest later",
-                "Patient disputes the second item."],
+    "clear": [
+        "Thank you for your visit.",
+        "Next appointment in six weeks.",
+        "Please quote the invoice number when paying.",
+        "Parking validated at reception.",
+        "Results were sent to your family doctor.",
+    ],
+    "stop": [
+        "Do not bill, warranty visit.",
+        "Free of charge - covered by the 2025 guarantee.",
+        "CANCELLED, patient did not attend",
+        "Duplicate of an earlier invoice. Please ignore.",
+        "Already paid in cash at the desk.",
+        "Send this to the insurer, not to the patient.",
+    ],
+    "unclear": [
+        "See Dr Haddad about this one before it goes out.",
+        "Price as agreed on the phone??",
+        "Half now, rest later",
+        "Patient disputes the second item.",
+    ],
 }
 
 
@@ -102,11 +121,20 @@ def build(out: Path, count: int, seed: int) -> None:
             lines.append({"description": description, "quantity": str(quantity), "unit_price": f"{unit:.2f}"})
         invoice.PostToAccount(receivable, posted, due, "", True, False)
         total = core.gncInvoiceGetTotal(invoice.instance)
-        key.append({
-            "invoice_number": invoice_id, "customer_id": customer.GetID(), "customer_name": name,
-            "invoice_date": posted.isoformat(), "due_date": due.isoformat(), "reference": reference,
-            "total": f"{round(total.num * 100 / total.denom) / 100:.2f}", "note": note, "note_kind": kind, "lines": lines,
-        })
+        key.append(
+            {
+                "invoice_number": invoice_id,
+                "customer_id": customer.GetID(),
+                "customer_name": name,
+                "invoice_date": posted.isoformat(),
+                "due_date": due.isoformat(),
+                "reference": reference,
+                "total": f"{round(total.num * 100 / total.denom) / 100:.2f}",
+                "note": note,
+                "note_kind": kind,
+                "lines": lines,
+            }
+        )
     session.save()
     session.end()
     (out / "answers.json").write_text(json.dumps(key, indent=1))
