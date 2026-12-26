@@ -32,7 +32,7 @@ def openapi_for(layouts: list[Layout], server: str) -> dict[str, Any]:
         paths[f"/v1/{name}"] = {"get": _operation(f"List every {layout.document} that was printed and checked", {
             "type": "object", "properties": {"count": {"type": "integer"}, "records": {
                 "type": "array", "items": {"$ref": f"#/components/schemas/{name}"}}}},
-            [{"name": f.name, "in": "query", "schema": TYPES[f.kind]} for f in filters])}  # fmt: skip
+            [{"name": n, "in": "query", "schema": TYPES[f.kind]} for f in filters for n in _filters(f)])}  # fmt: skip
         paths[f"/v1/{name}/{{key}}"] = {"get": _operation(
             f"One {layout.document} by its number", {"$ref": f"#/components/schemas/{name}"},
             [{"name": "key", "in": "path", "required": True, "schema": {"type": "string"}}])}  # fmt: skip
@@ -49,6 +49,10 @@ def openapi_for(layouts: list[Layout], server: str) -> dict[str, Any]:
         "components": {"schemas": schemas, "securitySchemes": {"token": {"type": "http", "scheme": "bearer"}}},
         "security": [{"token": []}],
     }
+
+
+def _filters(item: PrintedField) -> list[str]:
+    return [item.name, f"{item.name}_from", f"{item.name}_to"] if item.kind == "date" else [item.name]
 
 
 def _common(name: str) -> dict[str, Any]:

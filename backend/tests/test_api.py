@@ -36,7 +36,10 @@ def test_a_printed_page_becomes_an_api_record(client):
     assert record["lines"][0]["quantity"] == "3"
     assert record["as_printed_at"]
     assert client.get("/v1/invoice", params={"customer_name": "Leena Rossi"}).json()["count"] == 1
+    early_april = {"invoice_date_from": "2026-04-01", "invoice_date_to": "2026-04-05"}
+    assert [r["key"] for r in client.get("/v1/invoice", params=early_april).json()["records"]] == ["A-2"]
     described = client.get("/v1/openapi.json").json()
+    assert "invoice_date_to" in {p["name"] for p in described["paths"]["/v1/invoice"]["get"]["parameters"]}
     assert described["components"]["schemas"]["invoice"]["properties"]["invoice_date"]["format"] == "date"
 
 

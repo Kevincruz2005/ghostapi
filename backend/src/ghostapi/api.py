@@ -24,6 +24,7 @@ from .capture import BadJob, PrinterServer
 from .llm import Model, ModelError
 from .page import join
 from .reader import apply
+from .records import MOST, public, search
 from .remarks import Action
 from .schema import openapi_for
 from .service import NotPossible, Service, laws_of, means, page_of, reader_of
@@ -260,36 +261,26 @@ def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
 
     @app.get("/v1/{document}")
     def records(document: str, request: Request, workspace: Workspace, limit: int = 50) -> dict[str, Any]:
-        """Filed records of one kind of document. Any other query parameter filters by that value."""
+        """Filed records of one kind of document. Any other query parameter filters by that value.
+
+        For a date, `invoice_date_from` and `invoice_date_to` give a range.
+        """
         wanted = {k: v for k, v in request.query_params.items() if k != "limit"}
-        found = [
-            entry
-            for entry in store.find("entry", "id DESC", workspace=workspace, document=document.replace("-", " "))
-            if all(str(entry["record"].get(k)) == v for k, v in wanted.items())
-        ]
-        return {
-            "document": document,
-            "count": len(found),
-            "records": [_public(e) for e in found[: max(1, min(limit, 200))]],
-        }
+        found = search(store, workspace, document.replace("-", " "), wanted)
+        return {"document": document, "count": len(found), "records": found[: max(1, min(limit, MOST))]}
 
     @app.get("/v1/{document}/{key:path}")
     def record(document: str, key: str, workspace: Workspace) -> dict[str, Any]:
         entry = store.one("entry", workspace=workspace, document=document.replace("-", " "), key=key)
         if not entry:
             raise HTTPException(404, f"No {document} {key} has been printed")
-        return _public(entry)
+        return public(entry)
 
     # In the container one server gives out both halves. During development the frontend has its own.
     folder = os.environ.get("GHOSTAPI_FRONTEND")
     if folder:
         app.mount("/", StaticFiles(directory=folder, html=True), name="frontend")
     return app
-
-
-def _public(entry: dict[str, Any]) -> dict[str, Any]:
-    """Paper cannot know what changed later, so every record says when it was printed."""
-    return {"key": entry["key"], "as_printed_at": entry["printed"], "page": entry["page"], **entry["record"]}
 
 
 def from_env() -> FastAPI:
