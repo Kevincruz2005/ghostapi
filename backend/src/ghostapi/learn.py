@@ -191,14 +191,14 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
 
 
 def merged(blocks: list[NamedBlock], wording: list[str]) -> list[tuple[NamedBlock, dict[int, str]]]:
-    """One entry per name, with fixed text removed from the quotes."""
+    """One entry per name, without the fixed text that stands before or after a quote."""
     result: dict[str, tuple[NamedBlock, dict[int, str]]] = {}
     for block in blocks:
         _, quotes = result.setdefault(block.name, (block, {}))
         for quote in block.quotes:
             text = plain(quote.text)
             for fixed in wording:
-                text = text.replace(fixed, " ")
+                text = text.strip().removeprefix(fixed).removesuffix(fixed)
             text = " ".join(text.split())
             if len(text) > len(quotes.get(quote.page, "")):
                 quotes[quote.page] = text
