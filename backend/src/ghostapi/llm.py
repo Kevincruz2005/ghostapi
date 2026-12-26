@@ -1,6 +1,7 @@
 """The one place that talks to a language model."""
 
 import json
+import logging
 import os
 import threading
 import time
@@ -10,6 +11,9 @@ from typing import Any, TypeVar
 import httpx
 from pydantic import BaseModel, ValidationError
 
+LONGEST = 8000  # tokens in one answer, including the reasoning before it
+TEMPERATURE = 0.2  # at the default of 1 some answers never end
+log = logging.getLogger(__name__)
 Answer = TypeVar("Answer", bound=BaseModel)
 
 
@@ -48,7 +52,7 @@ class Model:
         self.usage = Usage()
         self._lock = threading.Lock()
         self._http = httpx.Client(base_url=base_url, headers={"api-key": api_key, "Authorization": f"Bearer {api_key}"},
-                                  timeout=120)  # fmt: skip
+                                  timeout=60)  # fmt: skip
 
     @classmethod
     def from_env(cls) -> "Model":
@@ -58,15 +62,19 @@ class Model:
         except KeyError as missing:
             raise ModelError(f"{missing.args[0]} is not set") from missing
 
-    def ask(self, shape: type[Answer], messages: list[dict[str, str]], effort: str = "medium") -> Answer:
+    def ask(self, shape: type[Answer], messages: list[dict[str, str]], effort: str = "medium",
+            temperature: float = TEMPERATURE) -> Answer:  # fmt: skip
         """Ask for an answer of a given shape. Retries when the service is busy or the answer does not fit."""
         body = {
-            "model": self.name, "messages": messages, "reasoning_effort": effort, "max_completion_tokens": 16000,
+            "model": self.name, "messages": messages, "reasoning_effort": effort, "max_completion_tokens": LONGEST,
+            "temperature": temperature,
             "response_format": {"type": "json_schema", "json_schema": {
                 "name": shape.__name__, "strict": True, "schema": strict(shape.model_json_schema())}},
         }  # fmt: skip
         reason = ""
         for attempt in range(5):
+            if reason:
+                log.warning("asking for %s again: %s", shape.__name__, reason)
             started = time.monotonic()
             try:
                 response = self._http.post("chat/completions", json=body)
@@ -77,6 +85,9 @@ class Model:
             if response.status_code == 429 or response.status_code >= 500:
                 reason = f"service answered {response.status_code}"
                 time.sleep(min(30.0, float(response.headers.get("retry-after", 2**attempt))))
+                continue
+            if response.status_code == 400 and "content_filter" in response.text:
+                reason = "the service blocked its own answer"
                 continue
             if response.is_error:
                 raise ModelError(f"service answered {response.status_code}: {response.text[:300]}")

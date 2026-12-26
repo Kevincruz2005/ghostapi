@@ -6,14 +6,16 @@ about what a value is, the layout goes back to the writer.
 """
 
 import re
+import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import date
 
 from pydantic import BaseModel
 
 from .laws import Law, mine
-from .llm import Model
+from .llm import Model, ModelError
 from .page import Page, join, phrases, plain
 from .reader import Column, Layout, PrintedField, Reader, Table, apply, find, fit, lay
 from .shape import fixed_text, headings, locate, placed_quotes, widen
@@ -21,7 +23,9 @@ from .values import Kind
 
 MIN_PAGES = 3
 SHOWN = 5  # pages the writer sees; it is tested on all of them
-ROUNDS = 6
+ROUNDS = 5
+WRITERS = {"writer A": 0.2, "writer B": 0.7}  # name and temperature; the second one tries bolder answers
+Tell = Callable[[str, str], None]
 
 WRITER = """You say what the values on printed business pages mean, so that code can read every later page.
 You see sample pages from one program. Each line lists its phrases as [text]. Code has compared the pages and tells
@@ -70,8 +74,7 @@ class Lesson:
 
 
 class CannotLearn(Exception):
-    def __init__(self, faults: list[str], layout: Layout | None = None):
-        self.layout = layout
+    def __init__(self, faults: list[str]):
         super().__init__("; ".join(faults[:3]) or "no layout found")
         self.faults = faults
 
@@ -162,7 +165,9 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
     used: set[str] = set()
     for item in layout.fields:
         if item.name in used:  # two values were given one name, so the later one is called after its label
-            item.name = "_".join(re.findall(r"[a-z0-9]+", (item.label or f"other {item.name}").lower()))
+            item.name = "_".join(
+                re.findall(r"[a-z0-9]+", f"{item.label or 'other ' + item.name} {item.column or ''}".lower())
+            )
         if item.name in used:
             faults.append(f"The name '{item.name}' is used twice outside the table")
         used.add(item.name)
@@ -214,10 +219,34 @@ def varied(pages: list[Page], count: int) -> list[Page]:
 
 
 def learn(model: Model, pages: list[Page], printed_on: date | None = None, needs: tuple[str, ...] = (),
-          tell: Callable[[str, str], None] = lambda who, what: None) -> Lesson:  # fmt: skip
-    """Learn one layout from pages that share it. `needs` names values that the work afterwards cannot do without."""
+          tell: Tell = lambda who, what: None) -> Lesson:  # fmt: skip
+    """Learn one layout from pages that share it. `needs` names values that the work afterwards cannot do without.
+
+    Several writers work separately. The first layout that passes every check is taken and the others stop.
+    """
     if len(pages) < MIN_PAGES:
         raise CannotLearn([f"{len(pages)} pages are too few to tell fixed text from values; {MIN_PAGES} are needed"])
+    done = threading.Event()
+    failure = CannotLearn([])
+    with ThreadPoolExecutor(len(WRITERS)) as pool:
+        jobs = [
+            pool.submit(_write, model, pages, printed_on or date.today(), needs, temperature, done, name, tell)
+            for name, temperature in WRITERS.items()
+        ]
+        for job in as_completed(jobs):
+            try:
+                return job.result()
+            except (CannotLearn, ModelError) as error:
+                failure = error if isinstance(error, CannotLearn) else CannotLearn([str(error)])
+            finally:
+                if not job.exception():
+                    done.set()
+    raise failure
+
+
+def _write(model: Model, pages: list[Page], printed_on: date, needs: tuple[str, ...], temperature: float,
+           done: threading.Event, name: str, tell: Tell) -> Lesson:  # fmt: skip
+    """One writer: propose a layout, let code test it, correct it, and have the checker agree."""
     shown = varied(pages, SHOWN)
     samples = "\n\n".join(f"Page {i}\n{picture(p)}" for i, p in enumerate(shown, 1))
     messages = [
@@ -226,30 +255,36 @@ def learn(model: Model, pages: list[Page], printed_on: date | None = None, needs
     ]
     ordered = shown + [p for p in pages if not any(p is s for s in shown)]
     faults: list[str] = []
-    layout = None
     for attempt in range(1, ROUNDS + 1):
-        tell("writer", "Describing the layout" if attempt == 1 else "Correcting the layout")
-        meaning = model.ask(Meaning, messages)
+        if done.is_set():
+            break
+        tell(name, "Describing the layout" if attempt == 1 else "Correcting the layout")
+        meaning = model.ask(Meaning, messages, temperature=temperature)
         layout, faults, unplaced = build(meaning, ordered, len(shown))
-        reader, more = fit(layout, ordered, printed_on)
-        if more:
-            faults += unplaced + short(more)
+        reader, unread = fit(layout, ordered, printed_on)
+        if unread:
+            faults += unplaced + short(unread)
         always = {f.name for f in layout.fields if not f.optional}
         faults += [
             f"Every page needs a value called '{n}'. Name the one that all pages have" for n in needs if n not in always
         ]
-        if not faults:
-            faults = second_look(model, reader, shown)
-            tell("checker", "Read the pages by eye and agrees" if not faults else f"Disagrees: {faults[0]}")
+        if faults:
+            tell("tester", f"{name}: {len(faults)} faults, first: {faults[0]}")
         else:
-            tell("tester", f"{len(faults)} things not explained, first: {faults[0]}")
+            faults = second_look(model, reader, shown)
+            tell(
+                "checker", f"{name}: disagrees. {faults[0]}" if faults else f"{name}: read the pages by eye and agrees"
+            )
         if not faults:
             readings = [apply(reader, p) for p in ordered]
             return Lesson(reader, mine(readings), attempt, len(pages))
-        messages = [*messages[:2], {"role": "assistant", "content": meaning.model_dump_json()},
-                    {"role": "user", "content": "Code tried this on all sample pages. Fix these faults and "
-                                                "answer again in full:\n" + "\n".join(faults[:20])}]  # fmt: skip
-    raise CannotLearn(faults, layout)
+        advice = "Code tried this on all sample pages. Fix these faults and answer again in full:\n"
+        messages = [
+            *messages[:2],
+            {"role": "assistant", "content": meaning.model_dump_json()},
+            {"role": "user", "content": advice + "\n".join(faults[:20])},
+        ]
+    raise CannotLearn(faults)
 
 
 def second_look(model: Model, reader: Reader, pages: list[Page]) -> list[str]:
