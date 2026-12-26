@@ -69,7 +69,7 @@ def test_arithmetic_is_found_and_then_enforced():
     fitted = reader()
     laws = mine([apply(fitted, p) for p in SAMPLES])
     assert {str(law) for law in laws} >= {
-        "total = sum of amount over all rows",
+        "total = the amount column added up",
         "in every row, amount = quantity x unit_price",
     }
     altered = apply(fitted, invoice(total=999.0))
