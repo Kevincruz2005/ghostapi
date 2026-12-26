@@ -132,3 +132,15 @@ def test_amounts_and_dates_cannot_pass_as_text():
             item.kind = "text"
     _, faults = fit(layout, SAMPLES, date(2026, 5, 1))
     assert [f.rpartition("so its kind is ")[2] for f in faults] == ["date, not text", "money, not text"]
+
+
+def test_amounts_are_checked_even_if_they_were_called_numbers():
+    layout = LAYOUT.model_copy(deep=True)
+    assert layout.table
+    for item in [*layout.fields, *layout.table.columns]:
+        if item.kind == "money":
+            item.kind = "number"
+    fitted, faults = fit(layout, SAMPLES, date(2026, 5, 1))
+    assert not faults
+    laws = mine([apply(fitted, p) for p in SAMPLES])
+    assert "total = the amount column added up" in {str(law) for law in laws}

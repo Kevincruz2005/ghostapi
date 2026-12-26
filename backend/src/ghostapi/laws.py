@@ -4,13 +4,14 @@ Nobody tells GhostAPI that net plus tax is the total. It tries small equations o
 keeps those that hold on every sample and are not trivially true. A later page that breaks one is not acted on.
 """
 
+import re
 from collections.abc import Iterator
 from decimal import Decimal
 from itertools import combinations, permutations
 
 from pydantic import BaseModel
 
-from .reader import Problem, Reading
+from .reader import Cell, Problem, Reading
 from .values import NUMERIC
 
 CENT = Decimal("0.011")  # rounding to a cent
@@ -109,10 +110,15 @@ def check(laws: list[Law], reading: Reading) -> list[Problem]:
     return problems
 
 
+def _is_amount(cell: Cell) -> bool:
+    return cell.kind == "money" or (cell.kind == "number" and bool(re.search(r"[.,]\d\d$", cell.printed)))
+
+
 def mine(readings: list[Reading]) -> list[Law]:
     """Laws that hold on every sample and were put to the test by at least a few of them."""
     pages = [_numbers(r) for r in readings]
-    money = {c.name if c.row is None else f"lines.{c.name}" for r in readings for c in r.cells if c.kind == "money"}
+    # Go by how a value is printed: a writer sometimes calls an amount a plain number, but it must be checked too.
+    money = {c.name if c.row is None else f"lines.{c.name}" for r in readings for c in r.cells if _is_amount(c)}
     single = sorted(n for n in money if not n.startswith("lines."))
     column = sorted(n for n in money if n.startswith("lines."))
     counts = sorted({f"lines.{c.name}" for r in readings for c in r.cells if c.kind == "number" and c.row is not None})
