@@ -20,7 +20,8 @@ RUN uv sync --locked --no-dev
 COPY --from=frontend /app/dist ./frontend
 RUN useradd --create-home ghostapi && mkdir /data && chown ghostapi /data
 USER ghostapi
-ENV PATH=/app/.venv/bin:$PATH GHOSTAPI_DATA=/data/ghostapi.db GHOSTAPI_FRONTEND=/app/frontend
+ENV PATH=/app/.venv/bin:$PATH GHOSTAPI_DATA=/data/ghostapi.db GHOSTAPI_FRONTEND=/app/frontend \
+  GHOSTAPI_PRINTER_HOST=0.0.0.0
 VOLUME /data
 EXPOSE 8000 9100
 HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"

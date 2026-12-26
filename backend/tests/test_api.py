@@ -1,3 +1,6 @@
+import socket
+import time
+
 import pytest
 from clinic import CUSTOMERS
 from fastapi.testclient import TestClient
@@ -85,3 +88,17 @@ def test_the_container_serves_the_frontend_next_to_the_api(tmp_path, monkeypatch
     with TestClient(api.create_app(Service(Store(), None))) as client:
         assert "GhostAPI" in client.get("/").text
         assert client.get("/health").json() == {"ok": True, "agents": None}
+
+
+def test_a_job_sent_to_the_printer_port_arrives_on_the_local_desk():
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    service = Service(Store(), None)
+    with TestClient(api.create_app(service, printer_port=port)):
+        with socket.create_connection(("127.0.0.1", port)) as printer:
+            printer.sendall(slip("A-1"))
+        deadline = time.monotonic() + 5
+        while not service.store.count("page", workspace="local") and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert service.store.count("page", workspace="local") == 1

@@ -79,7 +79,8 @@ def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
         printer = None
         if printer_port is not None:
             service.open("local", demo.customers())
-            printer = PrinterServer(lambda job: service.receive("local", "printer", job), port=printer_port)
+            host = os.environ.get("GHOSTAPI_PRINTER_HOST", "127.0.0.1")  # a printer asks nobody for a password
+            printer = PrinterServer(lambda job: service.receive("local", "printer", job), host, printer_port)
             threading.Thread(target=printer.serve_forever, name="printer", daemon=True).start()
             log.info("printer is listening on port %s", printer_port)
         yield
