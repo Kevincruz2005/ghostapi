@@ -1,10 +1,13 @@
 """The whole way of a page, with prepared agent answers: printed, learned, confirmed, trusted, held, ruled on."""
 
+from copy import copy
+from datetime import date
+
 import pytest
 from clinic import CUSTOMERS
 
 from ghostapi.learn import ByEye, Meaning
-from ghostapi.llm import Usage
+from ghostapi.llm import ModelError, Usage
 from ghostapi.remarks import Judgements, RuleText
 from ghostapi.service import NotPossible, Service
 from ghostapi.store import Store
@@ -37,7 +40,9 @@ class Agents:
         self.date_label = "Date:"
 
     def copy(self):
-        return self
+        other = copy(self)
+        other.usage = Usage()
+        return other
 
     def ask(self, shape, messages, effort="medium", temperature=0.0):
         self.usage.tokens_in += 10
@@ -217,3 +222,17 @@ def test_a_layout_is_not_trusted_while_a_changed_amount_would_go_unnoticed(clini
         clinic.resolve("w", page["id"], "file")
     assert clinic.store.one("layout")["approved"] == 3
     assert clinic.store.one("layout")["trusted"] == 0
+
+
+def test_all_desks_together_have_a_limit_for_the_day():
+    service = Service(Store(), Agents(), patience=0, daily=25)  # type: ignore[arg-type]
+    service.open("one", [])
+    service.open("two", [])
+    question = [{"content": ""}]
+    service._agent("one").ask(RuleText, question)
+    for _ in range(2):
+        service._agent("two").ask(RuleText, question)
+    with pytest.raises(ModelError, match="today"):
+        service._agent("one").ask(RuleText, question)
+    service.day._day = date(2026, 1, 1)
+    assert service._agent("one").ask(RuleText, question)

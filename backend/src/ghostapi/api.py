@@ -305,6 +305,6 @@ def from_env() -> FastAPI:
         log.warning("running without agents: %s", error)
         model = None
     port = os.environ.get("GHOSTAPI_PRINTER_PORT")
-    return create_app(
-        Service(Store(os.environ.get("GHOSTAPI_DATA", "data/ghostapi.db")), model), int(port) if port else None
-    )
+    store = Store(os.environ.get("GHOSTAPI_DATA", "data/ghostapi.db"))
+    service = Service(store, model, daily=int(os.environ.get("GHOSTAPI_TOKENS_PER_DAY", 5_000_000)))
+    return create_app(service, int(port) if port else None)

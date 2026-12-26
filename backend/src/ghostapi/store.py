@@ -114,13 +114,6 @@ class Store:
         with self._lock:
             self._db.execute("UPDATE workspace SET tokens = tokens + ? WHERE id = ?", (tokens, workspace))
 
-    def spent_since(self, day: str) -> int:
-        with self._lock:
-            row = self._db.execute(
-                "SELECT coalesce(sum(tokens), 0) FROM workspace WHERE created >= ?", (day,)
-            ).fetchone()
-            return row[0]
-
 
 def _known(table: str, names: dict[str, Any]) -> None:
     """Names go into the statement as text, so only plain identifiers of known tables are let through."""

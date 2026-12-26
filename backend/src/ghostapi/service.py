@@ -13,7 +13,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import asdict
-from datetime import date
+from datetime import UTC, date, datetime
 from functools import partial
 from typing import Any
 
@@ -22,7 +22,7 @@ from .capture import page_from_job
 from .decide import Decision, decide
 from .laws import Law, mine
 from .learn import MIN_PAGES, CannotLearn, learn, unguarded
-from .llm import Model, ModelError
+from .llm import TEMPERATURE, Answer, Model, ModelError
 from .page import Page, Word
 from .reader import Problem, Reader, apply, refine
 from .remarks import Action, Judged, RemarkReader, Rule, propose_rule, where_and_what
@@ -43,30 +43,53 @@ class NotPossible(Exception):
     """A request that does not fit the state of the page or rule. The message is for the person who asked."""
 
 
+class DailyLimit:
+    """Tokens that all desks together may use in a day, so that a crowd cannot run up a bill."""
+
+    def __init__(self, most: int):
+        self.most, self._used, self._day = most, 0, date.min
+        self._lock = threading.Lock()
+
+    def left(self) -> bool:
+        with self._lock:
+            return datetime.now(UTC).date() != self._day or self._used < self.most
+
+    def add(self, tokens: int) -> None:
+        with self._lock:
+            today = datetime.now(UTC).date()
+            self._used = tokens if today != self._day else self._used + tokens
+            self._day = today
+
+
 class Metered:
-    """A model whose use is counted against one workspace."""
+    """A model whose use is counted against one workspace and against the day."""
 
-    def __init__(self, model: Model | None, store: Store, workspace: str, allowance: int):
-        self.model, self.store, self.workspace, self.allowance = model, store, workspace, allowance
+    def __init__(self, model: Model | None, store: Store, workspace: str, allowance: int, day: DailyLimit):
+        self.model, self.store, self.workspace, self.allowance, self.day = model, store, workspace, allowance, day
 
-    def ask(self, *args: Any, **options: Any) -> Any:
+    def ask(self, shape: type[Answer], messages: list[dict[str, str]], effort: str = "medium",
+            temperature: float = TEMPERATURE) -> Answer:  # fmt: skip
         if self.model is None:
             raise ModelError("No language model is connected")
         used = self.store.one("workspace", id=self.workspace)
         if used and used["tokens"] >= self.allowance:
             raise ModelError("This workspace has used up its allowance for agent work")
+        if not self.day.left():
+            raise ModelError("The agents have done all the work they may do today")
         own = self.model.copy()
         try:
-            return own.ask(*args, **options)
+            return own.ask(shape, messages, effort, temperature)
         finally:
             self.store.spend(self.workspace, own.usage.tokens)
+            self.day.add(own.usage.tokens)
 
 
 class Service:
     def __init__(self, store: Store, model: Model | None, *, allowance: int = 400_000, trust_after: int = TRUST_AFTER,
-                 patience: float = 1.5):  # fmt: skip
+                 patience: float = 1.5, daily: int = 5_000_000):  # fmt: skip
         self.store, self.model, self.allowance, self.trust_after = store, model, allowance, trust_after
         self.patience = patience
+        self.day = DailyLimit(daily)
         self._workers = ThreadPoolExecutor(8, thread_name_prefix="page")
         self._locks: defaultdict[str, threading.RLock] = defaultdict(threading.RLock)
         self._tried: dict[tuple[str, str], int] = {}  # how many alike pages the last failed learning had
@@ -334,7 +357,7 @@ class Service:
         layout = self.store.one("layout", id=row["layout"]) if row["layout"] else None
         if not remark or not layout:
             raise NotPossible("Only a page that was held for a remark can lead to a rule")
-        model: Any = Metered(self.model, self.store, workspace, self.allowance)
+        model = self._agent(workspace)
         statement = propose_rule(model, layout["document"], remark, action)
         rule = self.store.add("rule", workspace=workspace, statement=statement, action=action, page=number)
         self.store.change("rule", {"id": rule}, trial=self._try(workspace, Rule(rule, statement, action), number))
@@ -345,7 +368,7 @@ class Service:
         """What the rule would have changed. It contradicts a person if they decided such a page the other way."""
         judged = {r["text"]: r for r in self.store.find("remark", workspace=workspace)}
         remarks = [t for t, r in judged.items() if r["effect"] != "no effect"]
-        model: Any = Metered(self.model, self.store, workspace, self.allowance)
+        model = self._agent(workspace)
         after = RemarkReader(model, [*self._rules(workspace), rule]).judge("printed", remarks)
         trial = []
         for row in self.store.find("page", workspace=workspace):
@@ -425,7 +448,7 @@ class Service:
         return row
 
     def _agent(self, workspace: str) -> Metered:
-        return Metered(self.model, self.store, workspace, self.allowance)
+        return Metered(self.model, self.store, workspace, self.allowance, self.day)
 
     def _customers(self, workspace: str) -> set[str]:
         return {c["name"] for c in self.store.find("customer", workspace=workspace)}
