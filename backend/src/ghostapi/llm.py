@@ -113,13 +113,14 @@ class Model:
             if response.is_error:
                 raise ModelError(f"service answered {response.status_code}: {response.text[:300]}")
             data = response.json()
+            used = data.get("usage") or {}  # the service sometimes leaves parts of an answer out
             with self._lock:
                 self.usage.calls += 1
-                self.usage.tokens_in += data["usage"]["prompt_tokens"]
-                self.usage.tokens_out += data["usage"]["completion_tokens"]
+                self.usage.tokens_in += used.get("prompt_tokens", 0)
+                self.usage.tokens_out += used.get("completion_tokens", 0)
                 self.usage.seconds += time.monotonic() - started
             try:
-                return shape.model_validate(json.loads(data["choices"][0]["message"]["content"] or ""))
-            except (ValidationError, json.JSONDecodeError) as error:
+                return shape.model_validate(json.loads(data["choices"][0]["message"]["content"]))
+            except (ValidationError, ValueError, KeyError, IndexError, TypeError) as error:
                 reason = f"answer did not fit: {str(error)[:200]}"
         raise ModelError(reason)

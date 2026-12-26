@@ -1,0 +1,42 @@
+import httpx
+import pytest
+from pydantic import BaseModel
+
+from ghostapi import llm
+from ghostapi.llm import Model, ModelError, Refused
+
+
+class Answer(BaseModel):
+    total: str
+
+
+def model(*replies, monkeypatch):
+    waiting = list(replies)
+    monkeypatch.setattr(llm.time, "sleep", lambda _: None)
+    made = Model("http://model.test/v1/", "key", "test")
+    made._http = httpx.Client(base_url="http://model.test/v1/", transport=httpx.MockTransport(lambda _: waiting.pop(0)))
+    return made
+
+
+def reply(content):
+    usage = {"prompt_tokens": 7, "completion_tokens": 3}
+    return httpx.Response(200, json={"choices": [{"message": {"content": content}}], "usage": usage})
+
+
+def test_a_busy_service_and_a_broken_answer_are_tried_again(monkeypatch):
+    asked = model(httpx.Response(429), reply('{"total": "1'), reply('{"total": "12.00"}'), monkeypatch=monkeypatch)
+    assert asked.ask(Answer, []).total == "12.00"
+    assert asked.usage.tokens == 20
+
+
+def test_an_answer_with_missing_parts_is_not_a_crash(monkeypatch):
+    empty = httpx.Response(200, json={"choices": None, "usage": None})
+    assert model(empty, reply('{"total": "1"}'), monkeypatch=monkeypatch).ask(Answer, []).total == "1"
+
+
+def test_a_text_the_service_will_not_read_is_told_apart_from_an_outage(monkeypatch):
+    refusal = httpx.Response(400, json={"error": {"code": "content_filter"}})
+    with pytest.raises(Refused):
+        model(refusal, refusal, monkeypatch=monkeypatch).ask(Answer, [])
+    with pytest.raises(ModelError, match="503"):
+        model(*[httpx.Response(503)] * 5, monkeypatch=monkeypatch).ask(Answer, [])
