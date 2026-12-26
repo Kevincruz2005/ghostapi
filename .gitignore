@@ -1,0 +1,26 @@
+# environments and builds
+.venv/
+node_modules/
+dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.tsbuildinfo
+coverage/
+
+# local state and secrets
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+/data/
+
+# working notes stay local
+/private/
+/planning/
+/docs/
+BUILD.md
+CLAUDE.md
+ai-usage.md
