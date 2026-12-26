@@ -1,7 +1,9 @@
+from clinic import SAMPLES, learned
 from pages import page
 
-from ghostapi.learn import NamedBlock, Quote, merged, never_changes, picture, share_columns, standing
-from ghostapi.reader import Area, Column, Layout, PrintedField, Table
+from ghostapi.laws import Law
+from ghostapi.learn import NamedBlock, Quote, merged, never_changes, picture, share_columns, standing, unguarded
+from ghostapi.reader import Area, Column, Layout, PrintedField, Table, fit
 from ghostapi.shape import fixed_text, headings, leftovers, locate
 
 
@@ -78,3 +80,22 @@ def test_a_quote_that_is_not_on_its_page_is_a_fault_and_not_a_crash():
     item = PrintedField(name="note", kind="text", free_text=True)
     found = locate(Layout(document="", fields=[]), item, [(page("Call us"), "Call us"), (page("Bye"), "Hello")], [])
     assert found == "'note': not every quoted text is printed like that in one place"
+
+
+def test_a_layout_without_any_check_on_its_amounts_is_weak():
+    reader, laws = learned()
+    assert unguarded(reader, laws, SAMPLES) == []
+    assert any("A changed 'total' would go unnoticed" in fault for fault in unguarded(reader, [], SAMPLES))
+
+
+def test_a_check_that_only_some_pages_have_does_not_guard_the_others():
+    columns = [Column(name=n, kind="money", heading=n.title(), optional=n == "tax") for n in ("net", "tax", "amount")]
+    total = PrintedField(name="total", kind="money", label="Total")
+    layout = Layout(document="", fields=[total], table=Table(columns=columns, row_start="amount"))
+    taxed = [page(f"Net    Tax   Amount\n{n}.00   1.00  {n + 1}.00\nTotal        {n + 1}.00") for n in (4, 5, 6, 7)]
+    plain = [page(f"Net    Amount\n{n}.00   {n}.00\nTotal    {n}.00") for n in (4, 5, 6)]
+    reader, faults = fit(layout, [*taxed, *plain])
+    assert not faults
+    law = Law(form="row plus", parts=("lines.net", "lines.tax"), result="lines.amount")
+    assert any("'amount'" in f for f in unguarded(reader, [law], plain))
+    assert not any("'amount'" in f for f in unguarded(reader, [law], taxed))

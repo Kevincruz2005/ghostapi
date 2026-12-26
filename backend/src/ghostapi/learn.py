@@ -15,18 +15,20 @@ from datetime import date
 
 from pydantic import BaseModel
 
+from .attack import protection
 from .laws import Law, mine
 from .llm import Asks, ModelError
 from .page import Page, join, phrases, plain
-from .reader import SLACK, Column, Layout, PrintedField, Reader, Table, apply, find, fit, lay
+from .reader import SLACK, Column, Layout, PrintedField, Reader, Table, apply, find, fit, key, lay
 from .shape import columns_beside, fixed_text, headings, leftovers, locate, placed_quotes, widen
-from .values import Kind
+from .values import NUMERIC, Kind
 
 log = logging.getLogger(__name__)
 
 MIN_PAGES = 3
 SHOWN = 5  # pages the writer sees; it is tested on all of them
 ROUNDS = 5
+GUARDED = 0.5  # share of misprints in an amount that must be noticed
 WRITERS = {"writer A": 0.2, "writer B": 0.7}  # name and temperature; the second one tries bolder answers
 Tell = Callable[[str, str], None]
 
@@ -322,6 +324,7 @@ def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, .
     ]
     ordered = shown + [p for p in pages if not any(p is s for s in shown)]
     best: tuple[int, Meaning, list[str]] | None = None
+    spare: Lesson | None = None
     faults: list[str] = []
     for attempt in range(1, ROUNDS + 1):
         if done.is_set():
@@ -344,8 +347,13 @@ def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, .
                 "checker", f"{name}: disagrees. {faults[0]}" if faults else f"{name}: read the pages by eye and agrees"
             )
         if not faults:
-            readings = [apply(reader, p) for p in ordered]
-            return Lesson(reader, mine(readings), attempt, len(pages))
+            laws = mine([apply(reader, p) for p in ordered])
+            lesson = Lesson(reader, laws, attempt, len(pages))
+            faults = unguarded(reader, laws, ordered)
+            if not faults:
+                return lesson
+            spare = spare or lesson
+            tell("tester", f"{name}: {faults[0]}")
         if best is None or len(faults) <= best[0]:  # a correction can also make things worse
             best = (len(faults), meaning, faults)
         advice = "Code tried this on all sample pages. Fix these faults and answer again in full:\n"
@@ -354,7 +362,34 @@ def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, .
             {"role": "assistant", "content": best[1].model_dump_json()},
             {"role": "user", "content": advice + "\n".join(best[2][:20])},
         ]
+    if spare and not done.is_set():  # some documents have no sums at all, so this is the best there is
+        return spare
     raise CannotLearn(faults)
+
+
+def unguarded(reader: Reader, laws: list[Law], pages: list[Page]) -> list[str]:
+    """Amounts that could be changed without any check noticing. A layout that explains every word can still be weak.
+
+    Pages that lack some columns or fields are looked at apart, because a check that needs those does not protect them.
+    """
+    readings = [apply(reader, page) for page in pages]
+    customers = {c.printed for r in readings for c in r.cells if c.name == "customer_name"}
+    variants: dict[frozenset[str], list[Page]] = {}
+    for page, reading in zip(pages, readings, strict=True):
+        amounts = frozenset(key(c) for c in reading.cells if c.kind in NUMERIC)
+        variants.setdefault(amounts, []).append(page)
+    table = reader.layout.table
+    wanted = {"total"} if any(f.name == "total" for f in reader.layout.fields) else set()
+    wanted |= {f"lines.{c.name}" for c in table.columns if c.kind == "money" or c.name == "amount"} if table else set()
+    weak = set()
+    for printed, alike in variants.items():
+        shares = {p.name: p.caught / p.tried for p in protection(reader, laws, alike, customers)}
+        weak |= {n for n in wanted if shares.get(n, 0.0) < GUARDED and (n in printed or n == "total")}
+    return [
+        f"A changed '{name.removeprefix('lines.')}' would go unnoticed, because no sum ties it to the other values. "
+        "Check that every amount is its own value with the right kind and that no subtotal is read as a table row"
+        for name in sorted(weak)
+    ]
 
 
 def second_look(model: Asks, reader: Reader, pages: list[Page]) -> list[str]:
