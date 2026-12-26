@@ -85,7 +85,8 @@ install MediBill's update, and see what happens.
 To use your own program, add a generic PostScript or text printer at `localhost:9100`. Print three pages, confirm the first
 ones, and the rest are filed on their own.
 
-Then ask for the records, or let an AI agent ask over MCP:
+Set `GHOSTAPI_DELIVER_TO` to have every filed record sent on to another system. It is signed, carries a key that stays the
+same on every try, and is tried until it arrives. Or ask for the records yourself, or let an AI agent ask over MCP:
 
 ```sh
 curl "localhost:8000/v1/invoice?invoice_date_from=2026-04-01" -H "Authorization: Bearer $TOKEN"

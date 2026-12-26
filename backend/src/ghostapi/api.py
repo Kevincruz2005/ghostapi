@@ -21,6 +21,7 @@ from pydantic import BaseModel
 
 from . import demo
 from .capture import BadJob, PrinterServer
+from .deliver import Delivery
 from .llm import Model, ModelError
 from .mcp import PrintedRecords
 from .page import join
@@ -85,8 +86,14 @@ def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
             printer = PrinterServer(lambda job: service.receive("local", "printer", job), host, printer_port)
             threading.Thread(target=printer.serve_forever, name="printer", daemon=True).start()
             log.info("printer is listening on port %s", printer_port)
+        delivery = None
+        if url := os.environ.get("GHOSTAPI_DELIVER_TO"):
+            delivery = Delivery(service.store, "local", url, os.environ["GHOSTAPI_DELIVER_SECRET"])
+            delivery.start()
         async with for_agents.server.session_manager.run():
             yield
+        if delivery:
+            delivery.stop()
         if printer:
             printer.shutdown()
             printer.server_close()
