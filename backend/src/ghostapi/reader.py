@@ -76,6 +76,10 @@ class Layout(BaseModel):
     table: Table | None = None
     wording: list[str] = []  # other text that is the same on every page
 
+    @classmethod
+    def empty(cls) -> "Layout":
+        return cls(document="", fields=[])
+
 
 class Reader(BaseModel):
     """A layout plus what code measured on the sample pages."""

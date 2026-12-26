@@ -1,8 +1,8 @@
 from pages import page
 
-from ghostapi.learn import NamedBlock, Quote, merged, never_changes, picture
-from ghostapi.reader import Area, Layout, PrintedField
-from ghostapi.shape import fixed_text, locate
+from ghostapi.learn import NamedBlock, Quote, merged, never_changes, picture, share_columns, standing
+from ghostapi.reader import Area, Column, Layout, PrintedField, Table
+from ghostapi.shape import fixed_text, headings, leftovers, locate
 
 
 def test_a_wrapped_description_is_not_shown_as_a_remark():
@@ -42,3 +42,33 @@ def test_payment_terms_that_never_change_are_not_a_remark():
     terms = PrintedField(name="terms", kind="text", free_text=True, area=Area(x0=0, x1=400, after="No."))
     layout = Layout(document="", fields=[PrintedField(name="number", kind="code", label="No."), terms])
     assert never_changes(layout, terms, pages)
+
+
+def test_stacked_headings_are_read_whole():
+    pages = [page(f"Item     Unit    Total\n         Price\nCrown    {n}.00    {n}.00") for n in (4, 5, 6)]
+    assert headings(pages)[0] == ["Item", "Unit Price", "Total"]
+
+
+def test_half_of_a_wrapped_label_is_not_a_label_of_its_own():
+    pages = [page("Amount Due  5"), page("Amount  7\nDue")]
+    assert standing("Amount Due", pages, {"Amount Due", "Amount", "Due"}) == ("Amount Due", 2)
+    assert standing("Amount", pages, {"Amount Due", "Amount", "Due"}) == ("Amount", 0)
+    assert standing("Balance", pages, set()) == ("", 0)
+
+
+def test_remarks_can_be_found_from_what_nothing_else_explains():
+    pages = [page("Total  5\nCall us\nThank you"), page("Total  7\nThank you")]
+    layout = Layout(
+        document="", fields=[PrintedField(name="total", kind="number", label="Total")], wording=["Thank you"]
+    )
+    examples, clean = leftovers(layout, pages)
+    assert ([text for _, text in examples], clean) == (["Call us"], [pages[1]])
+
+
+def test_values_that_share_a_label_are_told_apart_by_their_columns():
+    table = Table(
+        row_start="net", columns=[Column(name=n.lower(), kind="money", heading=n) for n in ("Net", "Tax", "Total")]
+    )
+    fields = [PrintedField(name=n, kind="money", label="Sum") for n in ("a", "b", "c")]
+    share_columns(fields, table, [page("Item  Net   Tax   Total\nSum   1.00  0.10  1.10".replace("Item", "    "))])
+    assert [f.column for f in fields] == ["net", "tax", "total"]

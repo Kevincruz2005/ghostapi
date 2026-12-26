@@ -16,6 +16,7 @@ from .reader import (
     Column,
     Layout,
     PrintedField,
+    Table,
     _Run,
     find,
     lay,
@@ -35,7 +36,9 @@ def headings(pages: list[Page]) -> tuple[list[str], set[str]]:
         for i, height in product(range(len(page.lines)), (1, 2, 3)):
             block = page.lines[i : i + height]
             groups = tuple(" ".join(w.text for w in g) for g in stacks([w for line in block for w in line]))
-            if len(groups) >= 3 and len(groups) > len(best) and not any(c.isdigit() for g in groups for c in g):
+            # Of two equally wide readings the longer one also has the second line of stacked headings.
+            wider = (len(groups), len(" ".join(groups))) > (len(best), len(" ".join(best)))
+            if len(groups) >= 3 and wider and not any(c.isdigit() for g in groups for c in g):
                 best = groups
         if best:
             seen[best] += 1
@@ -166,13 +169,41 @@ def _beside(
 
 def widen(layout: Layout, pages: list[Page]) -> None:
     """Agents skip a line that repeats the one above, such as a name printed twice. Give it to the field below it."""
-    for item in layout.fields:
-        while item.area and item.kind == "text" and item.first_line > 1:
-            before = _unexplained(layout, pages)
-            item.first_line -= 1
-            if _unexplained(layout, pages) >= before:
-                item.first_line += 1
-                break
+    for number, item in enumerate(layout.fields):
+        if not item.area or item.kind != "text":
+            continue
+        starts = [None, *(t for t in lay(layout, pages[0]).places if t != item.area.after)]
+        larger = [{"first_line": n} for n in range(1, item.first_line)]
+        larger += [{"area": item.area.model_copy(update={"after": start}), "first_line": 1} for start in starts]
+        fewest = _unexplained(layout, pages)
+        for change in larger if fewest else []:
+            layout.fields[number] = item.model_copy(update=change)
+            left = _unexplained(layout, pages)
+            if left < fewest:
+                fewest, item = left, layout.fields[number]
+        layout.fields[number] = item
+
+
+def columns_beside(table: Table, page: Page, label: str) -> list[str]:
+    """The table columns that have a value on the line of this label."""
+    run = _Run(Layout(document="", fields=[], table=table, wording=[label]), page)
+    run.frame()
+    if label not in run.anchors or not run.columns:
+        return []
+    line = [w for w in page.lines[run.anchors[label]] if w.id not in run.out.fixed]
+    return [run.column_of(group) for group in phrases(line)]
+
+
+def leftovers(layout: Layout, pages: list[Page]) -> tuple[list[Example], list[Page]]:
+    """What the layout does not explain, as if someone had quoted it, and the pages where nothing is left."""
+    examples, clean = [], []
+    for page in pages:
+        loose = {i for p in lay(layout, page).problems if p.kind == "unexplained" for i in p.words}
+        if loose:
+            examples.append((page, join([w for line in page.lines for w in line if w.id in loose])))
+        else:
+            clean.append(page)
+    return examples, clean
 
 
 def _unexplained(layout: Layout, pages: list[Page]) -> int:

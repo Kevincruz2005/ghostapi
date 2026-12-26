@@ -5,9 +5,10 @@ left. A second agent, which never sees the layout, then reads some of the same p
 about what a value is, the layout goes back to the writer.
 """
 
+import logging
 import re
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import date
@@ -18,8 +19,10 @@ from .laws import Law, mine
 from .llm import Asks, ModelError
 from .page import Page, join, phrases, plain
 from .reader import SLACK, Column, Layout, PrintedField, Reader, Table, apply, find, fit, lay
-from .shape import fixed_text, headings, locate, placed_quotes, widen
+from .shape import columns_beside, fixed_text, headings, leftovers, locate, placed_quotes, widen
 from .values import Kind
+
+log = logging.getLogger(__name__)
 
 MIN_PAGES = 3
 SHOWN = 5  # pages the writer sees; it is tested on all of them
@@ -118,7 +121,7 @@ class Meaning(BaseModel):
     document: str
 
 
-def picture(page: Page) -> str:
+def picture(page: Page, fixed: Collection[str] = ()) -> str:
     """The page as the writer sees it. A line that only goes on with the text above it says so."""
     rows = []
     above: list[tuple[float, str]] = []  # left edge and text of the phrases one line up
@@ -127,7 +130,9 @@ def picture(page: Page) -> str:
         wrapped = all(
             any(abs(x - left) <= SLACK and re.search("[a-z]", text) for left, text in above) for x, _ in groups
         )
-        if len(above) >= 3 and len(groups) < len(above) / 2 and wrapped:
+        in_table = len(above) >= 3 and len(groups) < len(above) / 2
+        in_label = len(groups) == 1 and bool(above) and f"{above[0][1]} {groups[0][1]}" in fixed
+        if wrapped and (in_table or in_label):
             rows.append("   " + " ".join(f"(goes on with the text above it: {text})" for _, text in groups))
             above = [next((g for g in groups if abs(g[0] - left) <= SLACK), (left, text)) for left, text in above]
         else:
@@ -150,34 +155,42 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
                       optional=t in optional) for t in titles if t in named]  # fmt: skip
     solid = [c for c in columns if c.kind not in ("text", "code") and not c.optional] or columns
     table = Table(columns=columns, row_start=solid[0].name) if columns else None
-    fields = []
+    by_name = {c.name: c.name for c in columns} | {c.heading: c.name for c in columns}
+    fields: list[PrintedField] = []
+    whole = {" ".join(plain(item.label).split()) for item in meaning.labels} | set(fixed_text(pages, Layout.empty()))
     for item in meaning.labels:
-        label = " ".join(plain(item.label).split())
-        hits = sum(bool(find(p, label, set())) for p in pages)
-        if not hits:  # the colon is often left out
-            label += ":"
-            hits = sum(bool(find(p, label, set())) for p in pages)
-        if not hits:
+        label, hits = standing(item.label, pages, whole)
+        if not label:
             faults.append(f"The label '{item.label}' does not stand on its own on any page")
-            continue
-        under = named[item.column].name if item.column in named else None
-        fields.append(PrintedField(name=item.name, kind=item.kind, label=label, column=under, prefix=item.prefix,
-                                   free_text=item.free_text, optional=hits < len(pages)))  # fmt: skip
+        elif hits:
+            under = by_name.get(item.column or "")
+            fields.append(PrintedField(name=item.name, kind=item.kind, label=label, column=under, prefix=item.prefix,
+                                       free_text=item.free_text, optional=hits < len(pages)))  # fmt: skip
+    if table:
+        share_columns(fields, table, pages)
     # A title such as "Invoice" has nothing printed next to it, so it is fixed text and not a label.
     bare = Layout(document="", fields=fields, table=table)
     filled = {c.name for p in pages for c in lay(bare, p).cells}
     fields = [f for f in fields if f.name in filled]
     layout = Layout(document=meaning.document, fields=fields, table=table)
     layout.wording = fixed_text(pages, layout)
+    lost: list[tuple[PrintedField, str]] = []
     for block, quotes in merged(meaning.blocks, layout.wording):
         item = PrintedField(name=block.name, kind=block.kind, free_text=block.free_text)
         examples, unsure = placed_quotes(pages[:shown], quotes)
         placed = locate(layout, item, examples, unsure + pages[shown:])
         if isinstance(placed, str):
-            unplaced.append(placed)
+            lost.append((item, placed))
         else:
             layout.fields.append(placed)
     widen(layout, pages)
+    for item, reason in lost:
+        # The writer saw that there are remarks but quoted them badly. What nothing else explains is what it meant.
+        placed = locate(layout, item, *leftovers(layout, pages)) if item.free_text else reason
+        if isinstance(placed, str):
+            unplaced.append(reason)
+        else:
+            layout.fields.append(placed)
     constant = [f for f in layout.fields if never_changes(layout, f, pages)]
     layout.fields = [f for f in layout.fields if f not in constant]
     layout.wording += fixed_text(pages, layout, digits=True)
@@ -191,6 +204,33 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
             faults.append(f"The name '{item.name}' is used twice outside the table")
         used.add(item.name)
     return layout, faults, unplaced
+
+
+def share_columns(fields: list[PrintedField], table: Table, pages: list[Page]) -> None:
+    """One label with several values, but the writer did not say under which columns: they are meant left to right."""
+    for label in {f.label for f in fields}:
+        same = [f for f in fields if f.label == label]
+        if len(same) < 2 or any(f.column for f in same):
+            continue
+        for columns in {tuple(columns_beside(table, page, label or "")) for page in pages}:
+            if len(columns) == len(same):
+                for item, column in zip(same, columns, strict=True):
+                    item.column = column
+
+
+def standing(label: str, pages: list[Page], whole: set[str]) -> tuple[str, int]:
+    """How a label is really printed, and on how many pages. A label that is only a piece of another one is on none."""
+    plainly = " ".join(plain(label).split())
+    for text in (plainly, f"{plainly}:"):  # the colon is often left out
+        longer = [w for w in whole if w != text and f" {text} " in f" {w} "]
+        hits = sum(bool(find(p, text, set())) for p in pages)
+        if hits:
+            alone = 0
+            for page in pages:
+                taken = {w.id for w_text in longer for _, words in find(page, w_text, set()) for w in words}
+                alone += bool(find(page, text, taken))
+            return text, alone
+    return "", 0
 
 
 def never_changes(layout: Layout, item: PrintedField, pages: list[Page]) -> bool:
@@ -259,13 +299,14 @@ def learn(model: Asks, pages: list[Page], printed_on: date | None = None, needs:
             for name, temperature in WRITERS.items()
         ]
         for job in as_completed(jobs):
-            try:
+            error = job.exception()
+            if error is None:
+                done.set()
                 return job.result()
-            except (CannotLearn, ModelError) as error:
+            if not isinstance(error, CannotLearn | ModelError):
+                log.error("a writer stopped", exc_info=error)
+            if not done.is_set():
                 failure = error if isinstance(error, CannotLearn) else CannotLearn([str(error)])
-            finally:
-                if not job.exception():
-                    done.set()
     raise failure
 
 
@@ -273,12 +314,14 @@ def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, .
            done: threading.Event, name: str, tell: Tell) -> Lesson:  # fmt: skip
     """One writer: propose a layout, let code test it, correct it, and have the checker agree."""
     shown = varied(pages, SHOWN)
-    samples = "\n\n".join(f"Page {i}\n{picture(p)}" for i, p in enumerate(shown, 1))
+    fixed = fixed_text(pages, Layout.empty())
+    samples = "\n\n".join(f"Page {i}\n{picture(p, fixed)}" for i, p in enumerate(shown, 1))
     messages = [
         {"role": "system", "content": WRITER},
         {"role": "user", "content": f"{samples}\n\n{known_facts(pages)}"},
     ]
     ordered = shown + [p for p in pages if not any(p is s for s in shown)]
+    best: tuple[int, Meaning, list[str]] | None = None
     faults: list[str] = []
     for attempt in range(1, ROUNDS + 1):
         if done.is_set():
@@ -303,11 +346,13 @@ def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, .
         if not faults:
             readings = [apply(reader, p) for p in ordered]
             return Lesson(reader, mine(readings), attempt, len(pages))
+        if best is None or len(faults) <= best[0]:  # a correction can also make things worse
+            best = (len(faults), meaning, faults)
         advice = "Code tried this on all sample pages. Fix these faults and answer again in full:\n"
         messages = [
             *messages[:2],
-            {"role": "assistant", "content": meaning.model_dump_json()},
-            {"role": "user", "content": advice + "\n".join(faults[:20])},
+            {"role": "assistant", "content": best[1].model_dump_json()},
+            {"role": "user", "content": advice + "\n".join(best[2][:20])},
         ]
     raise CannotLearn(faults)
 
@@ -323,6 +368,8 @@ def second_look(model: Asks, reader: Reader, pages: list[Page]) -> list[str]:
         seen = {v.name: " ".join(v.printed.split()) for v in answer.values}
         for cell in cells:
             other = seen.get(cell.name, "").removeprefix(cell.prefix)
+            if other in reader.layout.wording:  # the checker took fixed text for the value, the layout knows better
+                continue
             same = other in cell.printed or cell.printed in other if cell.kind == "text" else other == cell.printed
             if other and not same:
                 faults.append(
