@@ -1,0 +1,271 @@
+"""Agents that work out a new layout from a few printed pages.
+
+The writer proposes a layout. Code runs it on every sample and reports each word it cannot explain, until nothing is
+left. A second agent, which never sees the layout, then reads some of the same pages by eye. If the two disagree
+about what a value is, the layout goes back to the writer.
+"""
+
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+
+from pydantic import BaseModel
+
+from .laws import Law, mine
+from .llm import Model
+from .page import Page, join, phrases, plain
+from .reader import Column, Layout, PrintedField, Reader, Table, apply, find, fit, lay
+from .shape import fixed_text, headings, locate, placed_quotes, widen
+from .values import Kind
+
+MIN_PAGES = 3
+SHOWN = 5  # pages the writer sees; it is tested on all of them
+ROUNDS = 6
+
+WRITER = """You say what the values on printed business pages mean, so that code can read every later page.
+You see sample pages from one program. Each line lists its phrases as [text]. Code has compared the pages and tells
+you the table headings and the text that never changes. You give back:
+
+columns: one entry for every table heading you are told, in the same order.
+labels: one entry for every value outside the table that has fixed text on its left on the same line, such as
+  "Due Date:" or "Total". Copy the label exactly, without the value. If the value has a fixed character glued to its
+  front, as in "Invoice #A-77", the label is "Invoice" and the prefix is "#". If one label has several values that
+  stand under table columns, give one entry for each and set `column` to that column's heading. A label that only some
+  pages have belongs here too.
+blocks: one entry for each other kind of value, never one per page: names and addresses, remarks, a date printed
+  in a corner. Quote for EVERY sample page exactly what is printed there, joining several lines with a space, or an
+  empty text if that page has none. Text that is the same on every page is not a value, unless it is a date.
+
+Fixed text can be broken over two lines, with its value beside either one; copy it as one label.
+Every word on the pages must belong to fixed text, a heading or exactly one value.
+- kind is code for identifiers without spaces, text for names and free writing, and date, money, number or percent when
+  every value is one.
+- free_text is true where a person can type anything: remarks, notes and item descriptions.
+- Names are lower_snake_case and unique. When they apply use exactly: invoice_number, customer_name, customer_address,
+  customer_id, invoice_date, due_date, reference, subtotal, tax, total, note, print_date; in the table description,
+  quantity, unit_price, amount. In a name and address block, customer_name is the first line only and
+  customer_address is all the lines after it. All remarks at one place are one block called note."""
+
+CHECKER = """You read printed business pages carefully. For the page you are given, return the value of each requested
+name exactly as it is printed, character for character. Use an empty string if the page does not have it. If a name is
+wrong or misleading for what the page shows, still give the value that the name describes."""
+
+
+class Seen(BaseModel):
+    name: str
+    printed: str
+
+
+class ByEye(BaseModel):
+    values: list[Seen]
+
+
+@dataclass
+class Lesson:
+    reader: Reader
+    laws: list[Law]
+    rounds: int
+    pages: int
+
+
+class CannotLearn(Exception):
+    def __init__(self, faults: list[str], layout: Layout | None = None):
+        self.layout = layout
+        super().__init__("; ".join(faults[:3]) or "no layout found")
+        self.faults = faults
+
+
+class NamedColumn(BaseModel):
+    heading: str
+    name: str
+    kind: Kind
+    free_text: bool
+
+
+class NamedLabel(BaseModel):
+    label: str
+    column: str | None
+    prefix: str
+    name: str
+    kind: Kind
+    free_text: bool
+
+
+class Quote(BaseModel):
+    page: int
+    text: str
+
+
+class NamedBlock(BaseModel):
+    name: str
+    kind: Kind
+    free_text: bool
+    quotes: list[Quote]
+
+
+class Meaning(BaseModel):
+    """What the writer gives back."""
+
+    document: str
+    columns: list[NamedColumn]
+    labels: list[NamedLabel]
+    blocks: list[NamedBlock]
+
+
+def picture(page: Page) -> str:
+    return "\n".join(" ".join(f"[{join(g)}]" for g in phrases(line)) for line in page.lines)
+
+
+def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list[str], list[str]]:
+    """Turn meanings into a layout by finding where each one is. The first `shown` pages are the ones quoted from.
+
+    Returns the layout, its faults, and what could not be placed. The last only matters if words stay unexplained.
+    """
+    faults: list[str] = []
+    unplaced: list[str] = []
+    titles, optional = headings(pages)
+    named = {c.heading: c for c in meaning.columns}
+    faults += [f"There is no entry in columns for the heading '{t}'" for t in titles if t not in named]
+    columns = [Column(name=named[t].name, kind=named[t].kind, heading=t, free_text=named[t].free_text,
+                      optional=t in optional) for t in titles if t in named]  # fmt: skip
+    solid = [c for c in columns if c.kind not in ("text", "code") and not c.optional] or columns
+    table = Table(columns=columns, row_start=solid[0].name) if columns else None
+    fields = []
+    for item in meaning.labels:
+        label = " ".join(plain(item.label).split())
+        hits = sum(bool(find(p, label, set())) for p in pages)
+        if not hits:  # the colon is often left out
+            label += ":"
+            hits = sum(bool(find(p, label, set())) for p in pages)
+        if not hits:
+            faults.append(f"The label '{item.label}' does not stand on its own on any page")
+            continue
+        under = named[item.column].name if item.column in named else None
+        fields.append(PrintedField(name=item.name, kind=item.kind, label=label, column=under, prefix=item.prefix,
+                                   free_text=item.free_text, optional=hits < len(pages)))  # fmt: skip
+    # A title such as "Invoice" has nothing printed next to it, so it is fixed text and not a label.
+    bare = Layout(document="", fields=fields, table=table)
+    filled = {c.name for p in pages for c in lay(bare, p).cells}
+    fields = [f for f in fields if f.name in filled]
+    layout = Layout(document=meaning.document, fields=fields, table=table)
+    layout.wording = fixed_text(pages, layout)
+    for block, quotes in merged(meaning.blocks, layout.wording):
+        item = PrintedField(name=block.name, kind=block.kind, free_text=block.free_text)
+        examples, unsure = placed_quotes(pages[:shown], quotes)
+        placed = locate(layout, item, examples, unsure + pages[shown:])
+        if isinstance(placed, str):
+            unplaced.append(placed)
+        else:
+            layout.fields.append(placed)
+    widen(layout, pages)
+    used: set[str] = set()
+    for item in layout.fields:
+        if item.name in used:  # two values were given one name, so the later one is called after its label
+            item.name = "_".join(re.findall(r"[a-z0-9]+", (item.label or f"other {item.name}").lower()))
+        if item.name in used:
+            faults.append(f"The name '{item.name}' is used twice outside the table")
+        used.add(item.name)
+    return layout, faults, unplaced
+
+
+def merged(blocks: list[NamedBlock], wording: list[str]) -> list[tuple[NamedBlock, dict[int, str]]]:
+    """One entry per name, with fixed text removed from the quotes."""
+    result: dict[str, tuple[NamedBlock, dict[int, str]]] = {}
+    for block in blocks:
+        _, quotes = result.setdefault(block.name, (block, {}))
+        for quote in block.quotes:
+            text = plain(quote.text)
+            for fixed in wording:
+                text = text.replace(fixed, " ")
+            text = " ".join(text.split())
+            if len(text) > len(quotes.get(quote.page, "")):
+                quotes[quote.page] = text
+    return list(result.values())
+
+
+def _unnamed(titles: list[str], optional: set[str]) -> Table | None:
+    columns = [Column(name=t, kind="text", heading=t, optional=t in optional) for t in titles]
+    return Table(columns=columns, row_start=titles[0]) if titles else None
+
+
+def known_facts(pages: list[Page]) -> str:
+    titles, optional = headings(pages)
+    fixed = fixed_text(pages, Layout(document="", fields=[], table=_unnamed(titles, optional)))
+    return (f"Table headings: {' | '.join(titles) or 'no table found'}\n"
+            f"Headings that some pages leave out: {' | '.join(t for t in titles if t in optional) or 'none'}\n"
+            f"Text on every page: {' | '.join(fixed)}")  # fmt: skip
+
+
+def short(faults: list[str]) -> list[str]:
+    """The same fault on many pages is one fault."""
+    first: dict[str, str] = {}
+    for fault in faults:
+        first.setdefault(fault.partition(": ")[2] if fault.startswith("Page ") else fault, fault)
+    return list(first.values())
+
+
+def varied(pages: list[Page], count: int) -> list[Page]:
+    """Pages that differ most in length teach more than pages that look alike."""
+    ordered = sorted(pages, key=lambda p: len(p.words))
+    if len(ordered) <= count:
+        return ordered
+    return [ordered[round(i * (len(ordered) - 1) / (count - 1))] for i in range(count)]
+
+
+def learn(model: Model, pages: list[Page], printed_on: date | None = None, needs: tuple[str, ...] = (),
+          tell: Callable[[str, str], None] = lambda who, what: None) -> Lesson:  # fmt: skip
+    """Learn one layout from pages that share it. `needs` names values that the work afterwards cannot do without."""
+    if len(pages) < MIN_PAGES:
+        raise CannotLearn([f"{len(pages)} pages are too few to tell fixed text from values; {MIN_PAGES} are needed"])
+    shown = varied(pages, SHOWN)
+    samples = "\n\n".join(f"Page {i}\n{picture(p)}" for i, p in enumerate(shown, 1))
+    messages = [
+        {"role": "system", "content": WRITER},
+        {"role": "user", "content": f"{samples}\n\n{known_facts(pages)}"},
+    ]
+    ordered = shown + [p for p in pages if not any(p is s for s in shown)]
+    faults: list[str] = []
+    layout = None
+    for attempt in range(1, ROUNDS + 1):
+        tell("writer", "Describing the layout" if attempt == 1 else "Correcting the layout")
+        meaning = model.ask(Meaning, messages)
+        layout, faults, unplaced = build(meaning, ordered, len(shown))
+        reader, more = fit(layout, ordered, printed_on)
+        if more:
+            faults += unplaced + short(more)
+        always = {f.name for f in layout.fields if not f.optional}
+        faults += [
+            f"Every page needs a value called '{n}'. Name the one that all pages have" for n in needs if n not in always
+        ]
+        if not faults:
+            faults = second_look(model, reader, shown)
+            tell("checker", "Read the pages by eye and agrees" if not faults else f"Disagrees: {faults[0]}")
+        else:
+            tell("tester", f"{len(faults)} things not explained, first: {faults[0]}")
+        if not faults:
+            readings = [apply(reader, p) for p in ordered]
+            return Lesson(reader, mine(readings), attempt, len(pages))
+        messages = [*messages[:2], {"role": "assistant", "content": meaning.model_dump_json()},
+                    {"role": "user", "content": "Code tried this on all sample pages. Fix these faults and "
+                                                "answer again in full:\n" + "\n".join(faults[:20])}]  # fmt: skip
+    raise CannotLearn(faults, layout)
+
+
+def second_look(model: Model, reader: Reader, pages: list[Page]) -> list[str]:
+    """Compare the reader with an agent that sees only the page and the field names."""
+    faults = []
+    for page in (pages[0], pages[-1]):
+        cells = [c for c in apply(reader, page).cells if c.row is None]
+        names = ", ".join(sorted({f.name for f in reader.layout.fields}))
+        answer = model.ask(ByEye, [{"role": "system", "content": CHECKER},
+                                   {"role": "user", "content": f"Names: {names}\n\n{page.text()}"}], "low")  # fmt: skip
+        seen = {v.name: " ".join(v.printed.split()) for v in answer.values}
+        for cell in cells:
+            other = seen.get(cell.name, "").removeprefix(cell.prefix)
+            same = other in cell.printed or cell.printed in other if cell.kind == "text" else other == cell.printed
+            if other and not same:
+                faults.append(
+                    f"{cell.name}: the layout reads '{cell.printed}', a careful reader of the page sees '{other}'"
+                )
+    return faults

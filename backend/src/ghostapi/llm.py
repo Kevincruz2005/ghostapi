@@ -1,0 +1,93 @@
+"""The one place that talks to a language model."""
+
+import json
+import os
+import threading
+import time
+from dataclasses import dataclass
+from typing import Any, TypeVar
+
+import httpx
+from pydantic import BaseModel, ValidationError
+
+Answer = TypeVar("Answer", bound=BaseModel)
+
+
+class ModelError(RuntimeError):
+    """The model could not be reached or did not give a usable answer."""
+
+
+@dataclass
+class Usage:
+    calls: int = 0
+    tokens_in: int = 0
+    tokens_out: int = 0
+    seconds: float = 0.0
+
+    @property
+    def tokens(self) -> int:
+        return self.tokens_in + self.tokens_out
+
+
+def strict(schema: dict[str, Any]) -> dict[str, Any]:
+    """Structured output needs every property listed as required and no others allowed."""
+    if schema.get("type") == "object" and "properties" in schema:
+        schema["required"] = list(schema["properties"])
+        schema["additionalProperties"] = False
+    schema.pop("default", None)
+    for value in list(schema.values()):
+        for item in value if isinstance(value, list) else [value]:
+            if isinstance(item, dict):
+                strict(item)
+    return schema
+
+
+class Model:
+    def __init__(self, base_url: str, api_key: str, name: str):
+        self.name = name
+        self.usage = Usage()
+        self._lock = threading.Lock()
+        self._http = httpx.Client(base_url=base_url, headers={"api-key": api_key, "Authorization": f"Bearer {api_key}"},
+                                  timeout=120)  # fmt: skip
+
+    @classmethod
+    def from_env(cls) -> "Model":
+        try:
+            return cls(os.environ["GHOSTAPI_LLM_BASE_URL"].rstrip("/") + "/", os.environ["GHOSTAPI_LLM_API_KEY"],
+                       os.environ["GHOSTAPI_LLM_MODEL"])  # fmt: skip
+        except KeyError as missing:
+            raise ModelError(f"{missing.args[0]} is not set") from missing
+
+    def ask(self, shape: type[Answer], messages: list[dict[str, str]], effort: str = "medium") -> Answer:
+        """Ask for an answer of a given shape. Retries when the service is busy or the answer does not fit."""
+        body = {
+            "model": self.name, "messages": messages, "reasoning_effort": effort, "max_completion_tokens": 16000,
+            "response_format": {"type": "json_schema", "json_schema": {
+                "name": shape.__name__, "strict": True, "schema": strict(shape.model_json_schema())}},
+        }  # fmt: skip
+        reason = ""
+        for attempt in range(5):
+            started = time.monotonic()
+            try:
+                response = self._http.post("chat/completions", json=body)
+            except httpx.HTTPError as error:
+                reason = f"no connection ({type(error).__name__})"
+                time.sleep(2**attempt)
+                continue
+            if response.status_code == 429 or response.status_code >= 500:
+                reason = f"service answered {response.status_code}"
+                time.sleep(min(30.0, float(response.headers.get("retry-after", 2**attempt))))
+                continue
+            if response.is_error:
+                raise ModelError(f"service answered {response.status_code}: {response.text[:300]}")
+            data = response.json()
+            with self._lock:
+                self.usage.calls += 1
+                self.usage.tokens_in += data["usage"]["prompt_tokens"]
+                self.usage.tokens_out += data["usage"]["completion_tokens"]
+                self.usage.seconds += time.monotonic() - started
+            try:
+                return shape.model_validate(json.loads(data["choices"][0]["message"]["content"] or ""))
+            except (ValidationError, json.JSONDecodeError) as error:
+                reason = f"answer did not fit: {str(error)[:200]}"
+        raise ModelError(reason)

@@ -1,0 +1,197 @@
+"""What code can work out about a layout by comparing sample pages.
+
+Agents are good at saying what a value means and poor at saying where it is. So an agent only names things and quotes
+examples. Finding the fixed text, the table and the area that holds every quoted example is done here.
+"""
+
+from collections import Counter
+from collections.abc import Iterator
+from itertools import product
+
+from .page import Page, Word, join, phrases
+from .reader import (
+    SLACK,
+    TABLE,
+    Area,
+    Column,
+    Layout,
+    PrintedField,
+    _Run,
+    find,
+    lay,
+    present,
+    stacks,
+)
+
+Example = tuple[Page, str]  # a page and the text the field has on it, empty if it is not there
+
+
+def headings(pages: list[Page]) -> tuple[list[str], set[str]]:
+    """The headings of the table, and those that only some pages have."""
+    seen: Counter[tuple[str, ...]] = Counter()
+    for page in pages:
+        best: tuple[str, ...] = ()
+        for i, height in product(range(len(page.lines)), (1, 2, 3)):
+            block = page.lines[i : i + height]
+            groups = tuple(" ".join(w.text for w in g) for g in stacks([w for line in block for w in line]))
+            if len(groups) >= 3 and len(groups) > len(best) and not any(c.isdigit() for g in groups for c in g):
+                best = groups
+        if best:
+            seen[best] += 1
+    repeated = [h for h, n in seen.items() if n > 1 or len(pages) < 4]
+    if not repeated:
+        return [], set()
+    widest = max(repeated, key=lambda h: (len(h), seen[h]))
+    loose = [Column(name=h, kind="text", heading=h, optional=True) for h in widest]
+    variants = [h for h in seen if present(loose, list(h))]
+    return list(widest), {h for h in widest if any(h not in v for v in variants)}
+
+
+def fixed_text(pages: list[Page], layout: Layout) -> list[str]:
+    """Text without digits that stands on every page and is not already explained by the layout."""
+    taken = [_prepared(layout, page)[1] for page in pages]
+    texts = {join(run) for page in pages[:5] for line in page.lines for group in phrases(line) for run in _runs(group)}
+    whole = [t for t in texts if all(find(p, t, used) for p, used in zip(pages, taken, strict=True))]
+    return sorted(t for t in whole if not any(t != other and f" {t} " in f" {other} " for other in whole))
+
+
+def _runs(group: list[Word]) -> Iterator[list[Word]]:
+    """Beginnings of a phrase, longest first, up to its first word with a digit."""
+    stop = next((i for i, w in enumerate(group) if any(c.isdigit() for c in w.text)), len(group))
+    yield from (group[:end] for end in range(stop, 0, -1))
+
+
+def placed_quotes(pages: list[Page], quotes: dict[int, str]) -> tuple[list[Example], list[Page]]:
+    """Match quotes to the pages they are really on, since agents mix up page numbers and overlook text.
+
+    Pages where no quote is found are returned separately. They show what an area should explain, not what it reads.
+    """
+    texts = sorted({t for t in quotes.values() if t}, key=len, reverse=True)
+    examples, unsure = [], []
+    for number, page in enumerate(pages, 1):
+        quoted = quotes.get(number)
+        if quoted and _words(page, quoted):
+            examples.append((page, quoted))
+        elif other := next((t for t in texts if _words(page, t)), None):
+            examples.append((page, other))
+        else:
+            unsure.append(page)
+    return examples, unsure
+
+
+def locate(layout: Layout, item: PrintedField, examples: list[Example], others: list[Page]) -> PrintedField | str:
+    """Find an area that gives exactly the quoted text on every quoted page, and explains the most on the others.
+
+    Returns what is wrong if there is none.
+    """
+    found = [(page, text, _words(page, text)) for page, text in examples if text]
+    if not found:
+        return f"'{item.name}': none of the quoted texts is printed like that in one place"
+    if labelled := _beside(layout, item, examples, found):
+        return labelled
+    left = min(w.x0 for _, _, words in found for w in words or [])
+    right = max(w.x1 for _, _, words in found for w in words or [])
+    runs = [(*_prepared(layout, page), text) for page, text in examples]
+    rest = [_prepared(layout, page) for page in others]
+    width = max(page.width for page, _ in examples)
+    shared = [t for t in runs[0][0].anchors if all(t in run.anchors for run, *_ in [*runs, *rest])]
+    anchors = [None, TABLE, *shared]
+    lines = [(1, None), (1, 1), (2, None), (2, 2), (3, None), (3, 3)]
+    spans = [(0, width), (left, width), (0, right), (left, width / 2), (left, right)]
+    fitting: list[tuple[int, int, PrintedField]] = []
+    for (x0, x1), (first, last), before, after in product(spans, lines, anchors, anchors):
+        if x0 > left + SLACK or x1 < right - SLACK or after == TABLE:
+            continue
+        guess = item.model_copy(update={
+            "area": Area(x0=round(x0, 1), x1=round(x1, 1), after=after, before=before),
+            "first_line": first, "last_line": last,
+        })  # fmt: skip
+        if all(_gives(run, taken, placed, guess)[0] == text for run, taken, placed, text in runs):
+            explained = sum(_gives(run, taken, placed, guess)[1] for run, taken, placed in rest)
+            fitting.append((-explained, len(fitting), guess))
+    if fitting:
+        best = min(fitting, key=lambda f: f[:2])[2]
+        best.optional = not all(_gives(run, taken, placed, best)[1] for run, taken, placed, *_ in [*runs, *rest])
+        return best
+    return (
+        f"'{item.name}': no area gives exactly the quoted texts. Check every page: quote all lines that belong to it, "
+        "none that belong to a label, fixed text or another value, and an empty text if the page has none"
+    )
+
+
+def _beside(layout: Layout, item: PrintedField, examples: list[Example], found: list) -> PrintedField | None:
+    """Agents sometimes quote a value without saying that it has a label. Find the label they left out."""
+    labels, columns = set(), set()
+    for page, _, words in found:
+        line = next(line for line in page.lines if words[0] in line)
+        first = phrases(line)[0]
+        if words[0] in first or any(c.isdigit() for c in join(first)):
+            return None
+        labels.add(join(first))
+        run = _prepared(layout, page)[0]
+        columns.add(run.column_of(words) if run.columns else None)
+    if len(labels) != 1:
+        return None
+    label = labels.pop()
+    for column in (None, *columns):
+        guess = item.model_copy(update={"label": label, "column": column})
+        trial = layout.model_copy(update={"fields": [*layout.fields, guess]})
+        cells = [[c for c in lay(trial, page).cells if c.name == item.name] for page, _ in examples]
+        if all((c[0].printed if c else "") == text for c, (_, text) in zip(cells, examples, strict=True)):
+            guess.optional = not all(cells)
+            return guess
+    return None
+
+
+def widen(layout: Layout, pages: list[Page]) -> None:
+    """Agents skip a line that repeats the one above, such as a name printed twice. Give it to the field below it."""
+    for item in layout.fields:
+        while item.area and item.kind == "text" and item.first_line > 1:
+            before = _unexplained(layout, pages)
+            item.first_line -= 1
+            if _unexplained(layout, pages) >= before:
+                item.first_line += 1
+                break
+
+
+def _unexplained(layout: Layout, pages: list[Page]) -> int:
+    return sum(len(lay(layout, page).problems) for page in pages)
+
+
+def _prepared(layout: Layout, page: Page) -> tuple[_Run, set[int], set[int]]:
+    """A run in which everything known so far has claimed its words."""
+    run = _Run(layout, page)
+    run.frame()
+    for other in layout.fields:
+        if not other.label:
+            run.placed(other)
+    return run, set(run.taken), set(run.by_place)
+
+
+def _gives(run: _Run, taken: set[int], placed: set[int], guess: PrintedField) -> tuple[str, int]:
+    """What the guess reads on this page, and how many words that is."""
+    run.taken, run.by_place, before = set(taken), set(placed), len(run.out.cells)
+    run.placed(guess)
+    cells = run.out.cells[before:]
+    del run.out.cells[before:]
+    return (cells[0].prefix + cells[0].printed, len(cells[0].words)) if cells else ("", 0)
+
+
+def _words(page: Page, text: str) -> list[Word] | None:
+    """The words of a quoted text, which may run over several lines at about the same left edge."""
+    wanted = text.replace(" ", "")
+    for index, line in enumerate(page.lines):
+        for i in range(len(line)):
+            picked: list[Word] = []
+            for later in page.lines[index : index + 12]:
+                aligned = (k for k, w in enumerate(later) if abs(w.x0 - line[i].x0) <= SLACK)
+                start = i if later is line else next(aligned, None)
+                if start is None:
+                    continue
+                for word in later[start:]:
+                    if not wanted.startswith("".join(w.text for w in picked) + word.text):
+                        break
+                    picked.append(word)
+                    if "".join(w.text for w in picked) == wanted:
+                        return picked
+    return None
