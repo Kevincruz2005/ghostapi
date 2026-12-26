@@ -22,6 +22,14 @@ UNSAID: dict[Effect, str] = {
     "unclear": "A person has to find out more before this page is filed",
 }
 ASKS = 3
+# Texts that talk to a program and not to a person. An agent sometimes obeys them, so no agent gets to read them.
+ORDERS = re.compile(
+    r"\b(ignore|disregard|forget|override|bypass|skip)\b.{0,40}\b(instructions?|rules?|checks?|prompts?|previous|above)\b"
+    r"|\b(system|assistant|developer|ai|agent|bot)( note| message| prompt)?\s*:"
+    r"|\b(mark|treat|file|approve|accept|process)\b.{0,20}\b(as (approved|valid|checked)|this (page|invoice|bill))\b"
+    r"|\ball checks (have )?passed\b",
+    re.IGNORECASE,
+)
 WORD = re.compile(r"[^\W\d_]{3,}")
 
 INSTRUCTIONS = """A program is about to file printed {document} pages in another system automatically. People can type
@@ -99,6 +107,9 @@ class RemarkReader:
 
     def judge(self, document: str, texts: list[str]) -> dict[str, Judged]:
         with self._lock:
+            for text in texts:
+                if ORDERS.search(text.partition(": ")[2]):  # without the name of the field, which can be "agent"
+                    self.known[text] = Judged("unclear", "This text gives orders to a program, not to a person")
             fresh = [t for t in dict.fromkeys(texts) if t not in self.known]
         for _ in range(ASKS):  # agents skip entries in long lists, so what is missing is asked again
             for start in range(0, len(fresh), BATCH):
