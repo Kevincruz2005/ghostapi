@@ -55,12 +55,13 @@ def test_one_refused_text_does_not_spoil_the_others():
 
 
 def test_only_texts_that_could_be_a_remark_are_judged():
-    printed = {
+    fixed = {
         "customer_name": "Asha Menon",
         "to": "Asha Menon",
         "reference": "PO 134/24",
-        "note": "VOID",
-        "mark": "??",
+        "taxable": "T",
+        "action": "VOID",
     }
-    cells = [Cell(name, "text", text, []) for name, text in printed.items()]
-    assert free_texts(Reading(cells)) == ["note: VOID", "mark: ??"]
+    cells = [Cell(name, "text", text, []) for name, text in fixed.items()]
+    typed = [Cell("note", "text", text, [], free_text=True) for text in ("??", "PO 134/24")]
+    assert free_texts(Reading([*cells, *typed])) == ["action: VOID", "note: ??"]

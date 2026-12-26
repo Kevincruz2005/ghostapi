@@ -143,13 +143,14 @@ def where_and_what(name: str, text: str) -> str:
 def free_texts(reading: Reading) -> list[str]:
     """Every text on the page that could be a remark, even if the layout does not say so.
 
-    Left out are the customer's name, which is compared with the receiving system, and codes such as PO 134/24.
+    Left out are the customer's name, which is compared with the receiving system, codes such as PO 134/24, and short
+    marks in fields where nobody types freely, such as a T for taxable.
     """
     customer = next((c.printed for c in reading.cells if c.name == "customer_name"), "")
-    return [
-        where_and_what(c.name, c.printed)
-        for c in reading.cells
-        if (c.free_text or c.kind == "text")
-        and c.printed not in ("", customer)
-        and (WORD.search(c.printed) or not any(letter.isdigit() for letter in c.printed))
-    ]
+    result = []
+    for cell in reading.cells:
+        words = bool(WORD.search(cell.printed))
+        mark = cell.free_text and not any(letter.isdigit() for letter in cell.printed)
+        if cell.kind == "text" and cell.printed not in ("", customer) and (words or mark):
+            result.append(where_and_what(cell.name, cell.printed))
+    return result
