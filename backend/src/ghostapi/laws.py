@@ -20,7 +20,7 @@ MIN_WITNESSES = 3  # samples that must show the law with numbers that could have
 class Law(BaseModel, frozen=True):
     """`result` equals an expression over `parts`. Names starting with `lines.` are table columns."""
 
-    form: str  # "same", "plus", "column sum", "times", "discounted", "taxed", "row plus", "not after"
+    form: str  # "same", "plus", "column sum", "times", "discounted", "taxed", "row plus", "not after", "repeats"
     parts: tuple[str, ...]
     result: str
 
@@ -35,6 +35,7 @@ class Law(BaseModel, frozen=True):
             "discounted": f"in every row, {r} = {' x '.join(p[:2])} less {p[-1]}",
             "taxed": f"in every row, {r} = {p[0]} x {p[-1]}",
             "not after": f"{p[0]} is not after {r}",
+            "repeats": f"in every row, {p[0]} is the same as {r}",
         }[self.form]
 
 
@@ -86,6 +87,13 @@ def check(laws: list[Law], reading: Reading) -> list[Problem]:
     single, rows = _numbers(reading)
     problems = []
     for law in laws:
+        if law.form == "repeats":
+            one = next((c for c in reading.cells if c.row is None and c.name == law.result), None)
+            for cell in reading.cells:
+                if one and f"lines.{cell.name}" == law.parts[0] and cell.row is not None and cell.value != one.value:
+                    message = f"{law}, but the page has {cell.printed} against {one.printed}"
+                    problems.append(Problem("broken law", message, one.words + cell.words))
+            continue
         if law.form == "not after":
             days = {c.name: c for c in reading.cells if c.kind == "date" and c.row is None and c.value}
             first, last = days.get(law.parts[0]), days.get(law.result)
@@ -132,7 +140,7 @@ def mine(readings: list[Reading]) -> list[Law]:
             witnesses += any(tested for _, _, tested in sides)
         if holds and witnesses >= MIN_WITNESSES:
             found.append(law)
-    return found + _date_order(readings)
+    return found + _date_order(readings) + _repeats(readings)
 
 
 def _date_order(readings: list[Reading]) -> list[Law]:
@@ -144,4 +152,18 @@ def _date_order(readings: list[Reading]) -> list[Law]:
         both = [(d[first], d[last]) for d in days if first in d and last in d]
         if len(both) >= MIN_WITNESSES and all(a <= b for a, b in both) and any(a < b for a, b in both):  # type: ignore[operator]
             laws.append(Law(form="not after", parts=(first,), result=last))
+    return laws
+
+
+def _repeats(readings: list[Reading]) -> list[Law]:
+    """Dates in the table that always equal a date outside it."""
+    kinds = {(c.name, c.row is None) for r in readings for c in r.cells if c.kind == "date"}
+    laws = []
+    for column in sorted(n for n, single in kinds if not single):
+        for name in sorted(n for n, single in kinds if single):
+            pairs = [({c.value for c in r.cells if c.name == column and c.row is not None},
+                      {c.value for c in r.cells if c.name == name and c.row is None}) for r in readings]  # fmt: skip
+            different = {next(iter(one)) for _, one in pairs if one}
+            if len(pairs) >= MIN_WITNESSES and len(different) > 1 and all(rows == one for rows, one in pairs):
+                laws.append(Law(form="repeats", parts=(f"lines.{column}",), result=name))
     return laws
