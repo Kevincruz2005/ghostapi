@@ -400,6 +400,19 @@ def notation_key(cell: Cell) -> str:
     return "date" if cell.kind == "date" else key(cell)
 
 
+def refine(reader: Reader, reading: Reading) -> bool:
+    """Drop notations that a new page rules out: one 25/04/26 settles what 03/04/26 meant. True if anything changed."""
+    changed = False
+    for cell in reading.cells:
+        name = notation_key(cell)
+        possible = reader.notations.get(name, [])
+        left = [n for n in possible if prints(cell.kind, n, cell.printed)]
+        if left and len(left) < len(possible):
+            reader.notations[name] = left
+            changed = True
+    return changed
+
+
 def _is_recent(notation: Notation, text: str, printed_on: date) -> bool:
     """20/11/26 is not a day in 2020 if the program printed it in 2026."""
     day = read("date", [notation], text)

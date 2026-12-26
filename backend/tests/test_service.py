@@ -1,0 +1,183 @@
+"""The whole way of a page, with prepared agent answers: printed, learned, confirmed, trusted, held, ruled on."""
+
+import pytest
+from clinic import CUSTOMERS
+
+from ghostapi.learn import ByEye, Meaning
+from ghostapi.llm import Usage
+from ghostapi.remarks import Judgements, RuleText
+from ghostapi.service import NotPossible, Service
+from ghostapi.store import Store
+
+CUSTOMER_AT = {"A-1": "Asha Menon", "A-2": "Tom Haddad", "A-3": "Leena Rossi"}
+
+
+def slip(number, customer="Asha Menon", day="25/03/2026", rows=(("Cleaning", 2, 40.0), ("X-ray", 1, 60.0)), total=None,
+         note="", date_label="Date:"):  # fmt: skip
+    total = sum(q * p for _, q, p in rows) if total is None else total
+    lines = [f"CITY CLINIC                 Invoice {number}", f"{customer:<28}{date_label} {day}", "",
+             "Item                 Qty      Price     Amount",
+             *(f"{name:<20} {q:>3} {p:>10.2f} {q * p:>10.2f}" for name, q, p in rows),
+             f"Total {total:>40.2f}", note, "Thank you"]  # fmt: skip
+    return "\r\n".join(lines).encode()
+
+
+SAMPLES = [
+    slip("A-1"),
+    slip("A-2", "Tom Haddad", "02/04/2026", [("Crown", 3, 640.0), ("Dressing", 12, 4.2)]),
+    slip("A-3", "Leena Rossi", "13/04/2026", [("Visit", 1, 35.0), ("Lab", 2, 42.75)], note="See you in May"),
+]
+
+
+class Agents:
+    """Answers each kind of question the way a good agent would."""
+
+    def __init__(self):
+        self.usage = Usage()
+        self.date_label = "Date:"
+
+    def copy(self):
+        return self
+
+    def ask(self, shape, messages, effort="medium", temperature=0.0):
+        self.usage.tokens_in += 10
+        text = messages[-1]["content"]
+        if shape is Meaning:
+            return self.meaning()
+        if shape is ByEye:
+            return ByEye(values=[])
+        if shape is RuleText:
+            return RuleText(statement="Visits covered by a warranty are not billed")
+        assert shape is Judgements
+        ruled = "warranty are not billed" in messages[0]["content"]
+        entries = []
+        for number, line in enumerate(text.split("\n")[1:], 1):
+            covered = "warranty" in line or "guarantee" in line
+            rule = 1 if covered and ruled else 0
+            entries.append({"number": number, "reason": "covered" if covered else "harmless",
+                            "effect": "stops it" if covered else "no effect", "rule": rule})  # fmt: skip
+        return Judgements.model_validate({"texts": entries})
+
+    def meaning(self):
+        kinds = [("Item", "description", "text"), ("Qty", "quantity", "number"), ("Price", "unit_price", "money")]
+        columns = [*kinds, ("Amount", "amount", "money")]
+        when = (self.date_label, "invoice_date", "date")
+        labels = [("Invoice", "invoice_number", "code"), when, ("Total", "total", "money")]
+        return Meaning.model_validate({
+            "columns": [{"heading": h, "name": n, "kind": k, "free_text": k == "text"} for h, n, k in columns],
+            "labels": [{"label": t, "column": None, "prefix": "", "name": n, "kind": k, "free_text": False}
+                       for t, n, k in labels],
+            "blocks": [
+                {"name": "customer_name", "kind": "text", "free_text": False,
+                 "quotes": [{"page": i, "text": name} for i, name in enumerate(CUSTOMER_AT.values(), 1)]},
+                {"name": "note", "kind": "text", "free_text": True, "quotes": [{"page": 1, "text": "See you in May"}]},
+            ],
+            "document": "invoice",
+        })  # fmt: skip
+
+
+@pytest.fixture
+def clinic():
+    service = Service(Store(), Agents())  # type: ignore[arg-type]
+    service.open("w", sorted(CUSTOMERS))
+    return service
+
+
+def show(service, *jobs):
+    numbers = []
+    for job in jobs:
+        number, done = service.receive("w", "till", job)
+        done.result(10)
+        numbers.append(number)
+    assert service.wait_until_idle(10)
+    return [service.store.one("page", id=n) for n in numbers]
+
+
+def trusted(service):
+    for page in show(service, *SAMPLES):
+        service.resolve("w", page["id"], "file")
+    return service
+
+
+def test_three_pages_are_enough_to_learn_and_a_person_confirms_the_first_ones(clinic):
+    pages = show(clinic, *SAMPLES)
+    assert [p["status"] for p in pages] == ["proposed"] * 3
+    assert pages[1]["record"]["total"] == "1970.40"
+    assert clinic.store.count("entry") == 0
+    trusted_after = [clinic.resolve("w", p["id"], "file") or clinic.store.one("layout")["trusted"] for p in pages]
+    assert trusted_after == [0, 0, 1]
+
+
+def test_a_trusted_layout_files_on_its_own_and_only_once(clinic):
+    trusted(clinic)
+    job = slip("A-7", "Omar Novak", "30/04/2026", [("Crown", 1, 640.0)])
+    first, again = show(clinic, job, job)
+    assert (first["status"], again["status"]) == ("filed", "repeat")
+    assert clinic.store.count("entry", key="A-7") == 1
+
+
+def test_the_same_number_with_other_values_is_held(clinic):
+    trusted(clinic)
+    (page,) = show(clinic, slip("A-1", rows=[("Cleaning", 3, 40.0)]))
+    assert (page["status"], page["problems"][0]["kind"]) == ("held", "already filed")
+
+
+def test_an_altered_total_is_held(clinic):
+    trusted(clinic)
+    (page,) = show(clinic, slip("A-8", total=999.0))
+    assert page["problems"][0]["kind"] == "broken law"
+
+
+def test_a_decision_becomes_a_rule_for_remarks_that_mean_the_same(clinic):
+    trusted(clinic)
+    (held,) = show(clinic, slip("A-9", note="Do not bill, warranty visit"))
+    assert held["status"] == "held"
+    rule = clinic.propose("w", held["id"], "skip")
+    assert [t["page"] for t in clinic.store.one("rule", id=rule)["trial"]] == [held["id"]]
+    clinic.approve_rule("w", rule)
+    assert clinic.wait_until_idle(10)
+    (similar,) = show(clinic, slip("A-10", note="Free under guarantee"))
+    assert clinic.store.one("page", id=held["id"])["status"] == "skipped"
+    assert (similar["status"], similar["decided_by"]) == ("skipped", "rule 1")
+
+
+def test_a_rule_cannot_undo_what_a_person_decided(clinic):
+    trusted(clinic)
+    filed, held = show(clinic, slip("A-9", note="Paid by warranty"), slip("A-10", note="Do not bill, warranty visit"))
+    clinic.resolve("w", filed["id"], "file")
+    rule = clinic.propose("w", held["id"], "skip")
+    with pytest.raises(NotPossible, match="undo a decision"):
+        clinic.approve_rule("w", rule)
+
+
+def test_one_rejected_page_takes_trust_away(clinic):
+    pages = show(clinic, *SAMPLES)
+    clinic.resolve("w", pages[0]["id"], "file")
+    clinic.resolve("w", pages[1]["id"], "skip")
+    assert clinic.store.one("layout")["approved"] == 0
+    assert clinic.store.one("saved_test", expected="stop")["page"] == pages[1]["id"]
+
+
+def test_a_changed_layout_is_held_and_then_learned_again(clinic):
+    trusted(clinic)
+    clinic.model.date_label = "Issued:"
+    pages = show(clinic, *(slip(f"B-{n}", customer, day, rows, date_label="Issued:") for n, customer, day, rows in [
+        (1, "Asha Menon", "25/05/2026", [("Crown", 2, 640.0), ("Lab", 1, 42.75)]),
+        (2, "Tom Haddad", "26/05/2026", [("Visit", 1, 35.0)]),
+        (3, "Leena Rossi", "27/05/2026", [("Lab", 3, 42.75), ("Visit", 2, 35.0)]),
+    ]))  # fmt: skip
+    assert clinic.store.count("layout") == 2
+    assert [clinic.store.one("page", id=p["id"])["status"] for p in pages] == ["proposed"] * 3
+
+
+def test_a_page_that_was_not_read_cannot_be_filed(clinic):
+    trusted(clinic)
+    (page,) = show(clinic, slip("A-11", note="").replace(b"CITY CLINIC ", b"CITY CLINIC COPY "))
+    with pytest.raises(NotPossible, match="not read completely"):
+        clinic.resolve("w", page["id"], "file")
+
+
+def test_an_empty_allowance_stops_agent_work_but_loses_nothing(clinic):
+    clinic.allowance = 0
+    pages = show(clinic, *SAMPLES)
+    assert {p["status"] for p in pages} == {"learning"}

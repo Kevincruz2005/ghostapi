@@ -6,7 +6,7 @@ import os
 import threading
 import time
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import Any, Protocol, TypeVar
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -19,6 +19,14 @@ Answer = TypeVar("Answer", bound=BaseModel)
 
 class ModelError(RuntimeError):
     """The model could not be reached or did not give a usable answer."""
+
+
+class Asks(Protocol):
+    """Anything that answers like a language model."""
+
+    def ask(
+        self, shape: type[Answer], messages: list[dict[str, str]], effort: str = ..., temperature: float = ...
+    ) -> Answer: ...
 
 
 @dataclass
@@ -61,6 +69,12 @@ class Model:
                        os.environ["GHOSTAPI_LLM_MODEL"])  # fmt: skip
         except KeyError as missing:
             raise ModelError(f"{missing.args[0]} is not set") from missing
+
+    def copy(self) -> "Model":
+        """The same connection with its own count of tokens."""
+        other = object.__new__(Model)
+        other.name, other._http, other.usage, other._lock = self.name, self._http, Usage(), threading.Lock()
+        return other
 
     def ask(self, shape: type[Answer], messages: list[dict[str, str]], effort: str = "medium",
             temperature: float = TEMPERATURE) -> Answer:  # fmt: skip

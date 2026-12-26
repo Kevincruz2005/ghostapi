@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from .llm import Model
+from .llm import Asks
 from .reader import Reading
 
 Effect = Literal["no effect", "stops it", "unclear"]
@@ -70,7 +70,7 @@ class RuleText(BaseModel):
 
 
 class RemarkReader:
-    def __init__(self, model: Model, rules: list[Rule] | None = None, known: dict[str, Judged] | None = None):
+    def __init__(self, model: Asks, rules: list[Rule] | None = None, known: dict[str, Judged] | None = None):
         self.model = model
         self.rules = rules or []
         self.known = known if known is not None else {}
@@ -106,7 +106,7 @@ class RemarkReader:
                     self.known[batch[entry.number - 1]] = Judged(entry.effect, entry.reason, rule)
 
 
-def propose_rule(model: Model, document: str, remark: str, action: Action) -> str:
+def propose_rule(model: Asks, document: str, remark: str, action: Action) -> str:
     decision = "file it as usual" if action == "file" else "do not file it"
     messages = [
         {"role": "system", "content": PROPOSE},

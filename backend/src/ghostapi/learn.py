@@ -15,7 +15,7 @@ from datetime import date
 from pydantic import BaseModel
 
 from .laws import Law, mine
-from .llm import Model, ModelError
+from .llm import Asks, ModelError
 from .page import Page, join, phrases, plain
 from .reader import SLACK, Column, Layout, PrintedField, Reader, Table, apply, find, fit, lay
 from .shape import fixed_text, headings, locate, placed_quotes, widen
@@ -234,7 +234,7 @@ def varied(pages: list[Page], count: int) -> list[Page]:
     return [ordered[round(i * (len(ordered) - 1) / (count - 1))] for i in range(count)]
 
 
-def learn(model: Model, pages: list[Page], printed_on: date | None = None, needs: tuple[str, ...] = (),
+def learn(model: Asks, pages: list[Page], printed_on: date | None = None, needs: tuple[str, ...] = (),
           tell: Tell = lambda who, what: None) -> Lesson:  # fmt: skip
     """Learn one layout from pages that share it. `needs` names values that the work afterwards cannot do without.
 
@@ -260,7 +260,7 @@ def learn(model: Model, pages: list[Page], printed_on: date | None = None, needs
     raise failure
 
 
-def _write(model: Model, pages: list[Page], printed_on: date, needs: tuple[str, ...], temperature: float,
+def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, ...], temperature: float,
            done: threading.Event, name: str, tell: Tell) -> Lesson:  # fmt: skip
     """One writer: propose a layout, let code test it, correct it, and have the checker agree."""
     shown = varied(pages, SHOWN)
@@ -303,7 +303,7 @@ def _write(model: Model, pages: list[Page], printed_on: date, needs: tuple[str, 
     raise CannotLearn(faults)
 
 
-def second_look(model: Model, reader: Reader, pages: list[Page]) -> list[str]:
+def second_look(model: Asks, reader: Reader, pages: list[Page]) -> list[str]:
     """Compare the reader with an agent that sees only the page and the field names."""
     faults = []
     for page in (pages[0], pages[-1]):
