@@ -104,3 +104,10 @@ def test_a_mark_that_only_some_rows_have_is_fine():
 def test_fixed_text_can_stand_right_behind_other_fixed_text():
     layout = Layout(document="", fields=[], wording=["Please pay within", "30 days. Thank you."])
     assert lay(layout, page("Please pay within 30 days. Thank you.")).explained
+
+
+def test_a_remark_that_takes_in_an_amount_is_a_fault():
+    note = PrintedField(name="note", kind="text", area=Area(x0=0, x1=400), free_text=True)
+    pages = [page(f"Room {n} is ready            {n}4.00") for n in (1, 2, 3)]
+    _, faults = fit(Layout(document="", fields=[note]), pages)
+    assert "Page 1: note also takes in 14.00, which is a value of its own" in faults

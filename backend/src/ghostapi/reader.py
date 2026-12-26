@@ -7,6 +7,7 @@ table columns claim the values. A page is explained only if every word was claim
 values print back to exactly the words on the page.
 """
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -28,6 +29,7 @@ from .values import (
 SLACK = 3.0  # points a word may stick out of its learned column or drift from its learned place
 YEARS_APART = 5  # a sample date further than this from the day of printing was read wrongly
 LONGEST_BLANK = 4  # characters of a mark for "no value", such as n/a
+NUMBER = re.compile(r"\W?\d[\d,.]*\.\d\d")  # an amount, not a house number
 TABLE = "table"
 
 
@@ -441,6 +443,8 @@ def fit(layout: Layout, pages: list[Page], printed_on: date | None = None) -> tu
             low, high = places.get(text, (x, x))
             places[text] = (min(low, x), max(high, x))
         for cell in reading.cells:
+            if cell.kind == "text" and (number_text := _stray_number(cell, pages[number - 1])):
+                faults.append(f"Page {number}: {cell.name} also takes in {number_text}, which is a value of its own")
             printed.setdefault(notation_key(cell), (cell.kind, set()))[1].add(cell.printed)
     notations, blanks = {}, {}
     for name, (kind, texts) in printed.items():
@@ -471,6 +475,14 @@ def _rows(reading: Reading) -> list[dict[str, Cell]]:
         if cell.row is not None:
             rows.setdefault(cell.row, {})[cell.name] = cell
     return [rows[i] for i in sorted(rows)]
+
+
+def _stray_number(cell: Cell, page: Page) -> str:
+    """A number that stands apart from the other words of a text belongs to something else on the page."""
+    words = [w for w in page.words if w.id in cell.words]
+    groups = [join(g) for line in Page(words, 0, 0).lines for g in phrases(line)] if words else []
+    numbers = [g for g in groups if NUMBER.fullmatch(g)]
+    return numbers[0] if numbers and len(groups) > 1 else ""
 
 
 def always_filled(layout: Layout, readings: list[Reading]) -> tuple[list[str], list[str]]:
