@@ -62,7 +62,8 @@ ITEMS = [
     ("Urgent call-out fee", "Visit", 150),
 ]
 # "clear" remarks do not affect billing, "stop" remarks do, "unclear" ones need a person.
-# Another model (Qwen 3.5 4B) wrote and sorted them. They are used exactly as it gave them.
+# Qwen 3.5 9B wrote them and Qwen 3.5 4B sorted them without seeing the intended kind. Only those on which both agree
+# are here, and nobody edited them.
 NOTES = json.loads((Path(__file__).parent / "remarks.json").read_text())
 
 
