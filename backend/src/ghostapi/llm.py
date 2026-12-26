@@ -21,6 +21,10 @@ class ModelError(RuntimeError):
     """The model could not be reached or did not give a usable answer."""
 
 
+class Refused(ModelError):
+    """The service will not read this text or will not show its answer to it."""
+
+
 class Asks(Protocol):
     """Anything that answers like a language model."""
 
@@ -85,7 +89,7 @@ class Model:
             "response_format": {"type": "json_schema", "json_schema": {
                 "name": shape.__name__, "strict": True, "schema": strict(shape.model_json_schema())}},
         }  # fmt: skip
-        reason = ""
+        reason, refusals = "", 0
         for attempt in range(5):
             if reason:
                 log.warning("asking for %s again: %s", shape.__name__, reason)
@@ -101,7 +105,10 @@ class Model:
                 time.sleep(min(30.0, float(response.headers.get("retry-after", 2**attempt))))
                 continue
             if response.status_code == 400 and "content_filter" in response.text:
-                reason = "the service blocked its own answer"
+                if refusals:
+                    raise Refused("The service refused this text twice")
+                refusals += 1
+                reason = "the service refused"
                 continue
             if response.is_error:
                 raise ModelError(f"service answered {response.status_code}: {response.text[:300]}")

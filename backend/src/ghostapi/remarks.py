@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from .llm import Asks
+from .llm import Asks, Refused
 from .reader import Reading
 
 Effect = Literal["no effect", "stops it", "unclear"]
@@ -89,6 +89,18 @@ class RemarkReader:
             return {t: self.known.get(t, silent) for t in texts}
 
     def _ask(self, document: str, batch: list[str]) -> None:
+        """Judge some texts together. If the service refuses one of them, each is judged alone."""
+        try:
+            self._judge(document, batch)
+        except Refused:
+            if len(batch) == 1:
+                with self._lock:
+                    self.known[batch[0]] = Judged("unclear", "The model service refused to read this text")
+            else:
+                for text in batch:
+                    self._ask(document, [text])
+
+    def _judge(self, document: str, batch: list[str]) -> None:
         listed = "\n".join(f"{i}. {text}" for i, text in enumerate(batch, 1))
         system = INSTRUCTIONS.format(document=document)
         if self.rules:
