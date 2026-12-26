@@ -123,3 +123,12 @@ def test_a_lone_value_belongs_to_its_label_wherever_it_stands():
     )
     reading = lay(layout, page("Net   Tax   Sum\n1.00  0.10  1.10\nDue         1.10"))
     assert [c.printed for c in reading.cells if c.name == "due"] == ["1.10"]
+
+
+def test_amounts_and_dates_cannot_pass_as_text():
+    layout = LAYOUT.model_copy(deep=True)
+    for item in layout.fields:
+        if item.name in ("total", "invoice_date"):
+            item.kind = "text"
+    _, faults = fit(layout, SAMPLES, date(2026, 5, 1))
+    assert [f.rpartition("so its kind is ")[2] for f in faults] == ["date, not text", "money, not text"]

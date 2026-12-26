@@ -10,6 +10,7 @@ values print back to exactly the words on the page.
 import re
 from dataclasses import dataclass, field
 from datetime import date
+from functools import partial
 
 from pydantic import BaseModel
 
@@ -28,6 +29,7 @@ from .values import (
 
 SLACK = 3.0  # points a word may stick out of its learned column or drift from its learned place
 YEARS_APART = 5  # a sample date further than this from the day of printing was read wrongly
+PLAIN = 3  # different values that show what kind a field really is
 LONGEST_BLANK = 4  # characters of a mark for "no value", such as n/a
 NUMBER = re.compile(r"\W?\d[\d,.]*\.\d\d")  # an amount, not a house number
 TABLE = "table"
@@ -450,6 +452,12 @@ def fit(layout: Layout, pages: list[Page], printed_on: date | None = None) -> tu
             printed.setdefault(notation_key(cell), (cell.kind, set()))[1].add(cell.printed)
     notations, blanks = {}, {}
     for name, (kind, texts) in printed.items():
+        if kind in ("text", "code") and len(texts) >= PLAIN:
+            for better, looks in (("money", NUMBER.fullmatch), ("date", partial(candidates, "date"))):
+                if all(looks(t) for t in texts):
+                    faults.append(
+                        f"{name} prints only values such as {min(texts)}, so its kind is {better}, not {kind}"
+                    )
         if kind == "text":
             continue
         if kind == "code":
