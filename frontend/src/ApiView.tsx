@@ -1,0 +1,59 @@
+import { useState } from "react";
+import * as api from "./api.ts";
+import type { Desk } from "./api.ts";
+
+export function ApiView({ desk }: { desk: Desk }) {
+  const kinds = [...new Set(desk.filed.map((f) => f.document))];
+  const newest = desk.filed[0];
+  const slug = (document: string) => document.replaceAll(" ", "-");
+  const paths = [
+    ...kinds.map((k) => `/v1/${slug(k)}`),
+    ...(newest ? [`/v1/${slug(newest.document)}/${encodeURIComponent(newest.key)}`] : []),
+    "/v1/openapi.json",
+  ];
+  const [asked, setAsked] = useState("");
+  const [answer, setAnswer] = useState("");
+
+  async function ask(path: string) {
+    setAsked(path);
+    try {
+      setAnswer(JSON.stringify(await api.get(path), null, 2));
+    } catch (problem) {
+      setAnswer(problem instanceof Error ? problem.message : "Something went wrong.");
+    }
+  }
+
+  const origin = api.BASE || location.origin;
+  return (
+    <div className="plain">
+      <h1>The API the old program never had</h1>
+      <p className="lead">
+        Each kind of document gets typed endpoints and an OpenAPI description, written from its learned layout. Every
+        record says when it was printed. Paper cannot know what changed afterwards.
+      </p>
+      <ul className="paths">
+        {paths.map((path) => (
+          <li key={path}>
+            <button aria-pressed={asked === path} onClick={() => void ask(path)}>
+              GET {path}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {asked && (
+        <>
+          <h2>Answer</h2>
+          <pre className="answer">{answer}</pre>
+          <h2>The same from your own terminal</h2>
+          <pre>{`curl ${origin}${asked} \\\n  -H "Authorization: Bearer ${api.currentToken()}"`}</pre>
+        </>
+      )}
+      <h2>Print to it from any computer</h2>
+      <p>
+        On your own machine GhostAPI is a network printer on port 9100. Add it in Windows, macOS or Linux as a generic
+        printer and print from any program. Here, send the print job directly:
+      </p>
+      <pre>{`curl ${origin}/api/print/my-program \\\n  -H "Authorization: Bearer ${api.currentToken()}" \\\n  --data-binary @invoice.pdf`}</pre>
+    </div>
+  );
+}

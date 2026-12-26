@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useState } from "react";
+import { ApiView } from "./ApiView.tsx";
+import { DeskView } from "./DeskView.tsx";
+import { LayoutsView } from "./LayoutsView.tsx";
+import { useDesk } from "./useDesk.ts";
+import { WaitingView } from "./WaitingView.tsx";
+
+type View = "desk" | "waiting" | "layouts" | "api";
+const VIEWS: View[] = ["desk", "waiting", "layouts", "api"];
+
+function currentView(): View {
+  const name = location.hash.slice(2).split("/")[0] as View;
+  return VIEWS.includes(name) ? name : "desk";
+}
+
+export function App() {
+  const { desk, error, watch, start } = useDesk();
+  const [view, setView] = useState<View>(currentView);
+  const [open, setOpen] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState("");
+
+  useEffect(() => {
+    const change = () => {
+      setView(currentView());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
+
+  const act = useCallback(
+    async (work: () => Promise<unknown>) => {
+      setBusy(true);
+      setRefusal("");
+      try {
+        await work();
+      } catch (problem) {
+        setRefusal(problem instanceof Error ? problem.message : "Something went wrong.");
+      } finally {
+        await watch();
+        setBusy(false);
+      }
+    },
+    [watch],
+  );
+
+  const show = (page: number) => {
+    setOpen(page);
+    location.hash = "#/desk";
+  };
+  const waiting =
+    desk?.pages.filter((p) => p.status === "held" || p.status === "proposed" || p.status === "learning").length ?? 0;
+
+  return (
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <header className="top">
+        <a className="name" href="#/desk">
+          <img src="/icon.svg" alt="" width="26" height="26" /> GhostAPI
+        </a>
+        <nav aria-label="Main">
+          <a href="#/desk" aria-current={view === "desk" ? "page" : undefined}>
+            Desk
+          </a>
+          <a href="#/waiting" aria-current={view === "waiting" ? "page" : undefined}>
+            Waiting{waiting > 0 && <span className="badge">{waiting}</span>}
+          </a>
+          <a href="#/layouts" aria-current={view === "layouts" ? "page" : undefined}>
+            What it learned
+          </a>
+          <a href="#/api" aria-current={view === "api" ? "page" : undefined}>
+            API
+          </a>
+        </nav>
+      </header>
+      {(refusal || error) && (
+        <p className="refusal" role="alert">
+          {refusal || error}
+          {refusal && (
+            <button className="quiet" onClick={() => setRefusal("")}>
+              Close
+            </button>
+          )}
+        </p>
+      )}
+      <main id="main">
+        {!desk ? (
+          <p className="loading">{error ? "Trying again in a moment." : "Setting up a desk for you."}</p>
+        ) : view === "waiting" ? (
+          <WaitingView desk={desk} onOpen={show} act={act} busy={busy} />
+        ) : view === "layouts" ? (
+          <LayoutsView
+            desk={desk}
+            act={act}
+            busy={busy}
+            onEmpty={() => void start("empty")}
+            onFurnished={() => void start("furnished")}
+          />
+        ) : view === "api" ? (
+          <ApiView desk={desk} />
+        ) : (
+          <DeskView desk={desk} open={open} onOpen={setOpen} act={act} watch={watch} busy={busy} />
+        )}
+      </main>
+    </>
+  );
+}

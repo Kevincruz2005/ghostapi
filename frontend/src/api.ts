@@ -1,0 +1,188 @@
+/** Everything the screen asks the backend for. */
+
+export type Status = "new" | "learning" | "held" | "proposed" | "filed" | "repeat" | "skipped";
+export type Action = "file" | "skip";
+export type RecordValue = string | null | Record<string, string | null>[];
+
+export interface Problem {
+  kind: string;
+  message: string;
+  words: number[];
+}
+
+export interface PageSummary {
+  id: number;
+  program: string;
+  received: string;
+  status: Status;
+  layout: number | null;
+  record: Record<string, RecordValue>;
+  problems: Problem[];
+  decided_by: string;
+}
+
+export interface Word {
+  id: number;
+  text: string;
+  x0: number;
+  x1: number;
+  y: number;
+  size: number;
+}
+
+export interface Cell {
+  name: string;
+  kind: string;
+  printed: string;
+  words: number[];
+  row: number | null;
+  value: string | null;
+  free_text: boolean;
+}
+
+export interface DeskEvent {
+  id: number;
+  at: string;
+  who: string;
+  what: string;
+  page: number | null;
+}
+
+export interface PageDetail extends PageSummary {
+  width: number;
+  height: number;
+  words: Word[];
+  fixed: number[];
+  cells: Cell[];
+  dates: { printed: string; meanings: string[] }[];
+  events: DeskEvent[];
+}
+
+export interface LayoutSummary {
+  id: number;
+  program: string;
+  document: string;
+  created: string;
+  approved: number;
+  trusted: 0 | 1;
+  replaces: number | null;
+  sources: number[];
+  checks: number;
+  retired: boolean;
+}
+
+export interface LayoutDetail extends LayoutSummary {
+  laws: { form: string; says: string }[];
+  protection: { name: string; tried: number; caught: number; how: string[] }[];
+}
+
+export interface Rule {
+  id: number;
+  statement: string;
+  action: Action;
+  page: number;
+  active: 0 | 1;
+  trial: { page: number; remark: string; before: Status; after: Status; origin: boolean; against_person: boolean }[];
+}
+
+export interface Desk {
+  pages: PageSummary[];
+  layouts: LayoutSummary[];
+  rules: Rule[];
+  tests: { id: number; page: number; expected: "go" | "stop"; why: string; passed: 0 | 1 }[];
+  filed: {
+    id: number;
+    document: string;
+    key: string;
+    page: number;
+    filed: string;
+    record: Record<string, RecordValue>;
+  }[];
+  events: DeskEvent[];
+  confirmations_needed: number;
+  agent_tokens: number;
+}
+
+export interface Sample {
+  name: string;
+  number: string;
+  customer: string;
+  total: string;
+  note: string;
+  change: string;
+}
+
+export const BASE = (import.meta.env.VITE_GHOSTAPI_URL as string | undefined) ?? "";
+const KEY = "ghostapi-desk";
+
+export class Refused extends Error {}
+
+let token = localStorage.getItem(KEY) ?? "";
+
+export const currentToken = () => token;
+
+async function call<T>(path: string, options: RequestInit = {}): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(BASE + path, {
+      ...options,
+      headers: { authorization: `Bearer ${token}`, ...(options.headers as Record<string, string> | undefined) },
+    });
+  } catch {
+    throw new Refused("GhostAPI cannot be reached. Check your connection and try again.");
+  }
+  if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;
+  const body = (await response.json().catch(() => ({}))) as { detail?: unknown };
+  throw new Refused(typeof body.detail === "string" ? body.detail : `The request failed (${response.status}).`);
+}
+
+const send = <T>(path: string, body?: unknown) =>
+  call<T>(path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+export async function openDesk(empty = false): Promise<void> {
+  token = (await send<{ token: string }>(`/api/workspaces?empty=${empty}`)).token;
+  localStorage.setItem(KEY, token);
+}
+
+/** Use the desk from the last visit if it still exists, or get a new one. */
+export async function enter(): Promise<void> {
+  if (token) {
+    try {
+      await desk();
+      return;
+    } catch {
+      token = "";
+    }
+  }
+  await openDesk();
+}
+
+export const desk = () => call<Desk>("/api/state");
+export const page = (id: number) => call<PageDetail>(`/api/pages/${id}`);
+export const layout = (id: number) => call<LayoutDetail>(`/api/layouts/${id}`);
+export const samples = () => call<Sample[]>("/api/samples");
+export const decide = (id: number, action: Action) => send<undefined>(`/api/pages/${id}/decision`, { action });
+export const settleDate = (id: number, printed: string, meaning: string) =>
+  send<undefined>(`/api/pages/${id}/date`, { printed, meaning });
+export const suggestRule = (id: number, action: Action) => send<Rule>(`/api/pages/${id}/rule`, { action });
+export const approveRule = (id: number) => send<undefined>(`/api/rules/${id}/approve`);
+export const dropRule = (id: number) => call<undefined>(`/api/rules/${id}`, { method: "DELETE" });
+export const runTests = () => send<{ failed: number; tests: number }>("/api/tests/run");
+export const get = (path: string) => call<unknown>(path);
+
+export const print = (program: string, job: BodyInit) =>
+  call<{ page: number }>(`/api/print/${program}`, {
+    method: "POST",
+    body: job,
+    headers: { "content-type": "application/octet-stream" },
+  });
+
+export async function printSample(name: string): Promise<{ page: number }> {
+  const response = await fetch(`${BASE}/api/samples/${name}`);
+  if (!response.ok) throw new Refused("This invoice could not be opened.");
+  return print("gnucash", await response.blob());
+}
