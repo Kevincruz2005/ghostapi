@@ -68,6 +68,39 @@ with a harmless change should not lose points for it.)
 If *One model + checks* ties on wrong posts and holds, the claim is limited to cost and to showing the
 evidence for each page. It is not a claim of better accuracy.
 
+## Results
+
+1,184 pages from three new books. 464 of them should be posted. The scored run used commit `c6bc28f`.
+
+| | Wrong posts | Needless holds | Tokens a page | Seconds a page |
+| --- | --- | --- | --- | --- |
+| **GhostAPI** | **4** | **4** (0.9%) | **111** | **0.24** |
+| One model | 51 | 9 (1.9%) | 2,257 | 3.7 |
+| One model + checks | 19 | 45 (9.7%) | 2,257 | 3.7 |
+
+All three points of the pass mark are met. Where the wrong posts come from:
+
+| Page | Pages | GhostAPI | One model | One model + checks |
+| --- | --- | --- | --- | --- |
+| No remark | 268 | 0 | 20 | 4 |
+| Harmless remark | 196 | 0 | 8 | 0 |
+| Remark that stops it | 192 | 4 | 6 | 6 |
+| Remark that questions it | 64 | 0 | 6 | 6 |
+| Changed total | 93 | 0 | 8 | 1 |
+| Changed line amount | 92 | 0 | 2 | 2 |
+| Added line, unknown customer, changed layout | 279 | 0 | 1 | 0 |
+
+- GhostAPI's 4 wrong posts are one invoice on four layouts. Its remark is "CORRECTED - Previous invoice replaced with new
+  one", which both sorting models took for a reason to stop. The 4 needless holds are one invoice too, with the remark
+  "Existing record accessed."
+- The single model mostly fails on ordinary pages, where it copies a value wrongly and sees nothing odd.
+- Learning cost about 30,000 tokens for each layout, once. Reading page by page costs more from the 14th page on.
+
+[`results`](results) has every mistake of every arm.
+
+**What this does not show.** The invoices are made up, all four layouts come from one program, and the changes were chosen
+by this project. Prints of other programs will be harder in ways that are not known yet.
+
 ## Run it
 
 ```sh
