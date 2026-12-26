@@ -365,6 +365,12 @@ def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, .
         reader, unread = fit(layout, ordered, printed_on)
         if unread:
             faults += unplaced + short(unread)
+        seen: list[dict[str, str]] = []
+        if not faults:
+            names = {f.name for f in layout.fields} & CLEAR_NAMES | set(needs)
+            seen = [by_eye(model, page, names) for page in (shown[0], shown[-1])]
+            if settle_names(layout, seen, [shown[0], shown[-1]]):
+                reader, _ = fit(layout, ordered, printed_on)
         always = {f.name for f in layout.fields if not f.optional}
         faults += [
             f"Every page needs a value called '{n}'. Name the one that all pages have" for n in needs if n not in always
@@ -372,10 +378,9 @@ def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, .
         if faults:
             tell("tester", f"{name}: {len(faults)} faults, first: {faults[0]}")
         else:
-            faults = second_look(model, reader, shown)
-            tell(
-                "checker", f"{name}: disagrees. {faults[0]}" if faults else f"{name}: read the pages by eye and agrees"
-            )
+            faults = objections(reader, seen, [shown[0], shown[-1]])
+            verdict = f"disagrees. {faults[0]}" if faults else "read the pages by eye and agrees"
+            tell("checker", f"{name}: {verdict}")
         if not faults:
             laws = mine([apply(reader, p) for p in ordered])
             lesson = Lesson(reader, laws, attempt, len(pages))
@@ -422,26 +427,60 @@ def unguarded(reader: Reader, laws: list[Law], pages: list[Page]) -> list[str]:
     ]
 
 
-def second_look(model: Asks, reader: Reader, pages: list[Page]) -> list[str]:
-    """Compare the reader with an agent that sees only the page and the field names.
+def by_eye(model: Asks, page: Page, names: set[str]) -> dict[str, str]:
+    """What an agent that sees only the page finds under each name."""
+    messages = [
+        {"role": "system", "content": CHECKER},
+        {"role": "user", "content": f"Names: {', '.join(sorted(names))}\n\n{page.text()}"},
+    ]
+    return {v.name: " ".join(plain(v.printed).split()) for v in model.ask(ByEye, messages, "low").values}
+
+
+def settle_names(layout: Layout, seen: list[dict[str, str]], pages: list[Page]) -> bool:
+    """Give a clear name to the value that the checker sees under it on every page it read. True if a name moved.
+
+    "Number" beside a patient's name is easily taken for a patient number, and then no correction by the writer helps.
+    """
+    printed = [{c.name: c for c in lay(layout, page).cells if c.row is None} for page in pages]
+    moved = False
+    for name in sorted(set().union(*seen) & CLEAR_NAMES):
+        texts = [found.get(name, "") for found in seen]
+        fitting = [
+            f
+            for f in layout.fields
+            if all(t and f.name in c and same(c[f.name], t) for t, c in zip(texts, printed, strict=True))
+        ]
+        if len(fitting) != 1 or fitting[0].name == name:
+            continue
+        for other in layout.fields:
+            if other.name == name:
+                other.name = "_".join(re.findall(r"[a-z0-9]+", (other.label or f"other {name}").lower()))
+        fitting[0].name = name
+        if name == "invoice_number":
+            fitting[0].kind = "code"
+        printed = [{c.name: c for c in lay(layout, page).cells if c.row is None} for page in pages]
+        moved = True
+    return moved
+
+
+def objections(reader: Reader, seen: list[dict[str, str]], pages: list[Page]) -> list[str]:
+    """Where the checker sees something else than the reader.
 
     Only names with one clear meaning are compared. Under a name the writer made up, two careful readers can rightly
     see different values.
     """
     faults = []
-    for page in (pages[0], pages[-1]):
-        cells = [c for c in apply(reader, page).cells if c.row is None and c.name in CLEAR_NAMES]
-        names = ", ".join(sorted({c.name for c in cells}))
-        messages = [
-            {"role": "system", "content": CHECKER},
-            {"role": "user", "content": f"Names: {names}\n\n{page.text()}"},
-        ]
-        seen = {v.name: " ".join(plain(v.printed).split()) for v in model.ask(ByEye, messages, "low").values}
-        for cell in cells:
-            other = seen.get(cell.name, "").removeprefix(cell.prefix)
-            if other and other not in reader.layout.wording and not agree(cell, other):
+    for page, found in zip(pages, seen, strict=True):
+        for cell in apply(reader, page).cells:
+            other = found.get(cell.name, "").removeprefix(cell.prefix) if cell.row is None else ""
+            known = cell.name not in CLEAR_NAMES or other in reader.layout.wording
+            if other and not known and not agree(cell, other):
                 faults.append(f"{cell.name}: the layout reads '{cell.printed}', a careful reader sees '{other}'")
     return faults
+
+
+def same(cell: Cell, other: str) -> bool:
+    return other.removeprefix(cell.prefix) == cell.printed
 
 
 def agree(cell: Cell, other: str) -> bool:

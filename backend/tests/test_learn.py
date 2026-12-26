@@ -12,6 +12,7 @@ from ghostapi.learn import (
     merged,
     never_changes,
     picture,
+    settle_names,
     share_columns,
     standing,
     unguarded,
@@ -145,3 +146,16 @@ def test_a_name_printed_twice_is_read_once():
     meaning = Meaning.model_validate({"columns": [], "labels": [number], "blocks": blocks, "document": "letter"})
     layout, _, _ = build(meaning, pages, 2)
     assert next(c.printed for c in lay(layout, pages[0]).cells if c.name == "customer_name") == "Asha Menon"
+
+
+def test_the_checker_settles_which_value_carries_a_name():
+    pages = [page(f"Number  {n}\nReference  {r}") for n, r in (("48200", "300/20"), ("48207", "419/27"))]
+    fields = [
+        PrintedField(name="patient_number", kind="number", label="Number"),
+        PrintedField(name="invoice_number", kind="code", label="Reference"),
+    ]
+    layout = Layout(document="", fields=fields)
+    assert settle_names(layout, [{"invoice_number": "48200"}, {"invoice_number": "48207"}], pages)
+    assert [(f.name, f.kind) for f in layout.fields] == [("invoice_number", "code"), ("reference", "code")]
+    assert not settle_names(layout, [{"invoice_number": "48200"}, {"invoice_number": "48207"}], pages)
+    assert not settle_names(layout, [{"invoice_number": "300/20"}, {"invoice_number": "48207"}], pages)
