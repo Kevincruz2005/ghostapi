@@ -22,6 +22,7 @@ from pydantic import BaseModel
 from . import demo
 from .capture import BadJob, PrinterServer
 from .llm import Model, ModelError
+from .mcp import PrintedRecords
 from .page import join
 from .reader import apply
 from .records import MOST, public, search
@@ -84,11 +85,14 @@ def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
             printer = PrinterServer(lambda job: service.receive("local", "printer", job), host, printer_port)
             threading.Thread(target=printer.serve_forever, name="printer", daemon=True).start()
             log.info("printer is listening on port %s", printer_port)
-        yield
+        async with for_agents.server.session_manager.run():
+            yield
         if printer:
             printer.shutdown()
             printer.server_close()
 
+    for_agents = PrintedRecords(service.store)
+    mcp_app = for_agents.app()
     app = FastAPI(title="GhostAPI", version="1.0.0", lifespan=lifespan, docs_url="/docs", redoc_url=None)
     app.add_middleware(
         CORSMiddleware,
@@ -276,6 +280,7 @@ def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
             raise HTTPException(404, f"No {document} {key} has been printed")
         return public(entry)
 
+    app.mount("/mcp", mcp_app)
     # In the container one server gives out both halves. During development the frontend has its own.
     folder = os.environ.get("GHOSTAPI_FRONTEND")
     if folder:
