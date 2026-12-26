@@ -8,6 +8,7 @@ printed -> read -> checked -> filed          a trusted layout, nothing in doubt
 
 import logging
 import threading
+import time
 from collections import defaultdict
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -35,7 +36,6 @@ FAMILIAR = 0.6  # share of a layout's fixed text that makes a page a changed cop
 ALIKE = 0.5  # share of common words that puts two unknown pages together
 STRANGE = {"missing wording", "missing value", "moved", "unexplained", "incomplete row", "wrong form"}
 INVOICE_NEEDS = ("invoice_number", "customer_name", "invoice_date", "total")
-WAITING = ("learning", "held")
 
 
 class NotPossible(Exception):
@@ -62,8 +62,10 @@ class Metered:
 
 
 class Service:
-    def __init__(self, store: Store, model: Model | None, *, allowance: int = 400_000, trust_after: int = TRUST_AFTER):
+    def __init__(self, store: Store, model: Model | None, *, allowance: int = 400_000, trust_after: int = TRUST_AFTER,
+                 patience: float = 1.5):  # fmt: skip
         self.store, self.model, self.allowance, self.trust_after = store, model, allowance, trust_after
+        self.patience = patience
         self._workers = ThreadPoolExecutor(8, thread_name_prefix="page")
         self._locks: defaultdict[str, threading.RLock] = defaultdict(threading.RLock)
         self._tried: dict[tuple[str, str], int] = {}  # how many alike pages the last failed learning had
@@ -128,7 +130,8 @@ class Service:
                 self.store.change("page", {"id": number}, status="learning", layout=None, problems=[], cells=[])
             else:
                 self._judge(workspace, row, page, best[2])
-        self._learn_if_ready(workspace, row["program"], page)
+        if unread(self._page(workspace, number)):
+            self._learn_if_ready(workspace, row["program"], page)
 
     def _judge(self, workspace: str, row: dict[str, Any], page: Page, layout: dict[str, Any]) -> None:
         reader, laws = reader_of(layout), laws_of(layout)
@@ -191,21 +194,26 @@ class Service:
 
     def _learn_if_ready(self, workspace: str, program: str, page: Page) -> None:
         """Three pages alike that no layout explains are enough to learn from, whether the program is new or changed."""
+        job = (workspace, program)
         with self._locks[workspace]:
-            printed = self.store.find("page", workspace=workspace, program=program)
-            waiting = [r for r in printed if r["status"] in WAITING]
-            odd = [r for r in waiting if r["status"] == "learning" or STRANGE & {p["kind"] for p in r["problems"]}]
-            alike = [r for r in odd if common(page, page_of(r)) >= ALIKE]
-            job = (workspace, program)
-            if len(alike) < MIN_PAGES or len(alike) <= self._tried.get(job, 0) or job in self._busy:
+            count = len(self._alike(workspace, program, page))
+            if count < MIN_PAGES or count <= self._tried.get(job, 0) or job in self._busy:
                 return
             self._busy.add(job)
-        self._start(self._learn, workspace, program, [r["id"] for r in alike])
+        self._start(self._learn, workspace, program, page)
 
-    def _learn(self, workspace: str, program: str, numbers: list[int]) -> None:
+    def _alike(self, workspace: str, program: str, page: Page) -> list[dict[str, Any]]:
+        """Pages that nobody could read yet and that look like this one."""
+        printed = self.store.find("page", workspace=workspace, program=program)
+        odd = [r for r in printed if unread(r)]
+        return [r for r in odd if common(page, page_of(r)) >= ALIKE]
+
+    def _learn(self, workspace: str, program: str, page: Page) -> None:
         job = (workspace, program)
+        time.sleep(self.patience)  # the rest of the stack may still be printing
+        rows = self._alike(workspace, program, page)
+        numbers = [r["id"] for r in rows]
         try:
-            rows = [self._page(workspace, n) for n in numbers]
             pages = [page_of(r) for r in rows]
             earlier = next((r["layout"] for r in rows if r["layout"]), None)
             kind = "the changed" if earlier else "a new"
@@ -228,20 +236,20 @@ class Service:
                 sources=numbers,
             )
             self._tell(workspace, "GhostAPI", f"Learned layout {added} and {len(lesson.laws)} checks it always obeys")
-            self._tried.pop(job, None)
         except (CannotLearn, ModelError) as error:
-            self._tried[job] = len(numbers)
             self._tell(workspace, "GhostAPI", f"Could not learn this layout yet. {error}")
-            return
         except Exception:
-            self._tried[job] = len(numbers)
             log.exception("learning failed")
             self._tell(workspace, "GhostAPI", "Learning stopped because of an error. The pages are kept")
-            return
-        finally:
-            self._busy.discard(job)
-        for number in numbers:
-            self._safely(workspace, number)
+        else:
+            for number in numbers:
+                self._safely(workspace, number)
+        # Learn again only if more pages are waiting than this round already had.
+        left = [r for r in self.store.find("page", workspace=workspace, program=program) if unread(r)]
+        self._tried[job] = sum(r["id"] in numbers for r in left)
+        self._busy.discard(job)
+        if left:
+            self._learn_if_ready(workspace, program, page_of(left[-1]))
 
     def _strengthen(self, workspace: str, layout: dict[str, Any]) -> None:
         """Confirmed pages are new evidence: look for checks that the first few samples could not show."""
@@ -430,6 +438,13 @@ class Service:
 
     def _tell(self, workspace: str, who: str, what: str, page: int | None = None) -> None:
         self.store.add("event", workspace=workspace, at=now(), who=who, what=what, page=page)
+
+
+def unread(row: dict[str, Any]) -> bool:
+    """True if no layout explains this page, so that it can help to learn one."""
+    return row["status"] == "learning" or (
+        row["status"] == "held" and bool(STRANGE & {p["kind"] for p in row["problems"]})
+    )
 
 
 def page_of(row: dict[str, Any]) -> Page:

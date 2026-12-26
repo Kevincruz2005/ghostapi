@@ -11,7 +11,7 @@ from ghostapi.store import Store
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(api, "customers", lambda: sorted(CUSTOMERS))
-    service = Service(Store(), Agents())  # type: ignore[arg-type]
+    service = Service(Store(), Agents(), patience=0)  # type: ignore[arg-type]
     with TestClient(api.create_app(service)) as client:
         client.service = service  # type: ignore[attr-defined]
         token = client.post("/api/workspaces").json()["token"]

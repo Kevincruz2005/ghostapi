@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from .page import PHRASE_GAP, SAME_LINE, Page, Word, join, phrases
 from .values import (
+    NUMERIC,
     Ambiguous,
     Kind,
     Notation,
@@ -220,11 +221,16 @@ class _Run:
         self.headings()
         labels = {f.label: f.optional for f in self.layout.fields if f.label}
         wording = {text: False for text in self.layout.wording if text not in labels}
-        for text, optional in sorted((labels | wording).items(), key=lambda item: -len(item[0].split())):
+        texts = sorted((labels | wording).items(), key=lambda item: -len(item[0].split()))
+        # A text can stand right behind another fixed text, so what is not found at first is looked for once more.
+        for text, _ in [*texts, *texts]:
+            if text in self.anchors:
+                continue
             hits = find(self.page, text, self.taken)
             if hits:
                 self.fix(text, *hits[0])
-            elif not optional:
+        for text, optional in texts:
+            if text not in self.anchors and not optional:
                 self.problem("missing wording", f"'{text}' is not on this page")
         for item in self.layout.fields:
             if item.label and item.label in self.anchors:
@@ -450,7 +456,7 @@ def fit(layout: Layout, pages: list[Page], printed_on: date | None = None) -> tu
         if filled and not fitting:
             faults.append(f"{name}: no single {kind} notation prints all of {', '.join(filled[:4])}")
         notations[name] = fitting
-    filled, gaps = _always_filled(layout, readings)
+    filled, gaps = always_filled(layout, readings)
     faults += gaps
     return Reader(layout=layout, notations=notations, blanks=blanks, places=places, filled=filled), faults
 
@@ -463,7 +469,7 @@ def _rows(reading: Reading) -> list[dict[str, Cell]]:
     return [rows[i] for i in sorted(rows)]
 
 
-def _always_filled(layout: Layout, readings: list[Reading]) -> tuple[list[str], list[str]]:
+def always_filled(layout: Layout, readings: list[Reading]) -> tuple[list[str], list[str]]:
     """Columns with a value in every row, and rows that are probably something else, such as a subtotal."""
     rows = [row for reading in readings for row in _rows(reading)]
     filled, faults = [], []
@@ -471,7 +477,7 @@ def _always_filled(layout: Layout, readings: list[Reading]) -> tuple[list[str], 
         present = [row for row in rows if column.name in row]
         if len(present) == len(rows):
             filled.append(column.name)
-        elif not column.optional and column.kind != "text" and len(present) > len(rows) / 2:
+        elif not column.optional and column.kind in (*NUMERIC, "date") and len(present) > len(rows) / 2:
             odd = next(row for row in rows if column.name not in row)
             text = " ".join(c.printed for c in odd.values())
             faults.append(

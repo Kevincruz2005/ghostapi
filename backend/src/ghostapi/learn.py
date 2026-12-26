@@ -178,6 +178,9 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
         else:
             layout.fields.append(placed)
     widen(layout, pages)
+    constant = [f for f in layout.fields if never_changes(layout, f, pages)]
+    layout.fields = [f for f in layout.fields if f not in constant]
+    layout.wording += fixed_text(pages, layout, digits=True)
     used: set[str] = set()
     for item in layout.fields:
         if item.name in used:  # two values were given one name, so the later one is called after its label
@@ -188,6 +191,12 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
             faults.append(f"The name '{item.name}' is used twice outside the table")
         used.add(item.name)
     return layout, faults, unplaced
+
+
+def never_changes(layout: Layout, item: PrintedField, pages: list[Page]) -> bool:
+    """A text that is the same on every page, such as payment terms, is part of the form and nobody typed it."""
+    texts = [{c.printed for c in lay(layout, page).cells if c.name == item.name} for page in pages]
+    return item.kind in ("text", "code") and all(texts) and len(set().union(*texts)) == 1
 
 
 def merged(blocks: list[NamedBlock], wording: list[str]) -> list[tuple[NamedBlock, dict[int, str]]]:

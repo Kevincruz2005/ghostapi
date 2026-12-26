@@ -1,11 +1,11 @@
 from datetime import date
 from decimal import Decimal
 
-from pages import invoice
+from pages import invoice, page
 
 from ghostapi.laws import check, mine
 from ghostapi.page import Page, Word
-from ghostapi.reader import Area, Column, Layout, PrintedField, Table, apply, fit
+from ghostapi.reader import Area, Cell, Column, Layout, PrintedField, Reading, Table, always_filled, apply, fit, lay
 
 LAYOUT = Layout(
     document="invoice",
@@ -91,3 +91,16 @@ def test_a_later_page_with_an_incomplete_row_is_stopped():
     missing = next(w for w in clean.words if w.text == "40.00")
     damaged = Page([w for w in clean.words if w.id != missing.id], 480, 800)
     assert "incomplete row" in {p.kind for p in apply(reader(), damaged).problems}
+
+
+def test_a_mark_that_only_some_rows_have_is_fine():
+    column = Column(name="taxed", kind="code", heading="Tax")
+    rows = [{"taxed": 1}, {"taxed": 1}, {}]
+    cells = [Cell("taxed", "code", "T", [i], i) for i, row in enumerate(rows) if row] + [Cell("x", "text", "a", [9], 2)]
+    layout = Layout(document="", fields=[], table=Table(columns=[column], row_start="taxed"))
+    assert always_filled(layout, [Reading(cells)]) == ([], [])
+
+
+def test_fixed_text_can_stand_right_behind_other_fixed_text():
+    layout = Layout(document="", fields=[], wording=["Please pay within", "30 days. Thank you."])
+    assert lay(layout, page("Please pay within 30 days. Thank you.")).explained

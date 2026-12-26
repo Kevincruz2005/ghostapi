@@ -78,7 +78,7 @@ class Agents:
 
 @pytest.fixture
 def clinic():
-    service = Service(Store(), Agents())  # type: ignore[arg-type]
+    service = Service(Store(), Agents(), patience=0)  # type: ignore[arg-type]
     service.open("w", sorted(CUSTOMERS))
     return service
 
@@ -181,3 +181,8 @@ def test_an_empty_allowance_stops_agent_work_but_loses_nothing(clinic):
     clinic.allowance = 0
     pages = show(clinic, *SAMPLES)
     assert {p["status"] for p in pages} == {"learning"}
+
+
+def test_one_stack_of_pages_is_learned_once(clinic):
+    show(clinic, *SAMPLES, slip("A-4", "Omar Novak", "30/04/2026", [("Visit", 2, 35.0)]))
+    assert clinic.store.count("layout") == 1
