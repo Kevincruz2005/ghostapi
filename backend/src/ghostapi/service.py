@@ -171,13 +171,13 @@ class Service:
 
     def _file(self, workspace: str, number: int, layout: dict[str, Any], by: str) -> None:
         """Hand the record to the receiving system. The same document is never filed twice."""
-        record = self._page(workspace, number)["record"]
+        page = self._page(workspace, number)
+        record = page["record"]
         document, key = layout["document"], key_of(record)
         earlier = self.store.one("entry", workspace=workspace, document=document, key=key)
         if earlier is None:
-            self.store.add(
-                "entry", workspace=workspace, document=document, key=key, page=number, filed=now(), record=record
-            )
+            entry = {"document": document, "key": key, "page": number, "printed": page["received"], "filed": now()}
+            self.store.add("entry", workspace=workspace, record=record, **entry)
             self.store.change("page", {"id": number}, status="filed", problems=[], decided_by=by)
             self._tell(workspace, "filing", f"Filed {document} {key}", number)
         elif without_print_date(earlier["record"]) == without_print_date(record):

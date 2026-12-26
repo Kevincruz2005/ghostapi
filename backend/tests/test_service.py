@@ -199,3 +199,11 @@ def test_a_page_that_arrives_while_learning_is_not_forgotten(clinic, monkeypatch
     monkeypatch.setattr(clinic.model, "meaning", slowly)
     show(clinic, *SAMPLES)
     assert [p["status"] for p in clinic.store.find("page")] == ["proposed"] * 4
+
+
+def test_a_record_knows_when_its_page_was_printed_and_not_only_when_it_was_filed(clinic):
+    pages = show(clinic, *SAMPLES)
+    clinic.store.change("page", {"id": pages[0]["id"]}, received="2026-12-01T08:00:00+00:00")
+    clinic.resolve("w", pages[0]["id"], "file")
+    entry = clinic.store.one("entry", key="A-1")
+    assert entry["printed"] == "2026-12-01T08:00:00+00:00" < entry["filed"]

@@ -48,5 +48,5 @@ def furnish(store: Store, workspace: str) -> None:
                 if row.get("page"):
                     row["page"] = pages[row["page"]]
                 if "filed" in row:
-                    row["filed"] = moment
+                    row["filed"] = row["printed"] = moment
                 store.add(table, **row)

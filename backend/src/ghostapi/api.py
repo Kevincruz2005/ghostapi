@@ -289,7 +289,7 @@ def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
 
 def _public(entry: dict[str, Any]) -> dict[str, Any]:
     """Paper cannot know what changed later, so every record says when it was printed."""
-    return {"key": entry["key"], "as_printed_at": entry["filed"], "page": entry["page"], **entry["record"]}
+    return {"key": entry["key"], "as_printed_at": entry["printed"], "page": entry["page"], **entry["record"]}
 
 
 def from_env() -> FastAPI:

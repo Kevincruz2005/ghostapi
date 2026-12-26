@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS customer (
   workspace TEXT NOT NULL REFERENCES workspace, name TEXT NOT NULL, PRIMARY KEY (workspace, name));
 CREATE TABLE IF NOT EXISTS entry (
   id INTEGER PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspace, document TEXT NOT NULL, key TEXT NOT NULL,
-  page INTEGER NOT NULL, filed TEXT NOT NULL, record TEXT NOT NULL, UNIQUE (workspace, document, key));
+  page INTEGER NOT NULL, printed TEXT NOT NULL, filed TEXT NOT NULL, record TEXT NOT NULL,
+  UNIQUE (workspace, document, key));
 CREATE TABLE IF NOT EXISTS event (
   id INTEGER PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspace, at TEXT NOT NULL, who TEXT NOT NULL,
   what TEXT NOT NULL, page INTEGER);
