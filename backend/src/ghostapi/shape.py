@@ -69,6 +69,16 @@ def fixed_text(pages: list[Page], layout: Layout, *, digits: bool = False) -> li
     return sorted(t for t in whole if not any(t != other and f" {t} " in f" {other} " for other in whole))
 
 
+def closing(pages: list[Page], titles: list[str]) -> list[str]:
+    """Fixed lines below the table, such as "End of report". Without them the table would not know where it ends."""
+    below: list[set[str]] = []
+    for page in pages:
+        full = [i for i, line in enumerate(page.lines) if len(phrases(line)) > max(1, len(titles) / 2)]
+        after = page.lines[full[-1] + 1 :] if titles and full else []
+        below.append({join(line) for line in after if len(phrases(line)) == 1})
+    return sorted(t for t in set.intersection(*below) if not _has_digit(t)) if below else []
+
+
 def _has_digit(text: str) -> bool:
     return any(c.isdigit() for c in text)
 

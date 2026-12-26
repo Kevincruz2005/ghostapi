@@ -20,7 +20,7 @@ from .laws import Law, mine
 from .llm import Asks, ModelError
 from .page import Page, join, phrases, plain
 from .reader import SLACK, Cell, Column, Layout, PrintedField, Reader, Table, apply, find, fit, key, lay
-from .shape import columns_beside, fixed_text, headings, leftovers, locate, placed_quotes, widen
+from .shape import closing, columns_beside, fixed_text, headings, leftovers, locate, placed_quotes, widen
 from .values import NUMERIC, Kind
 
 log = logging.getLogger(__name__)
@@ -185,8 +185,8 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
     bare = Layout(document="", fields=fields, table=table)
     filled = {c.name for p in pages for c in lay(bare, p).cells}
     fields = [f for f in fields if f.name in filled]
-    layout = Layout(document=meaning.document, fields=fields, table=table)
-    layout.wording = fixed_text(pages, layout)
+    layout = Layout(document=meaning.document, fields=fields, table=table, wording=closing(pages, titles))
+    layout.wording += fixed_text(pages, layout)
     lost: list[tuple[PrintedField, str]] = []
     for block, quotes in merged(meaning.blocks, layout.wording):
         item = PrintedField(name=block.name, kind=block.kind, free_text=block.free_text)

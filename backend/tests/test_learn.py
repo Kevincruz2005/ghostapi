@@ -18,7 +18,7 @@ from ghostapi.learn import (
     unguarded,
 )
 from ghostapi.reader import Area, Cell, Column, Layout, PrintedField, Table, fit, lay
-from ghostapi.shape import fixed_text, headings, leftovers, locate
+from ghostapi.shape import closing, fixed_text, headings, leftovers, locate
 
 
 def test_a_wrapped_description_is_not_shown_as_a_remark():
@@ -159,3 +159,10 @@ def test_the_checker_settles_which_value_carries_a_name():
     assert [(f.name, f.kind) for f in layout.fields] == [("invoice_number", "code"), ("reference", "code")]
     assert not settle_names(layout, [{"invoice_number": "48200"}, {"invoice_number": "48207"}], pages)
     assert not settle_names(layout, [{"invoice_number": "300/20"}, {"invoice_number": "48207"}], pages)
+
+
+def test_a_closing_line_ends_the_table():
+    body = "Test     Result  Unit\nGlucose  {}     mg/dL"
+    pages = [page(body.format(n) + "\nEnd of report") for n in (71, 83)]
+    pages.append(page(body.format(99) + "\nComment  Sample was old\nEnd of report"))
+    assert closing(pages, ["Test", "Result", "Unit"]) == ["End of report"]
