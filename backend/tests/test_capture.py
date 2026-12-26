@@ -1,0 +1,48 @@
+import shutil
+import socket
+import threading
+
+import pytest
+
+from ghostapi.capture import BadJob, PrinterServer, page_from_job
+
+SLIP = b"\x1b@\x1bE  CITY CLINIC\x1bF\r\n\r\nNo. 118   Total:   42.50\r\n----------------\r\n\x0c"
+
+
+def test_line_printer_codes_are_not_text():
+    page = page_from_job(SLIP)
+    assert [w.text for w in page.words] == ["CITY", "CLINIC", "No.", "118", "Total:", "42.50"]
+
+
+def test_bold_by_printing_twice_is_read_once():
+    assert [w.text for w in page_from_job(b"TOTAL 9.00\rTOTAL 9.00\n").words] == ["TOTAL", "9.00"]
+
+
+def test_dos_letters_are_decoded():
+    assert page_from_job("Müller 5.00 £".encode("cp437")).words[0].text == "Müller"
+
+
+@pytest.mark.skipif(not shutil.which("gs"), reason="needs Ghostscript")
+def test_postscript_is_read_with_positions():
+    job = b"%!PS\n/Courier findfont 12 scalefont setfont 72 700 moveto (Total: 42.50) show showpage\n"
+    words = page_from_job(job).words
+    assert [w.text for w in words] == ["Total:", "42.50"]
+    assert words[0].x0 == pytest.approx(72, abs=1)
+
+
+@pytest.mark.parametrize("job", [b"%PDF-1.7 broken", b"   \n\n ", b"%!PS\nthis is not postscript"])
+def test_damaged_jobs_are_refused(job):
+    with pytest.raises(BadJob):
+        page_from_job(job)
+
+
+def test_the_printer_takes_one_job_per_connection():
+    jobs, arrived = [], threading.Event()
+    server = PrinterServer(lambda data: (jobs.append(data), arrived.set()), port=0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    with socket.create_connection(server.server_address) as client:
+        client.sendall(SLIP)
+    assert arrived.wait(5)
+    server.shutdown()
+    server.server_close()
+    assert jobs == [SLIP]
