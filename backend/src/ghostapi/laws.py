@@ -1,0 +1,147 @@
+"""Find the arithmetic a layout always obeys, by looking at sample pages.
+
+Nobody tells GhostAPI that net plus tax is the total. It tries small equations over the numbers a layout prints and
+keeps those that hold on every sample and are not trivially true. A later page that breaks one is not acted on.
+"""
+
+from collections.abc import Iterator
+from decimal import Decimal
+from itertools import combinations, permutations
+
+from pydantic import BaseModel
+
+from .reader import Problem, Reading
+from .values import NUMERIC
+
+CENT = Decimal("0.011")  # rounding to a cent
+MIN_WITNESSES = 3  # samples that must show the law with numbers that could have broken it
+
+
+class Law(BaseModel, frozen=True):
+    """`result` equals an expression over `parts`. Names starting with `lines.` are table columns."""
+
+    form: str  # "same", "plus", "column sum", "times", "discounted", "taxed", "row plus", "not after"
+    parts: tuple[str, ...]
+    result: str
+
+    def __str__(self) -> str:
+        p, r = [n.removeprefix("lines.") for n in self.parts], self.result.removeprefix("lines.")
+        return {
+            "same": f"{r} = {p[0]}",
+            "plus": f"{r} = {' + '.join(p)}",
+            "row plus": f"in every row, {r} = {' + '.join(p)}",
+            "column sum": f"{r} = sum of {p[0]} over all rows",
+            "times": f"in every row, {r} = {' x '.join(p[:2])}",
+            "discounted": f"in every row, {r} = {' x '.join(p[:2])} less {p[-1]}",
+            "taxed": f"in every row, {r} = {p[0]} x {p[-1]}",
+            "not after": f"{p[0]} is not after {r}",
+        }[self.form]
+
+
+Numbers = dict[str, Decimal]
+
+
+def _numbers(reading: Reading) -> tuple[Numbers, list[Numbers]]:
+    single: Numbers = {}
+    rows: dict[int, Numbers] = {}
+    for cell in reading.cells:
+        if cell.kind not in NUMERIC:
+            continue
+        value = cell.value if isinstance(cell.value, Decimal) else Decimal(0)
+        if cell.row is None:
+            single[cell.name] = value
+        else:
+            rows.setdefault(cell.row, {})[f"lines.{cell.name}"] = value
+    return single, [rows[i] for i in sorted(rows)]
+
+
+def _sides(law: Law, single: Numbers, rows: list[Numbers]) -> Iterator[tuple[Decimal, Decimal, bool]]:
+    """Left side, right side, and whether the numbers were able to break the law."""
+    if law.form in ("same", "plus"):
+        if law.result in single and all(p in single for p in law.parts):
+            values = [single[p] for p in law.parts]
+            yield single[law.result], sum(values, Decimal(0)), all(values)
+    elif law.form == "column sum":
+        column = [row[law.parts[0]] for row in rows if law.parts[0] in row]
+        if law.result in single and column:
+            yield single[law.result], sum(column, Decimal(0)), len(column) > 1 and any(column)
+    else:
+        for row in rows:
+            if law.result not in row or any(p not in row for p in law.parts):
+                continue
+            v = [row[p] for p in law.parts]
+            match law.form:
+                case "row plus":
+                    yield row[law.result], sum(v, Decimal(0)), all(v)
+                case "times":
+                    yield row[law.result], v[0] * v[1], v[0] != 1 and v[1] != 1
+                case "discounted":
+                    yield row[law.result], v[0] * v[1] * (1 - v[2] / 100), v[2] != 0
+                case "taxed":
+                    yield row[law.result], v[0] * v[1] / 100, v[1] != 0
+
+
+def check(laws: list[Law], reading: Reading) -> list[Problem]:
+    """One problem for every law the page breaks."""
+    single, rows = _numbers(reading)
+    problems = []
+    for law in laws:
+        if law.form == "not after":
+            days = {c.name: c for c in reading.cells if c.kind == "date" and c.row is None and c.value}
+            first, last = days.get(law.parts[0]), days.get(law.result)
+            if first and last and first.value > last.value:  # type: ignore[operator]
+                problems.append(Problem("broken law", f"{law}, but the page says otherwise", first.words + last.words))
+            continue
+        for number, (left, right, _) in enumerate(_sides(law, single, rows)):
+            if abs(left - right) > CENT * max(1, len(rows) if law.form == "column sum" else 1):
+                row = number if law.result.startswith("lines.") else None
+                names = {n.removeprefix("lines.") for n in (law.result, *law.parts)}
+                words = [w for c in reading.cells if c.name in names and (row is None or c.row == row) for w in c.words]
+                problems.append(Problem("broken law", f"{law}, but the page has {left} against {right:.2f}", words))
+    return problems
+
+
+def mine(readings: list[Reading]) -> list[Law]:
+    """Laws that hold on every sample and were put to the test by at least a few of them."""
+    pages = [_numbers(r) for r in readings]
+    money = {c.name if c.row is None else f"lines.{c.name}" for r in readings for c in r.cells if c.kind == "money"}
+    single = sorted(n for n in money if not n.startswith("lines."))
+    column = sorted(n for n in money if n.startswith("lines."))
+    counts = sorted({f"lines.{c.name}" for r in readings for c in r.cells if c.kind == "number" and c.row is not None})
+    shares = sorted({f"lines.{c.name}" for r in readings for c in r.cells if c.kind == "percent" and c.row is not None})
+
+    def guesses() -> Iterator[Law]:
+        yield from (Law(form="same", parts=(a,), result=b) for a, b in combinations(single, 2))
+        for form, names in (("plus", single), ("row plus", column)):
+            for result in names:
+                yield from (
+                    Law(form=form, parts=p, result=result) for p in combinations([n for n in names if n != result], 2)
+                )
+        yield from (Law(form="column sum", parts=(c,), result=s) for c in column for s in single)
+        for price, result in permutations(column, 2):
+            yield from (Law(form="times", parts=(c, price), result=result) for c in counts)
+            yield from (Law(form="taxed", parts=(price, s), result=result) for s in shares)
+            yield from (Law(form="discounted", parts=(c, price, s), result=result) for c in counts for s in shares)
+
+    found = []
+    for law in guesses():
+        witnesses, holds = 0, True
+        for one, rows in pages:
+            sides = list(_sides(law, one, rows))
+            holds = holds and all(abs(a - b) <= CENT * max(1, len(rows)) for a, b, _ in sides)
+            witnesses += any(tested for _, _, tested in sides)
+        if holds and witnesses >= MIN_WITNESSES:
+            found.append(law)
+    return found + _date_order(readings)
+
+
+def _date_order(readings: list[Reading]) -> list[Law]:
+    days = [{c.name: c.value for c in r.cells if c.kind == "date" and c.row is None and c.value} for r in readings]
+    # A date that is the same on every sample, such as the day of printing, proves nothing about order.
+    names = [n for n in sorted(set().union(*days)) if len({d.get(n) for d in days}) > 1]
+    laws = []
+    for first, last in permutations(names, 2):
+        both = [(d[first], d[last]) for d in days if first in d and last in d]
+        if len(both) >= MIN_WITNESSES and all(a <= b for a, b in both) and any(a < b for a, b in both):  # type: ignore[operator]
+            laws.append(Law(form="not after", parts=(first,), result=last))
+    return laws

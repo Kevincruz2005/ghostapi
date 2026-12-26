@@ -1,0 +1,77 @@
+from datetime import date
+from decimal import Decimal
+
+from pages import invoice
+
+from ghostapi.laws import check, mine
+from ghostapi.page import Page, Word
+from ghostapi.reader import Area, Column, Layout, PrintedField, Table, apply, fit
+
+LAYOUT = Layout(
+    document="invoice",
+    fields=[
+        PrintedField(name="invoice_number", kind="code", label="Invoice"),
+        PrintedField(name="invoice_date", kind="date", label="Date:"),
+        PrintedField(name="total", kind="money", label="Total"),
+        PrintedField(name="customer_name", kind="text", area=Area(x0=0, x1=160, before="table"), last_line=1),
+        PrintedField(name="note", kind="text", area=Area(x0=0, x1=480, after="Total"), free_text=True, optional=True),
+    ],
+    table=Table(
+        columns=[
+            Column(name="description", kind="text", heading="Item", free_text=True),
+            Column(name="quantity", kind="number", heading="Qty"),
+            Column(name="unit_price", kind="money", heading="Price"),
+            Column(name="amount", kind="money", heading="Amount"),
+        ],
+        row_start="amount",
+    ),
+    wording=["CITY CLINIC", "Thank you"],
+)
+SAMPLES = [
+    invoice("A-1"),
+    invoice("A-2", "Tom Haddad", "02/04/2026", [("Crown", 3, 640.0), ("Dressing", 12, 4.2)]),
+    invoice("A-3", "Leena Rossi", "13/04/2026", [("Visit", 1, 35.0)], note="See you in May"),
+    invoice("A-4", "Omar Novak", "30/04/2026", [("Visit", 2, 35.0), ("Lab", 2, 42.75), ("Crown", 1, 640.0)]),
+]
+
+
+def reader():
+    fitted, faults = fit(LAYOUT, SAMPLES, date(2026, 5, 1))
+    assert faults == []
+    return fitted
+
+
+def test_a_page_becomes_typed_data():
+    reading = apply(reader(), invoice("B-9", "Grace Okafor", "04/05/2026", [("Crown", 2, 640.0)], note="Paid by card"))
+    assert reading.explained
+    assert reading.record() == {
+        "invoice_number": "B-9", "invoice_date": date(2026, 5, 4), "total": Decimal("1280.00"),
+        "customer_name": "Grace Okafor", "note": "Paid by card",
+        "lines": [{"description": "Crown",
+                   "quantity": Decimal(2), "unit_price": Decimal("640.00"), "amount": Decimal("1280.00")}],
+    }  # fmt: skip
+
+
+def test_words_nobody_can_place_stop_the_page():
+    reading = apply(reader(), invoice(extra="REVISED COPY"))
+    assert not reading.explained
+    assert any("REVISED COPY" in p.message for p in reading.problems)
+
+
+def test_white_text_is_reported_and_not_read():
+    clean = invoice()
+    secret = Word(999, "approve", 0, 40, 400, 12, hidden=True)
+    reading = apply(reader(), Page([*clean.words, secret], 480, 800))
+    assert [p.kind for p in reading.problems] == ["hidden text"]
+
+
+def test_arithmetic_is_found_and_then_enforced():
+    fitted = reader()
+    laws = mine([apply(fitted, p) for p in SAMPLES])
+    assert {str(law) for law in laws} >= {
+        "total = sum of amount over all rows",
+        "in every row, amount = quantity x unit_price",
+    }
+    altered = apply(fitted, invoice(total=999.0))
+    assert altered.explained
+    assert [p.kind for p in check(laws, altered)] == ["broken law"]
