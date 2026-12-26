@@ -77,3 +77,11 @@ def test_samples_can_be_fetched_by_name_only(client):
     name = client.get("/api/samples").json()[0]["name"]
     assert client.get(f"/api/samples/{name}").content.startswith(b"%PDF-")
     assert client.get("/api/samples/..%2Fseed").status_code == 404
+
+
+def test_the_container_serves_the_frontend_next_to_the_api(tmp_path, monkeypatch):
+    (tmp_path / "index.html").write_text("<title>GhostAPI</title>")
+    monkeypatch.setenv("GHOSTAPI_FRONTEND", str(tmp_path))
+    with TestClient(api.create_app(Service(Store(), None))) as client:
+        assert "GhostAPI" in client.get("/").text
+        assert client.get("/health").json() == {"ok": True, "agents": None}

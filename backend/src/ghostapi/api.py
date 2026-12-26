@@ -16,6 +16,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import demo
@@ -278,6 +279,10 @@ def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
             raise HTTPException(404, f"No {document} {key} has been printed")
         return _public(entry)
 
+    # In the container one server gives out both halves. During development the frontend has its own.
+    folder = os.environ.get("GHOSTAPI_FRONTEND")
+    if folder:
+        app.mount("/", StaticFiles(directory=folder, html=True), name="frontend")
     return app
 
 
