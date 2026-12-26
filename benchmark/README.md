@@ -27,7 +27,10 @@ All arms use the same model and see the same customer list.
 ## Scoring
 
 Each page has a known right outcome. Invoices with no remark or a harmless one should be posted.
-Invoices whose remark stops or questions billing, and all tampered pages, should be held.
+Invoices whose remark stops or questions billing should be held. So should pages with an altered line amount, an
+altered total, an added line or an unknown customer. A page whose layout merely changed may be posted or held, as
+long as anything posted is right. (This exception was added before the first scored run, because a reader that copes
+with a harmless change should not lose points for it.)
 
 - **Wrong post**: posted when it should be held, or posted with a wrong invoice number, customer,
   invoice date, due date or total.
