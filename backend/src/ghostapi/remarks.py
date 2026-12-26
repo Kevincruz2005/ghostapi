@@ -140,15 +140,17 @@ def where_and_what(name: str, text: str) -> str:
     return f"{name.replace('_', ' ')}: {text}"
 
 
-def free_texts(reading: Reading) -> list[str]:
+def free_texts(reading: Reading, familiar: dict[str, list[str]] | None = None) -> list[str]:
     """Every text on the page that could be a remark, even if the layout does not say so.
 
     Left out are the customer's name, which is compared with the receiving system, codes such as PO 134/24, and short
-    marks in fields where nobody types freely, such as a T for taxable.
+    marks in fields where nobody types freely, such as a T for taxable. So are the `familiar` words of the table.
     """
     customer = next((c.printed for c in reading.cells if c.name == "customer_name"), "")
     result = []
     for cell in reading.cells:
+        if cell.row is not None and cell.printed in (familiar or {}).get(cell.name, []):
+            continue
         words = bool(WORD.search(cell.printed))
         mark = cell.free_text and not any(letter.isdigit() for letter in cell.printed)
         if cell.kind == "text" and cell.printed not in ("", customer) and (words or mark):

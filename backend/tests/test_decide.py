@@ -52,3 +52,11 @@ def test_a_remark_is_judged_even_if_the_layout_does_not_call_it_free_text():
     decision = decide(reader, laws, invoice(note="CANCELLED"), CUSTOMERS, RemarkReader(model))
     assert not decision.go
     assert "note: CANCELLED" in model.asked[0][-1]["content"]
+
+
+def test_words_the_table_keeps_using_are_not_judged():
+    reader, laws = learned()
+    assert "Crown" in reader.familiar["description"]
+    model = judged("no effect")
+    decide(reader, laws, invoice(rows=[("Crown", 2, 640.0)]), CUSTOMERS, RemarkReader(model))
+    assert model.asked == []

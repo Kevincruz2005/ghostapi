@@ -31,7 +31,7 @@ def decide(
     if decision.problems or remarks is None:
         return decision
     actions = {r.id: r.action for r in remarks.rules}
-    judged = remarks.judge(reader.layout.document, free_texts(reading))
+    judged = remarks.judge(reader.layout.document, free_texts(reading, reader.familiar))
     for cell in reading.cells:
         verdict = judged.get(where_and_what(cell.name, cell.printed))
         if not verdict or verdict.effect == "no effect":

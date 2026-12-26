@@ -93,6 +93,7 @@ class Reader(BaseModel):
     blanks: dict[str, list[str]] = {}
     places: dict[str, tuple[float, float]] = {}
     filled: list[str] = []  # columns that had a value in every row
+    familiar: dict[str, list[str]] = {}  # texts that table columns printed on more than one sample page
 
 
 @dataclass
@@ -476,7 +477,22 @@ def fit(layout: Layout, pages: list[Page], printed_on: date | None = None) -> tu
         notations[name] = fitting
     filled, gaps = always_filled(layout, readings)
     faults += gaps
-    return Reader(layout=layout, notations=notations, blanks=blanks, places=places, filled=filled), faults
+    return Reader(
+        layout=layout, notations=notations, blanks=blanks, places=places, filled=filled, familiar=_familiar(readings)
+    ), faults
+
+
+def _familiar(readings: list[Reading]) -> dict[str, list[str]]:
+    """The words a table keeps using, such as Material or T, belong to the program and not to a person."""
+    pages: dict[tuple[str, str], int] = {}
+    for reading in readings:
+        for name, text in {(c.name, c.printed) for c in reading.cells if c.row is not None and c.kind == "text"}:
+            pages[name, text] = pages.get((name, text), 0) + 1
+    result: dict[str, list[str]] = {}
+    for (name, text), count in sorted(pages.items()):
+        if count > 1:
+            result.setdefault(name, []).append(text)
+    return result
 
 
 def _rows(reading: Reading) -> list[dict[str, Cell]]:
