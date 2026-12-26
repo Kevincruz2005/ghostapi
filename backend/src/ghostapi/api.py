@@ -1,0 +1,292 @@
+"""The web interface: printing, decisions, and a typed API over everything an old program has printed."""
+
+import logging
+import os
+import secrets
+import threading
+import time
+from collections import defaultdict, deque
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import asdict
+from datetime import date
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from .capture import BadJob, PrinterServer
+from .llm import Model, ModelError
+from .page import join
+from .reader import apply
+from .remarks import Action
+from .schema import openapi_for
+from .service import NotPossible, Service, laws_of, means, page_of, reader_of
+from .store import Store
+
+LARGEST_UPLOAD = 2_000_000  # bytes
+MOST_PAGES = 200  # in one workspace
+NEW_WORKSPACES = 20  # from one address in an hour
+CUSTOMERS = Path(__file__).parent / "demo" / "customers.txt"
+
+log = logging.getLogger(__name__)
+
+
+class DecisionBody(BaseModel):
+    action: Action
+
+
+class DateBody(BaseModel):
+    printed: str
+    meaning: date
+
+
+class Slower:
+    """Counts requests by address, so that one visitor cannot use up the demo for everybody."""
+
+    def __init__(self, most: int, seconds: float):
+        self.most, self.seconds = most, seconds
+        self._seen: defaultdict[str, deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def check(self, who: str) -> None:
+        with self._lock:
+            seen, moment = self._seen[who], time.monotonic()
+            while seen and moment - seen[0] > self.seconds:
+                seen.popleft()
+            if len(seen) >= self.most:
+                raise HTTPException(429, "Too many requests. Please try again later")
+            seen.append(moment)
+
+
+def workspace_of(request: Request, authorization: Annotated[str, Header()] = "") -> str:
+    token = authorization.removeprefix("Bearer ").strip()
+    if not token or not request.app.state.store.one("workspace", id=token):
+        raise HTTPException(401, "Unknown workspace")
+    return token
+
+
+Workspace = Annotated[str, Depends(workspace_of)]
+
+
+def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        printer = None
+        if printer_port is not None:
+            service.open("local", customers())
+            printer = PrinterServer(lambda job: service.receive("local", "printer", job), port=printer_port)
+            threading.Thread(target=printer.serve_forever, name="printer", daemon=True).start()
+            log.info("printer is listening on port %s", printer_port)
+        yield
+        if printer:
+            printer.shutdown()
+            printer.server_close()
+
+    app = FastAPI(title="GhostAPI", version="1.0.0", lifespan=lifespan, docs_url="/docs", redoc_url=None)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=os.environ.get("GHOSTAPI_ORIGINS", "http://localhost:5173").split(","),
+        allow_methods=["GET", "POST", "DELETE"],
+        allow_headers=["authorization", "content-type"],
+    )
+    store, slower = service.store, Slower(NEW_WORKSPACES, 3600)
+    app.state.store = store
+
+    @app.exception_handler(NotPossible)
+    async def not_possible(_: Request, error: NotPossible) -> JSONResponse:
+        return JSONResponse({"detail": str(error)}, 409)
+
+    @app.exception_handler(BadJob)
+    async def bad_job(_: Request, error: BadJob) -> JSONResponse:
+        return JSONResponse({"detail": str(error)}, 422)
+
+    @app.exception_handler(ModelError)
+    async def no_model(_: Request, error: ModelError) -> JSONResponse:
+        log.warning("agent work failed: %s", error)
+        return JSONResponse({"detail": "The agent is not available right now"}, 503)
+
+    def page_row(number: int, workspace: str) -> dict[str, Any]:
+        row = store.one("page", workspace=workspace, id=number)
+        if not row:
+            raise HTTPException(404, "There is no such page")
+        return row
+
+    @app.get("/health")
+    def health() -> dict[str, Any]:
+        return {"ok": True, "agents": service.model.name if service.model else None}
+
+    @app.post("/api/workspaces", status_code=201)
+    def new_workspace(request: Request) -> dict[str, str]:
+        slower.check(request.client.host if request.client else "")
+        token = secrets.token_urlsafe(24)
+        service.open(token, customers())
+        return {"token": token}
+
+    @app.post("/api/print/{program}", status_code=202)
+    async def print_page(program: str, request: Request, workspace: Workspace) -> dict[str, int]:
+        """Send raw printer data: line printer text, PostScript or PDF."""
+        if not program.replace("-", "").isalnum() or len(program) > 40:
+            raise HTTPException(422, "A program name has only letters, digits and hyphens")
+        data = bytearray()
+        async for part in request.stream():
+            data += part
+            if len(data) > LARGEST_UPLOAD:
+                raise HTTPException(413, "The print job is too large")
+        if store.count("page", workspace=workspace) >= MOST_PAGES:
+            raise HTTPException(429, "This workspace is full")
+        number, _ = await run_in_threadpool(service.receive, workspace, program, bytes(data))
+        return {"page": number}
+
+    @app.get("/api/state")
+    def state(workspace: Workspace, after: int = 0) -> dict[str, Any]:
+        """Everything the screen needs, small enough to ask for every second."""
+        pages = store.find("page", "id DESC", workspace=workspace)
+        layouts = store.find("layout", "id DESC", workspace=workspace)
+        used = store.one("workspace", id=workspace) or {}
+        return {
+            "pages": [
+                {k: p[k] for k in ("id", "program", "received", "status", "layout", "record", "problems", "decided_by")}
+                for p in pages
+            ],
+            "layouts": [
+                {
+                    k: x[k]
+                    for k in ("id", "program", "document", "created", "approved", "trusted", "replaces", "sources")
+                }
+                | {"checks": len(x["laws"]), "retired": any(y["replaces"] == x["id"] for y in layouts)}
+                for x in layouts
+            ],
+            "rules": store.find("rule", "id DESC", workspace=workspace),
+            "tests": [
+                {k: t[k] for k in ("id", "page", "expected", "why", "passed")}
+                for t in store.find("saved_test", "id DESC", workspace=workspace)
+            ],
+            "filed": store.find("entry", "id DESC", workspace=workspace),
+            "events": [e for e in store.find("event", "id DESC", 80, workspace=workspace) if e["id"] > after],
+            "confirmations_needed": service.trust_after,
+            "agent_tokens": used.get("tokens", 0),
+        }
+
+    @app.get("/api/pages/{number}")
+    def page(number: int, workspace: Workspace) -> dict[str, Any]:
+        """One page with every word on it and what explains that word."""
+        row = page_row(number, workspace)
+        printed = page_of(row)
+        layout = store.one("layout", id=row["layout"]) if row["layout"] else None
+        reading = apply(reader_of(layout), printed) if layout else None
+        dates = []
+        for problem in row["problems"]:
+            if problem["kind"] == "ambiguous" and layout:
+                text = join([w for w in printed.words if w.id in problem["words"]])
+                possible = {means(n, text) for n in reader_of(layout).notations.get("date", [])} - {None}
+                dates.append({"printed": text, "meanings": sorted(str(d) for d in possible)})
+        return {
+            **{
+                k: row[k] for k in ("id", "status", "program", "received", "layout", "record", "problems", "decided_by")
+            },
+            "width": printed.width,
+            "height": printed.height,
+            "words": [{k: getattr(w, k) for k in ("id", "text", "x0", "x1", "y", "size")} for w in printed.words],
+            "fixed": reading.fixed if reading else [],
+            "cells": [asdict(c) for c in reading.cells] if reading else [],
+            "dates": dates,
+            "events": store.find("event", workspace=workspace, page=number),
+        }
+
+    @app.get("/api/pages/{number}/job")
+    def job(number: int, workspace: Workspace) -> Response:
+        """The print job exactly as it arrived."""
+        data = page_row(number, workspace)["job"]
+        kind = "application/pdf" if data.lstrip().startswith(b"%PDF-") else "application/octet-stream"
+        return Response(data, media_type=kind, headers={"content-disposition": f"attachment; filename=page-{number}"})
+
+    @app.post("/api/pages/{number}/decision", status_code=204)
+    def decide_page(number: int, body: DecisionBody, workspace: Workspace) -> None:
+        service.resolve(workspace, number, body.action)
+
+    @app.post("/api/pages/{number}/date", status_code=204)
+    def settle_date(number: int, body: DateBody, workspace: Workspace) -> None:
+        service.settle_date(workspace, number, body.printed, body.meaning)
+
+    @app.post("/api/pages/{number}/rule", status_code=201)
+    def suggest_rule(number: int, body: DecisionBody, workspace: Workspace) -> dict[str, Any]:
+        rule = store.one("rule", id=service.propose(workspace, number, body.action))
+        assert rule
+        return rule
+
+    @app.post("/api/rules/{number}/approve", status_code=204)
+    def approve_rule(number: int, workspace: Workspace) -> None:
+        service.approve_rule(workspace, number)
+
+    @app.delete("/api/rules/{number}", status_code=204)
+    def drop_rule(number: int, workspace: Workspace) -> None:
+        service.drop_rule(workspace, number)
+
+    @app.get("/api/layouts/{number}")
+    def layout(number: int, workspace: Workspace) -> dict[str, Any]:
+        row = store.one("layout", workspace=workspace, id=number)
+        if not row:
+            raise HTTPException(404, "There is no such layout")
+        return row | {"laws": [{"form": x.form, "says": str(x)} for x in laws_of(row)]}
+
+    @app.post("/api/tests/run")
+    def run_tests(workspace: Workspace) -> dict[str, int]:
+        return {"failed": service.run_tests(workspace), "tests": store.count("saved_test", workspace=workspace)}
+
+    @app.get("/v1/openapi.json", include_in_schema=False)
+    def typed(workspace: Workspace, request: Request) -> dict[str, Any]:
+        layouts = [reader_of(x).layout for x in store.find("layout", workspace=workspace)]
+        return openapi_for(layouts, str(request.base_url))
+
+    @app.get("/v1/{document}")
+    def records(document: str, request: Request, workspace: Workspace, limit: int = 50) -> dict[str, Any]:
+        """Filed records of one kind of document. Any other query parameter filters by that value."""
+        wanted = {k: v for k, v in request.query_params.items() if k != "limit"}
+        found = [
+            entry
+            for entry in store.find("entry", "id DESC", workspace=workspace, document=document.replace("-", " "))
+            if all(str(entry["record"].get(k)) == v for k, v in wanted.items())
+        ]
+        return {
+            "document": document,
+            "count": len(found),
+            "records": [_public(e) for e in found[: max(1, min(limit, 200))]],
+        }
+
+    @app.get("/v1/{document}/{key:path}")
+    def record(document: str, key: str, workspace: Workspace) -> dict[str, Any]:
+        entry = store.one("entry", workspace=workspace, document=document.replace("-", " "), key=key)
+        if not entry:
+            raise HTTPException(404, f"No {document} {key} has been printed")
+        return _public(entry)
+
+    return app
+
+
+def _public(entry: dict[str, Any]) -> dict[str, Any]:
+    """Paper cannot know what changed later, so every record says when it was printed."""
+    return {"key": entry["key"], "as_printed_at": entry["filed"], "page": entry["page"], **entry["record"]}
+
+
+def customers() -> list[str]:
+    return [line.strip() for line in CUSTOMERS.read_text().splitlines() if line.strip()]
+
+
+def from_env() -> FastAPI:
+    """The app as it is run by a server: `uvicorn --factory ghostapi.api:from_env`."""
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    try:
+        model: Model | None = Model.from_env()
+    except ModelError as error:
+        log.warning("running without agents: %s", error)
+        model = None
+    port = os.environ.get("GHOSTAPI_PRINTER_PORT")
+    return create_app(
+        Service(Store(os.environ.get("GHOSTAPI_DATA", "data/ghostapi.db")), model), int(port) if port else None
+    )

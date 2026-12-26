@@ -1,0 +1,59 @@
+import pytest
+from clinic import CUSTOMERS
+from fastapi.testclient import TestClient
+from test_service import SAMPLES, Agents, slip
+
+from ghostapi import api
+from ghostapi.service import Service
+from ghostapi.store import Store
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setattr(api, "customers", lambda: sorted(CUSTOMERS))
+    service = Service(Store(), Agents())  # type: ignore[arg-type]
+    with TestClient(api.create_app(service)) as client:
+        client.service = service  # type: ignore[attr-defined]
+        token = client.post("/api/workspaces").json()["token"]
+        client.headers["authorization"] = f"Bearer {token}"
+        yield client
+
+
+def send(client, *jobs):
+    pages = [client.post("/api/print/till", content=job).json()["page"] for job in jobs]
+    assert client.service.wait_until_idle(10)
+    return pages
+
+
+def test_a_printed_page_becomes_an_api_record(client):
+    for page in send(client, *SAMPLES):
+        assert client.post(f"/api/pages/{page}/decision", json={"action": "file"}).status_code == 204
+    record = client.get("/v1/invoice/A-2").json()
+    assert record["customer_name"] == "Tom Haddad"
+    assert record["lines"][0]["quantity"] == "3"
+    assert record["as_printed_at"]
+    assert client.get("/v1/invoice", params={"customer_name": "Leena Rossi"}).json()["count"] == 1
+    described = client.get("/v1/openapi.json").json()
+    assert described["components"]["schemas"]["invoice"]["properties"]["invoice_date"]["format"] == "date"
+
+
+def test_every_word_of_a_page_is_accounted_for(client):
+    page = client.get(f"/api/pages/{send(client, *SAMPLES)[0]}").json()
+    explained = page["fixed"] + [w for cell in page["cells"] for w in cell["words"]]
+    assert sorted(explained) == [w["id"] for w in page["words"]]
+
+
+def test_workspaces_cannot_see_each_other(client):
+    page = send(client, slip("A-1"))[0]
+    other = client.post("/api/workspaces").json()["token"]
+    assert client.get(f"/api/pages/{page}", headers={"authorization": f"Bearer {other}"}).status_code == 404
+    assert client.get("/api/state", headers={"authorization": "Bearer wrong"}).status_code == 401
+
+
+def test_bad_requests_get_a_reason(client):
+    assert client.post("/api/print/till", content=b"").status_code == 422
+    assert client.post("/api/print/till", content=b"x" * 2_000_001).status_code == 413
+    assert client.post("/api/print/bad name!", content=b"x").status_code == 422
+    page = send(client, slip("A-1"))[0]
+    refused = client.post(f"/api/pages/{page}/decision", json={"action": "file"})
+    assert (refused.status_code, "not read completely" in refused.json()["detail"]) == (409, True)
