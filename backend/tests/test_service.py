@@ -207,3 +207,13 @@ def test_a_record_knows_when_its_page_was_printed_and_not_only_when_it_was_filed
     clinic.resolve("w", pages[0]["id"], "file")
     entry = clinic.store.one("entry", key="A-1")
     assert entry["printed"] == "2026-12-01T08:00:00+00:00" < entry["filed"]
+
+
+def test_a_layout_is_not_trusted_while_a_changed_amount_would_go_unnoticed(clinic):
+    pages = show(clinic, *SAMPLES)
+    clinic.store.change("layout", {"id": pages[0]["layout"]}, laws=[])
+    clinic._strengthen = lambda *_: None  # no further evidence comes in
+    for page in pages:
+        clinic.resolve("w", page["id"], "file")
+    assert clinic.store.one("layout")["approved"] == 3
+    assert clinic.store.one("layout")["trusted"] == 0

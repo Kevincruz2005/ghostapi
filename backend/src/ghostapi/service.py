@@ -21,7 +21,7 @@ from .attack import protection
 from .capture import page_from_job
 from .decide import Decision, decide
 from .laws import Law, mine
-from .learn import MIN_PAGES, CannotLearn, learn
+from .learn import MIN_PAGES, CannotLearn, learn, unguarded
 from .llm import Model, ModelError
 from .page import Page, Word
 from .reader import Problem, Reader, apply, refine
@@ -31,6 +31,7 @@ from .values import Notation, Unreadable, read
 
 log = logging.getLogger(__name__)
 
+PATIENCE_ENDS = 10  # confirmed pages after which a layout without any sums is trusted all the same
 TRUST_AFTER = 3  # pages of a new layout that a person confirms before it files on its own
 FAMILIAR = 0.6  # share of a layout's fixed text that makes a page a changed copy of it
 ALIKE = 0.5  # share of common words that puts two unknown pages together
@@ -265,6 +266,11 @@ class Service:
             self.store.change("layout", {"id": layout["id"]}, laws=found, protection=[asdict(p) for p in weak])
             self._tell(workspace, "GhostAPI", f"More pages gave more evidence: {len(found)} checks now")
 
+    def _unguarded(self, workspace: str, layout: dict[str, Any]) -> list[str]:
+        """Amounts on the pages of this layout that could still be changed without any check noticing."""
+        rows = self.store.find("page", "id DESC", 10, workspace=workspace, layout=layout["id"])
+        return unguarded(reader_of(layout), laws_of(layout), [page_of(r) for r in rows])
+
     # People
 
     def resolve(self, workspace: str, number: int, action: Action) -> None:
@@ -290,7 +296,9 @@ class Service:
             if row["status"] == "proposed":
                 self._save_test(workspace, row, "go", "A person confirmed this page")
                 approved = layout["approved"] + 1
-                trusted = approved >= self.trust_after
+                trusted = approved >= self.trust_after and (
+                    approved >= PATIENCE_ENDS or not self._unguarded(workspace, layout)
+                )
                 self.store.change("layout", {"id": layout["id"]}, approved=approved, trusted=int(trusted))
                 newly_trusted = trusted and not layout["trusted"]
                 if newly_trusted:
