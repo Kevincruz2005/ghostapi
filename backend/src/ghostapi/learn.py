@@ -180,6 +180,7 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
                                        free_text=item.free_text, optional=hits < len(pages)))  # fmt: skip
     if table:
         share_columns(fields, table, pages)
+        complete_rows(fields, table, pages)
     # A title such as "Invoice" has nothing printed next to it, so it is fixed text and not a label.
     bare = Layout(document="", fields=fields, table=table)
     filled = {c.name for p in pages for c in lay(bare, p).cells}
@@ -228,6 +229,19 @@ def share_columns(fields: list[PrintedField], table: Table, pages: list[Page]) -
             if len(columns) == len(same):
                 for item, column in zip(same, columns, strict=True):
                     item.column = column
+
+
+def complete_rows(fields: list[PrintedField], table: Table, pages: list[Page]) -> None:
+    """A line of subtotals has a value under several columns. Add those the writer left out, called after the column."""
+    for label in {f.label for f in fields if f.label and f.column}:
+        known = {f.column for f in fields if f.label == label}
+        beside = [columns_beside(table, page, label) for page in pages]
+        kinds: dict[str, Kind] = {c.name: c.kind for c in table.columns}
+        for column in dict.fromkeys(c for columns in beside for c in columns if c not in known):
+            name = "_".join(re.findall(r"[a-z0-9]+", f"{label} {column}".lower()))
+            everywhere = all(column in columns for columns in beside)
+            missing = PrintedField(name=name, kind=kinds[column], label=label, column=column, optional=not everywhere)
+            fields.append(missing)
 
 
 def standing(label: str, pages: list[Page], whole: set[str]) -> tuple[str, int]:

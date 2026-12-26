@@ -6,6 +6,7 @@ from ghostapi.learn import (
     NamedBlock,
     Quote,
     agree,
+    complete_rows,
     merged,
     never_changes,
     picture,
@@ -117,3 +118,11 @@ def test_the_checker_only_objects_to_a_different_value():
     assert not agree(total, "$1,705.33")
     assert agree(Cell("customer_name", "text", "Asha Menon", []), "Asha Menon 12 Lake View Road")
     assert not agree(Cell("invoice_date", "date", "03/04/26", []), "04/03/26")
+
+
+def test_a_subtotal_the_writer_left_out_is_added():
+    columns = [Column(name=n.lower(), kind="money", heading=n) for n in ("Net", "Tax", "Total")]
+    fields = [PrintedField(name=n, kind="money", label="Sum", column=n) for n in ("net", "tax")]
+    pages = [page("      Net   Tax   Total\nSum   1.00  0.10  1.10")]
+    complete_rows(fields, Table(row_start="net", columns=columns), pages)
+    assert [(f.name, f.column, f.optional) for f in fields[2:]] == [("sum_total", "total", False)]
