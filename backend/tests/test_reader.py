@@ -144,3 +144,10 @@ def test_amounts_are_checked_even_if_they_were_called_numbers():
     assert not faults
     laws = mine([apply(fitted, p) for p in SAMPLES])
     assert "total = the amount column added up" in {str(law) for law in laws}
+
+
+def test_two_pages_prove_a_sum_but_not_an_order_of_dates():
+    readings = [apply(reader(), p) for p in SAMPLES[1::2]]
+    forms = {law.form for law in mine(readings)}
+    assert "column sum" in forms
+    assert not forms & {"not after", "repeats"}

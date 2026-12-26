@@ -15,7 +15,8 @@ from .reader import Cell, Problem, Reading
 from .values import NUMERIC
 
 CENT = Decimal("0.011")  # rounding to a cent
-MIN_WITNESSES = 3  # samples that must show the law with numbers that could have broken it
+MIN_WITNESSES = 2  # samples that must show a sum with numbers that could have broken it; to the cent is no accident
+MIN_DAYS = 3  # samples for an order of dates, which a few pages can show by accident
 
 
 class Law(BaseModel, frozen=True):
@@ -156,7 +157,7 @@ def _date_order(readings: list[Reading]) -> list[Law]:
     laws = []
     for first, last in permutations(names, 2):
         both = [(d[first], d[last]) for d in days if first in d and last in d]
-        if len(both) >= MIN_WITNESSES and all(a <= b for a, b in both) and any(a < b for a, b in both):  # type: ignore[operator]
+        if len(both) >= MIN_DAYS and all(a <= b for a, b in both) and any(a < b for a, b in both):  # type: ignore[operator]
             laws.append(Law(form="not after", parts=(first,), result=last))
     return laws
 
@@ -170,6 +171,6 @@ def _repeats(readings: list[Reading]) -> list[Law]:
             pairs = [({c.value for c in r.cells if c.name == column and c.row is not None},
                       {c.value for c in r.cells if c.name == name and c.row is None}) for r in readings]  # fmt: skip
             different = {next(iter(one)) for _, one in pairs if one}
-            if len(pairs) >= MIN_WITNESSES and len(different) > 1 and all(rows == one for rows, one in pairs):
+            if len(pairs) >= MIN_DAYS and len(different) > 1 and all(rows == one for rows, one in pairs):
                 laws.append(Law(form="repeats", parts=(f"lines.{column}",), result=name))
     return laws
