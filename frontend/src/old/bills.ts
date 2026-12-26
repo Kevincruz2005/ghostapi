@@ -32,7 +32,7 @@ const REMARKS = [
   "Next appointment in six weeks",
   "",
   "Results sent to your family doctor",
-  "Parking validated",
+  "Seen by Dr Thomas",
   "",
 ];
 
