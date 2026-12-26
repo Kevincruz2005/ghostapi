@@ -111,3 +111,15 @@ def test_a_remark_that_takes_in_an_amount_is_a_fault():
     pages = [page(f"Room {n} is ready            {n}4.00") for n in (1, 2, 3)]
     _, faults = fit(Layout(document="", fields=[note]), pages)
     assert "Page 1: note also takes in 14.00, which is a value of its own" in faults
+
+
+def test_a_lone_value_belongs_to_its_label_wherever_it_stands():
+    layout = Layout(
+        document="",
+        fields=[PrintedField(name="due", kind="money", label="Due", column="net")],
+        table=Table(
+            columns=[Column(name=n, kind="money", heading=n.title()) for n in ("net", "tax", "sum")], row_start="net"
+        ),
+    )
+    reading = lay(layout, page("Net   Tax   Sum\n1.00  0.10  1.10\nDue         1.10"))
+    assert [c.printed for c in reading.cells if c.name == "due"] == ["1.10"]

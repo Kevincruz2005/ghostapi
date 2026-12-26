@@ -311,7 +311,9 @@ class _Run:
                 continue
             words.append(word)
         if item.column and self.columns:
-            words = [w for group in phrases(words) if self.column_of(group) == item.column for w in group]
+            groups = phrases(words)
+            alone = len(groups) == 1 and sum(f.label == item.label for f in self.layout.fields) == 1
+            words = [w for group in groups if alone or self.column_of(group) == item.column for w in group]
         if words:
             self.cell(item.name, item.kind, words, prefix=item.prefix, free_text=item.free_text)
         elif not item.optional:
