@@ -88,6 +88,15 @@ class Judgements(BaseModel):
     texts: list[Judgement]
 
 
+def settled(entry: Judgement, rule: int | None) -> Effect:
+    """Agents can contradict themselves: 'no effect', because it 'stops it'. That is never a reason to file."""
+    if entry.effect == "no effect" and (
+        rule is not None or re.search(r"stops? it|unclear", entry.reason, re.IGNORECASE)
+    ):
+        return "unclear"
+    return entry.effect
+
+
 def plain_reason(entry: Judgement) -> str:
     """Agents like to begin with the name of the judgement, or to give nothing else."""
     reason = re.sub(rf"^\W*{entry.effect}\b[\s\W]*", "", entry.reason, flags=re.IGNORECASE).strip()
@@ -146,8 +155,8 @@ class RemarkReader:
         with self._lock:
             for entry in answer.texts:
                 if 1 <= entry.number <= len(batch):
-                    rule = entry.rule if entry.rule in valid and entry.effect != "no effect" else None
-                    self.known[batch[entry.number - 1]] = Judged(entry.effect, plain_reason(entry), rule)
+                    rule = entry.rule if entry.rule in valid else None
+                    self.known[batch[entry.number - 1]] = Judged(settled(entry, rule), plain_reason(entry), rule)
 
 
 def propose_rule(model: Asks, document: str, remark: str, action: Action) -> str:

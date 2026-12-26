@@ -105,3 +105,12 @@ def test_ordinary_remarks_still_reach_the_agent(text):
 def test_a_field_called_agent_is_not_an_order():
     model = FakeModel(said((1, "no effect")))
     assert RemarkReader(model).judge("invoice", ["agent: Kim Lee"])["agent: Kim Lee"].effect == "no effect"
+
+
+def test_an_answer_that_contradicts_itself_never_files_a_page():
+    def answer(reason, rule):
+        return {"texts": [{"number": 1, "reason": reason, "effect": "no effect", "rule": rule}]}
+
+    text = "note: Covered by warranty"
+    assert RemarkReader(FakeModel(answer("Stops it", 0))).judge("invoice", [text])[text].effect == "unclear"
+    assert RemarkReader(FakeModel(answer("Covered", 7)), [NO_BILLING]).judge("invoice", [text])[text].rule == 7
