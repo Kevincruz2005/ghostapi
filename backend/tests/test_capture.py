@@ -5,6 +5,7 @@ import threading
 import pytest
 
 from ghostapi.capture import BadJob, PrinterServer, page_from_job
+from ghostapi.page import phrases
 
 SLIP = b"\x1b@\x1bE  CITY CLINIC\x1bF\r\n\r\nNo. 118   Total:   42.50\r\n----------------\r\n\x0c"
 
@@ -46,3 +47,8 @@ def test_the_printer_takes_one_job_per_connection():
     server.shutdown()
     server.server_close()
     assert jobs == [SLIP]
+
+
+def test_one_space_joins_words_and_two_separate_columns():
+    line = page_from_job(b"See you in May  Total\n").lines[0]
+    assert [[w.text for w in group] for group in phrases(line)] == [["See", "you", "in", "May"], ["Total"]]

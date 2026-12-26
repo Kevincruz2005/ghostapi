@@ -17,6 +17,7 @@ RAW_PORT = 9100  # where network printers have listened since the 1990s
 LARGEST_JOB = 20_000_000  # bytes
 CELL_WIDTH, CELL_HEIGHT = 7.2, 12.0  # points: ten characters and six lines to the inch
 CONVERT_SECONDS = 30
+# Words get twice the cell width as font size, so one space joins words and two spaces separate columns.
 
 log = logging.getLogger(__name__)
 
@@ -84,7 +85,7 @@ def from_text(data: bytes) -> Page:
         for match in re.finditer(r"\S+", line):
             if not set(match[0]) <= set("-=_|+*─═│║┌┐└┘├┤┬┴┼╔╗╚╝╠╣╦╩╬░▒▓"):  # rules and boxes are not text
                 x0, x1 = round(match.start() * CELL_WIDTH, 1), round(match.end() * CELL_WIDTH, 1)
-                words.append(Word(len(words), plain(match[0]), x0, x1, (row + 1) * CELL_HEIGHT, CELL_HEIGHT))
+                words.append(Word(len(words), plain(match[0]), x0, x1, (row + 1) * CELL_HEIGHT, 2 * CELL_WIDTH))
     height = max((w.y for w in words), default=0) + CELL_HEIGHT
     return Page(words, 80 * CELL_WIDTH, height)
 
