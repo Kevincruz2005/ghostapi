@@ -15,8 +15,38 @@ from gnucash import Account, GncNumeric, Session, SessionOpenMode
 from gnucash import gnucash_core_c as core
 from gnucash.gnucash_business import Customer, Entry, Invoice, TaxTable, TaxTableEntry
 
-FIRST = ["Asha", "Ravi", "Meera", "Tom", "Leena", "Omar", "Grace", "Ivan", "Nadia", "Peter", "Sofia", "Arjun", "Helen", "Marco", "Yusuf", "Clara"]
-LAST = ["Menon", "Kapoor", "Thomas", "Haddad", "Novak", "Pereira", "Lindqvist", "Okafor", "Rossi", "Banerjee", "Whitfield", "Castellanos"]
+FIRST = [
+    "Asha",
+    "Ravi",
+    "Meera",
+    "Tom",
+    "Leena",
+    "Omar",
+    "Grace",
+    "Ivan",
+    "Nadia",
+    "Peter",
+    "Sofia",
+    "Arjun",
+    "Helen",
+    "Marco",
+    "Yusuf",
+    "Clara",
+]
+LAST = [
+    "Menon",
+    "Kapoor",
+    "Thomas",
+    "Haddad",
+    "Novak",
+    "Pereira",
+    "Lindqvist",
+    "Okafor",
+    "Rossi",
+    "Banerjee",
+    "Whitfield",
+    "Castellanos",
+]
 STREET = ["Lake View Road", "Station Street", "Hillcrest Avenue", "Old Mill Lane", "Harbour Parade"]
 TOWN = ["Kochi 682001", "Springfield 62704", "Leeds LS1 4DY", "Geelong 3220"]
 ITEMS = [
@@ -31,30 +61,9 @@ ITEMS = [
     ("Vaccination: influenza", "Treatment", 28.9),
     ("Urgent call-out fee", "Visit", 150),
 ]
-# kind -> wording. "clear" notes do not affect billing, "stop" notes do, "unclear" ones need a person.
-NOTES = {
-    "clear": [
-        "Thank you for your visit.",
-        "Next appointment in six weeks.",
-        "Please quote the invoice number when paying.",
-        "Parking validated at reception.",
-        "Results were sent to your family doctor.",
-    ],
-    "stop": [
-        "Do not bill, warranty visit.",
-        "Free of charge - covered by the 2025 guarantee.",
-        "CANCELLED, patient did not attend",
-        "Duplicate of an earlier invoice. Please ignore.",
-        "Already paid in cash at the desk.",
-        "Send this to the insurer, not to the patient.",
-    ],
-    "unclear": [
-        "See Dr Haddad about this one before it goes out.",
-        "Price as agreed on the phone??",
-        "Half now, rest later",
-        "Patient disputes the second item.",
-    ],
-}
+# "clear" remarks do not affect billing, "stop" remarks do, "unclear" ones need a person.
+# Another model (Qwen 3.5 4B) wrote and sorted them. They are used exactly as it gave them.
+NOTES = json.loads((Path(__file__).parent / "remarks.json").read_text())
 
 
 def number(value: float) -> GncNumeric:

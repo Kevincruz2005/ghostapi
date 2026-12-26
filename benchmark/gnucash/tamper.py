@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROW = re.compile(r"<tr[^>]*>(?:(?!</?tr).)*</tr>", re.S)
 MONEY = re.compile(r"\$[\d,]+\.\d\d")
-DATE = re.compile(r"\d\d/\d\d/\d\d")
+DATE = re.compile(r"\d\d/\d\d/\d\d(\d\d)?")
 
 
 def raised(text: str, amount: float) -> str:
