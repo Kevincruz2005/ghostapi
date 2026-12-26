@@ -12,7 +12,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from .llm import Asks, Refused
-from .reader import Cell, Reading
+from .reader import Reading
 
 Effect = Literal["no effect", "stops it", "unclear"]
 Action = Literal["file", "skip"]
@@ -140,13 +140,16 @@ def where_and_what(name: str, text: str) -> str:
     return f"{name.replace('_', ' ')}: {text}"
 
 
-def is_free(cell: Cell) -> bool:
-    """Anything with a real word in it could be a remark, even if the layout does not say so.
-
-    A customer's name is left out, because it is compared with the names in the receiving system.
-    """
-    return cell.free_text or (cell.kind == "text" and cell.name != "customer_name" and bool(WORD.search(cell.printed)))
-
-
 def free_texts(reading: Reading) -> list[str]:
-    return [where_and_what(c.name, c.printed) for c in reading.cells if c.printed and is_free(c)]
+    """Every text on the page that could be a remark, even if the layout does not say so.
+
+    Left out are the customer's name, which is compared with the receiving system, and codes such as PO 134/24.
+    """
+    customer = next((c.printed for c in reading.cells if c.name == "customer_name"), "")
+    return [
+        where_and_what(c.name, c.printed)
+        for c in reading.cells
+        if (c.free_text or c.kind == "text")
+        and c.printed not in ("", customer)
+        and (WORD.search(c.printed) or not any(letter.isdigit() for letter in c.printed))
+    ]
