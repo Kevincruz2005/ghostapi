@@ -3,9 +3,11 @@ from pages import page
 
 from ghostapi.laws import Law
 from ghostapi.learn import (
+    Meaning,
     NamedBlock,
     Quote,
     agree,
+    build,
     complete_rows,
     merged,
     never_changes,
@@ -14,7 +16,7 @@ from ghostapi.learn import (
     standing,
     unguarded,
 )
-from ghostapi.reader import Area, Cell, Column, Layout, PrintedField, Table, fit
+from ghostapi.reader import Area, Cell, Column, Layout, PrintedField, Table, fit, lay
 from ghostapi.shape import fixed_text, headings, leftovers, locate
 
 
@@ -126,3 +128,20 @@ def test_a_subtotal_the_writer_left_out_is_added():
     pages = [page("      Net   Tax   Total\nSum   1.00  0.10  1.10")]
     complete_rows(fields, Table(row_start="net", columns=columns), pages)
     assert [(f.name, f.column, f.optional) for f in fields[2:]] == [("sum_total", "total", False)]
+
+
+def test_a_name_printed_twice_is_read_once():
+    pages = [
+        page(f"{n}\n{n}\n{s} Lake Road\nNo.  {i}") for i, (n, s) in enumerate([("Asha Menon", 4), ("Tom Rossi", 9)])
+    ]
+    plain_text = {"kind": "text", "free_text": False}
+    names = [{"page": 1, "text": "Asha Menon Asha Menon"}, {"page": 2, "text": "Tom Rossi Tom Rossi"}]
+    streets = [{"page": 1, "text": "4 Lake Road"}, {"page": 2, "text": "9 Lake Road"}]
+    number = {"label": "No.", "column": None, "prefix": "", "name": "number", "kind": "code", "free_text": False}
+    blocks = [
+        plain_text | {"name": "customer_name", "quotes": names},
+        plain_text | {"name": "address", "quotes": streets},
+    ]
+    meaning = Meaning.model_validate({"columns": [], "labels": [number], "blocks": blocks, "document": "letter"})
+    layout, _, _ = build(meaning, pages, 2)
+    assert next(c.printed for c in lay(layout, pages[0]).cells if c.name == "customer_name") == "Asha Menon"

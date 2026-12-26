@@ -196,6 +196,9 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
             lost.append((item, placed))
         else:
             layout.fields.append(placed)
+    for item in layout.fields:
+        if item.name == "customer_name" and item.area:
+            item.last_line = item.first_line  # a name printed twice, or an address below it, is not part of the name
     widen(layout, pages)
     for item, reason in lost:
         # The writer saw that there are remarks but quoted them badly. What nothing else explains is what it meant.
@@ -274,7 +277,10 @@ def merged(blocks: list[NamedBlock], wording: list[str]) -> list[tuple[NamedBloc
             text = plain(quote.text)
             for fixed in wording:
                 text = text.strip().removeprefix(fixed).removesuffix(fixed)
-            text = " ".join(text.split())
+            words = text.split()
+            if block.name == "customer_name" and words[: len(words) // 2] == words[len(words) // 2 :]:
+                words = words[: len(words) // 2]  # printed twice, above an address for example
+            text = " ".join(words)
             if len(text) > len(quotes.get(quote.page, "")):
                 quotes[quote.page] = text
     return list(result.values())

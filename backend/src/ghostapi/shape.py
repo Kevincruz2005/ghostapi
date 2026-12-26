@@ -170,7 +170,7 @@ def _beside(
 def widen(layout: Layout, pages: list[Page]) -> None:
     """Agents skip a line that repeats the one above, such as a name printed twice. Give it to the field below it."""
     for number, item in enumerate(layout.fields):
-        if not item.area or item.kind != "text":
+        if not item.area or item.kind != "text" or item.last_line == item.first_line:
             continue
         starts = [None, *(t for t in lay(layout, pages[0]).places if t != item.area.after)]
         larger = [{"first_line": n} for n in range(1, item.first_line)]
