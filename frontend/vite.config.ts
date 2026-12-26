@@ -5,5 +5,5 @@ const backend = process.env.GHOSTAPI_BACKEND ?? "http://127.0.0.1:8000";
 
 export default defineConfig({
   plugins: [react()],
-  server: { proxy: { "/api": backend, "/v1": backend, "/health": backend } },
+  server: { proxy: { "/api": backend, "/v1": backend, "/mcp": backend, "/health": backend } },
 });

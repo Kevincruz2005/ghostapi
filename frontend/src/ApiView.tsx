@@ -48,6 +48,12 @@ export function ApiView({ desk }: { desk: Desk }) {
           <pre>{`curl ${origin}${asked} \\\n  -H "Authorization: Bearer ${api.currentToken()}"`}</pre>
         </>
       )}
+      <h2>Let an AI agent ask</h2>
+      <p>
+        GhostAPI is also an MCP server. Each learned document is one search tool, and every answer says how many pages
+        are still held and therefore missing. In Claude Code, for example:
+      </p>
+      <pre>{`claude mcp add --transport http printed-records ${origin}/mcp/ \\\n  --header "Authorization: Bearer ${api.currentToken()}"`}</pre>
       <h2>Print to it from any computer</h2>
       <p>
         On your own machine GhostAPI is a network printer on port 9100. Add it in Windows, macOS or Linux as a generic
