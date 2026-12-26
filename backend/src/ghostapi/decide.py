@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from .laws import Law, check
 from .page import Page
 from .reader import Problem, Reader, Reading, apply
-from .remarks import RemarkReader, free_texts
+from .remarks import RemarkReader, free_texts, where_and_what
 
 
 @dataclass
@@ -33,7 +33,7 @@ def decide(
     actions = {r.id: r.action for r in remarks.rules}
     judged = remarks.judge(reader.layout.document, free_texts(reading))
     for cell in reading.cells:
-        verdict = judged.get(cell.printed) if cell.free_text else None
+        verdict = judged.get(where_and_what(cell.name, cell.printed))
         if not verdict or verdict.effect == "no effect":
             continue
         if verdict.rule is None:

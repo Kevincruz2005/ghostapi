@@ -25,7 +25,7 @@ from .learn import MIN_PAGES, CannotLearn, learn
 from .llm import Model, ModelError
 from .page import Page, Word
 from .reader import Problem, Reader, apply, refine
-from .remarks import Action, Judged, RemarkReader, Rule, propose_rule
+from .remarks import Action, Judged, RemarkReader, Rule, propose_rule, where_and_what
 from .store import Store, now
 from .values import Notation, Unreadable, read
 
@@ -321,9 +321,8 @@ class Service:
     def propose(self, workspace: str, number: int, action: Action) -> int:
         """Turn a decision about one remark into a rule, and try it on every page seen so far."""
         row = self._page(workspace, number)
-        remark = next(
-            (p["message"].split("': ")[0].strip("'") for p in row["problems"] if p["kind"].startswith("remark")), None
-        )
+        doubts = [p["words"] for p in row["problems"] if p["kind"].startswith("remark")]
+        remark = next((where_and_what(c["name"], c["printed"]) for c in row["cells"] if c["words"] in doubts), None)
         layout = self.store.one("layout", id=row["layout"]) if row["layout"] else None
         if not remark or not layout:
             raise NotPossible("Only a page that was held for a remark can lead to a rule")
@@ -342,12 +341,17 @@ class Service:
         after = RemarkReader(model, [*self._rules(workspace), rule]).judge("printed", remarks)
         trial = []
         for row in self.store.find("page", workspace=workspace):
-            for text in {c["printed"] for c in row["cells"] if c["free_text"]}:
+            for text in {where_and_what(c["name"], c["printed"]) for c in row["cells"]}:
                 if text in after and after[text].rule == rule.id:
                     person = row["status"] if row["decided_by"] == "person" else ""
                     wanted = "filed" if rule.action == "file" else "skipped"
                     against = bool(person) and person != wanted
-                    change = {"page": row["id"], "remark": text, "before": row["status"], "after": wanted}
+                    change = {
+                        "page": row["id"],
+                        "remark": text.partition(": ")[2],
+                        "before": row["status"],
+                        "after": wanted,
+                    }
                     trial.append({**change, "origin": row["id"] == origin, "against_person": against})
         return trial
 

@@ -22,6 +22,8 @@ OFFERED = 14
 
 def keep(source: Path, target: Path) -> None:
     """Store a job. PDFs lose the letters their fonts do not use, which makes them thirty times smaller."""
+    if target.exists():  # Ghostscript writes the time into a PDF, so making it again would only add noise
+        return
     if source.suffix != ".pdf":
         shutil.copy(source, target)
         return
@@ -33,8 +35,7 @@ def keep(source: Path, target: Path) -> None:
 
 def main(medibill: Path, corpus: Path) -> None:
     jobs = OUT / "jobs"
-    shutil.rmtree(jobs, ignore_errors=True)
-    jobs.mkdir()
+    jobs.mkdir(exist_ok=True)
     service = Service(Store(), Model.from_env())
     service.open("seed", demo.customers())
     files: dict[int, str] = {}

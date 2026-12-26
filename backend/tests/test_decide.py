@@ -42,3 +42,13 @@ def test_a_doubtful_remark_is_held_until_a_rule_covers_it():
     assert not outcome(page, judged("stops it")).go
     assert outcome(page, judged("stops it", 1), [Rule(1, "Warranty visits", "skip")]).skip_rule == 1
     assert outcome(page, judged("stops it", 1), [Rule(1, "Paid later", "file")]).go
+
+
+def test_a_remark_is_judged_even_if_the_layout_does_not_call_it_free_text():
+    reader, laws = learned()
+    note = next(f for f in reader.layout.fields if f.name == "note")
+    note.free_text = False
+    model = judged("stops it")
+    decision = decide(reader, laws, invoice(note="CANCELLED"), CUSTOMERS, RemarkReader(model))
+    assert not decision.go
+    assert "note: CANCELLED" in model.asked[0][-1]["content"]
