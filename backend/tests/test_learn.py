@@ -2,8 +2,18 @@ from clinic import SAMPLES, learned
 from pages import page
 
 from ghostapi.laws import Law
-from ghostapi.learn import NamedBlock, Quote, merged, never_changes, picture, share_columns, standing, unguarded
-from ghostapi.reader import Area, Column, Layout, PrintedField, Table, fit
+from ghostapi.learn import (
+    NamedBlock,
+    Quote,
+    agree,
+    merged,
+    never_changes,
+    picture,
+    share_columns,
+    standing,
+    unguarded,
+)
+from ghostapi.reader import Area, Cell, Column, Layout, PrintedField, Table, fit
 from ghostapi.shape import fixed_text, headings, leftovers, locate
 
 
@@ -99,3 +109,11 @@ def test_a_check_that_only_some_pages_have_does_not_guard_the_others():
     law = Law(form="row plus", parts=("lines.net", "lines.tax"), result="lines.amount")
     assert any("'amount'" in f for f in unguarded(reader, [law], plain))
     assert not any("'amount'" in f for f in unguarded(reader, [law], taxed))
+
+
+def test_the_checker_only_objects_to_a_different_value():
+    total = Cell("total", "money", "$1,836.48", [])
+    assert agree(total, "1,836.48")
+    assert not agree(total, "$1,705.33")
+    assert agree(Cell("customer_name", "text", "Asha Menon", []), "Asha Menon 12 Lake View Road")
+    assert not agree(Cell("invoice_date", "date", "03/04/26", []), "04/03/26")

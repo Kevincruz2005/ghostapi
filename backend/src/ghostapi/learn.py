@@ -19,7 +19,7 @@ from .attack import protection
 from .laws import Law, mine
 from .llm import Asks, ModelError
 from .page import Page, join, phrases, plain
-from .reader import SLACK, Column, Layout, PrintedField, Reader, Table, apply, find, fit, key, lay
+from .reader import SLACK, Cell, Column, Layout, PrintedField, Reader, Table, apply, find, fit, key, lay
 from .shape import columns_beside, fixed_text, headings, leftovers, locate, placed_quotes, widen
 from .values import NUMERIC, Kind
 
@@ -28,6 +28,16 @@ log = logging.getLogger(__name__)
 MIN_PAGES = 3
 SHOWN = 5  # pages the writer sees; it is tested on all of them
 ROUNDS = 5
+CLEAR_NAMES = {
+    "invoice_number",
+    "customer_name",
+    "customer_address",
+    "invoice_date",
+    "due_date",
+    "subtotal",
+    "tax",
+    "total",
+}
 GUARDED = 0.5  # share of misprints in an amount that must be noticed
 WRITERS = {"writer A": 0.2, "writer B": 0.7}  # name and temperature; the second one tries bolder answers
 Tell = Callable[[str, str], None]
@@ -393,21 +403,31 @@ def unguarded(reader: Reader, laws: list[Law], pages: list[Page]) -> list[str]:
 
 
 def second_look(model: Asks, reader: Reader, pages: list[Page]) -> list[str]:
-    """Compare the reader with an agent that sees only the page and the field names."""
+    """Compare the reader with an agent that sees only the page and the field names.
+
+    Only names with one clear meaning are compared. Under a name the writer made up, two careful readers can rightly
+    see different values.
+    """
     faults = []
     for page in (pages[0], pages[-1]):
-        cells = [c for c in apply(reader, page).cells if c.row is None]
-        names = ", ".join(sorted({f.name for f in reader.layout.fields}))
-        answer = model.ask(ByEye, [{"role": "system", "content": CHECKER},
-                                   {"role": "user", "content": f"Names: {names}\n\n{page.text()}"}], "low")  # fmt: skip
-        seen = {v.name: " ".join(v.printed.split()) for v in answer.values}
+        cells = [c for c in apply(reader, page).cells if c.row is None and c.name in CLEAR_NAMES]
+        names = ", ".join(sorted({c.name for c in cells}))
+        messages = [
+            {"role": "system", "content": CHECKER},
+            {"role": "user", "content": f"Names: {names}\n\n{page.text()}"},
+        ]
+        seen = {v.name: " ".join(plain(v.printed).split()) for v in model.ask(ByEye, messages, "low").values}
         for cell in cells:
             other = seen.get(cell.name, "").removeprefix(cell.prefix)
-            if other in reader.layout.wording:  # the checker took fixed text for the value, the layout knows better
-                continue
-            same = other in cell.printed or cell.printed in other if cell.kind == "text" else other == cell.printed
-            if other and not same:
-                faults.append(
-                    f"{cell.name}: the layout reads '{cell.printed}', a careful reader of the page sees '{other}'"
-                )
+            if other and other not in reader.layout.wording and not agree(cell, other):
+                faults.append(f"{cell.name}: the layout reads '{cell.printed}', a careful reader sees '{other}'")
     return faults
+
+
+def agree(cell: Cell, other: str) -> bool:
+    """Whether two readings mean the same print. A missing currency sign or a line more of a text is no disagreement."""
+    if cell.kind in NUMERIC:
+        return [c for c in other if c.isdigit()] == [c for c in cell.printed if c.isdigit()]
+    if cell.kind == "text":
+        return other in cell.printed or cell.printed in other
+    return other == cell.printed
