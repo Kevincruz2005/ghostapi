@@ -186,3 +186,16 @@ def test_an_empty_allowance_stops_agent_work_but_loses_nothing(clinic):
 def test_one_stack_of_pages_is_learned_once(clinic):
     show(clinic, *SAMPLES, slip("A-4", "Omar Novak", "30/04/2026", [("Visit", 2, 35.0)]))
     assert clinic.store.count("layout") == 1
+
+
+def test_a_page_that_arrives_while_learning_is_not_forgotten(clinic, monkeypatch):
+    meaning = clinic.model.meaning
+
+    def slowly():
+        monkeypatch.setattr(clinic.model, "meaning", meaning)
+        clinic.receive("w", "till", slip("A-5", "Omar Novak", "30/04/2026", [("Visit", 2, 35.0)]))[1].result(10)
+        return meaning()
+
+    monkeypatch.setattr(clinic.model, "meaning", slowly)
+    show(clinic, *SAMPLES)
+    assert [p["status"] for p in clinic.store.find("page")] == ["proposed"] * 4

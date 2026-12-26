@@ -242,8 +242,10 @@ class Service:
             log.exception("learning failed")
             self._tell(workspace, "GhostAPI", "Learning stopped because of an error. The pages are kept")
         else:
-            for number in numbers:
-                self._safely(workspace, number)
+            # Pages that arrived in the meantime are looked at again too.
+            for row in self.store.find("page", workspace=workspace, program=program):
+                if row["id"] in numbers or unread(row):
+                    self._safely(workspace, row["id"])
         # Learn again only if more pages are waiting than this round already had.
         left = [r for r in self.store.find("page", workspace=workspace, program=program) if unread(r)]
         self._tried[job] = sum(r["id"] in numbers for r in left)
