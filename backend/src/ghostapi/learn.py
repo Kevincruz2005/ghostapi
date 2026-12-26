@@ -210,6 +210,9 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
     constant = [f for f in layout.fields if never_changes(layout, f, pages)]
     layout.fields = [f for f in layout.fields if f not in constant]
     layout.wording += fixed_text(pages, layout, digits=True)
+    for item in layout.fields:
+        if item.kind == "number" and item.name.endswith(("_number", "_no", "_id")):
+            item.kind = "code"  # nobody adds up invoice numbers, and 00481 is not 481
     used: set[str] = set()
     for item in layout.fields:
         if item.name in used:  # two values were given one name, so the later one is called after its label

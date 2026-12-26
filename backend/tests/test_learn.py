@@ -166,3 +166,17 @@ def test_a_closing_line_ends_the_table():
     pages = [page(body.format(n) + "\nEnd of report") for n in (71, 83)]
     pages.append(page(body.format(99) + "\nComment  Sample was old\nEnd of report"))
     assert closing(pages, ["Test", "Result", "Unit"]) == ["End of report"]
+
+
+def test_an_invoice_number_keeps_its_leading_zeros():
+    label = {
+        "label": "No.",
+        "column": None,
+        "prefix": "",
+        "name": "invoice_number",
+        "kind": "number",
+        "free_text": False,
+    }
+    meaning = Meaning.model_validate({"columns": [], "labels": [label], "blocks": [], "document": "invoice"})
+    layout, _, _ = build(meaning, [page("No.  00481"), page("No.  00482")], 2)
+    assert layout.fields[0].kind == "code"
