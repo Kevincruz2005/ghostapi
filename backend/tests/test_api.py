@@ -109,6 +109,15 @@ def test_a_job_sent_to_the_printer_port_arrives_on_a_desk_that_needs_its_token()
         assert [p["program"] for p in state["pages"]] == ["printer"]
 
 
+def test_known_customers_can_come_from_a_file(tmp_path, monkeypatch):
+    (tmp_path / "names.txt").write_text("Asha Menon\n\n  Tom Haddad \n")
+    monkeypatch.setenv("GHOSTAPI_CUSTOMERS", str(tmp_path / "names.txt"))
+    service = Service(Store(), None)
+    for _ in range(2):  # a second start adds nothing twice
+        with TestClient(api.create_app(service, printer_port=0)):
+            assert service._customers("local") == {"Asha Menon", "Tom Haddad"}
+
+
 def test_without_a_printer_its_token_opens_nothing():
     with TestClient(api.create_app(Service(Store(), None), printer_token="secret")) as client:
         for token in ("secret", "local", ""):

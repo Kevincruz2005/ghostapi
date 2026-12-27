@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import date
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
@@ -90,7 +91,9 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         printer = None
         if printer_port is not None:
-            service.open(PRINTER_DESK, [])
+            listed = os.environ.get("GHOSTAPI_CUSTOMERS")
+            names = Path(listed).read_text().splitlines() if listed else []
+            service.open(PRINTER_DESK, [name.strip() for name in names if name.strip()])
             host = os.environ.get("GHOSTAPI_PRINTER_HOST", "127.0.0.1")  # a printer asks nobody for a password
             printer = PrinterServer(lambda job: service.receive(PRINTER_DESK, "printer", job), host, printer_port)
             threading.Thread(target=printer.serve_forever, name="printer", daemon=True).start()

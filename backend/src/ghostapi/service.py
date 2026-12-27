@@ -122,11 +122,11 @@ class Service:
     # Printing
 
     def open(self, workspace: str, customers: list[str]) -> None:
+        """Make a workspace, or add customers to one that is there."""
         with self.store.together():
-            if self.store.one("workspace", id=workspace):
-                return
-            self.store.add("workspace", id=workspace, created=now())
-            for name in dict.fromkeys(customers):
+            if not self.store.one("workspace", id=workspace):
+                self.store.add("workspace", id=workspace, created=now())
+            for name in sorted(set(customers) - self._customers(workspace)):
                 self.store.add("customer", workspace=workspace, name=name)
 
     def receive(self, workspace: str, program: str, job: bytes) -> tuple[int, Future[None]]:
