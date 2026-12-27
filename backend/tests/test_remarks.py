@@ -3,7 +3,7 @@ from fakes import FakeModel
 
 from ghostapi.llm import Refused
 from ghostapi.reader import Cell, Reading
-from ghostapi.remarks import Judgement, RemarkReader, Rule, free_texts, plain_reason
+from ghostapi.remarks import Judgement, RemarkReader, Rule, answer_for, free_texts, plain_reason
 
 
 def said(*entries):
@@ -114,3 +114,9 @@ def test_an_answer_that_contradicts_itself_never_files_a_page():
     text = "note: Covered by warranty"
     assert RemarkReader(FakeModel(answer("Stops it", 0))).judge("invoice", [text])[text].effect == "unclear"
     assert RemarkReader(FakeModel(answer("Covered", 7)), [NO_BILLING]).judge("invoice", [text])[text].rule == 7
+
+
+def test_the_agent_has_to_answer_for_every_text_of_a_list():
+    schema = answer_for(3).model_json_schema()["properties"]["texts"]
+    assert (schema["minItems"], schema["maxItems"]) == (3, 3)
+    assert answer_for(3).model_validate(said((1, "no effect"))).texts  # a service that ignores it is asked again

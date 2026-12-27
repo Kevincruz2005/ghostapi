@@ -9,7 +9,7 @@ import threading
 from dataclasses import dataclass
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, create_model
 
 from .llm import Asks, Refused
 from .reader import Reading
@@ -88,6 +88,12 @@ class Judgements(BaseModel):
     texts: list[Judgement]
 
 
+def answer_for(count: int) -> type[Judgements]:
+    """The same answer with its length in the schema. Without it agents often stop after the first text of a list."""
+    length = Field(json_schema_extra={"minItems": count, "maxItems": count})
+    return create_model("Judgements", __base__=Judgements, texts=(list[Judgement], length))
+
+
 def settled(entry: Judgement, rule: int | None) -> Effect:
     """Agents can contradict themselves: 'no effect', because it 'stops it'. That is never a reason to file."""
     if entry.effect == "no effect" and (
@@ -150,7 +156,7 @@ class RemarkReader:
             {"role": "system", "content": system},
             {"role": "user", "content": f"Judge all {len(batch)} texts, one entry for each number.\n{listed}"},
         ]
-        answer = self.model.ask(Judgements, messages, "medium")
+        answer = self.model.ask(answer_for(len(batch)), messages, "medium")
         valid = {r.id for r in self.rules}
         with self._lock:
             for entry in answer.texts:

@@ -53,7 +53,7 @@ class Agents:
             return ByEye(values=[])
         if shape is RuleText:
             return RuleText(statement="Visits covered by a warranty are not billed")
-        assert shape is Judgements
+        assert issubclass(shape, Judgements)
         ruled = "warranty are not billed" in messages[0]["content"]
         entries = []
         for number, line in enumerate(text.split("\n")[1:], 1):
