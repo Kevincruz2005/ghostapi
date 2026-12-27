@@ -345,10 +345,11 @@ def learn(model: Asks, pages: list[Page], printed_on: date | None = None, needs:
 
 def _race(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, ...], tell: Tell) -> Lesson:
     done = threading.Event()
+    weak: list[list[str]] = []  # what no check would notice in the layouts so far, shared by the writers
     failure = CannotLearn([])
     with ThreadPoolExecutor(len(WRITERS)) as pool:
         jobs = [
-            pool.submit(_write, model, pages, printed_on, needs, temperature, done, name, tell)
+            pool.submit(_write, model, pages, printed_on, needs, temperature, done, weak, name, tell)
             for name, temperature in WRITERS.items()
         ]
         for job in as_completed(jobs):
@@ -364,7 +365,7 @@ def _race(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, ..
 
 
 def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, ...], temperature: float,
-           done: threading.Event, name: str, tell: Tell) -> Lesson:  # fmt: skip
+           done: threading.Event, weak: list[list[str]], name: str, tell: Tell) -> Lesson:  # fmt: skip
     """One writer: propose a layout, let code test it, correct it, and have the checker agree."""
     shown = varied(pages, SHOWN)
     fixed = fixed_text(pages, Layout.empty())
@@ -407,8 +408,9 @@ def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, .
             laws = mine([apply(reader, p) for p in ordered])
             lesson = Lesson(reader, laws, attempt, len(pages))
             faults = unguarded(reader, laws, ordered)
-            if not faults:
+            if not faults or faults in weak:  # the same complaint again is about the pages and not about the layout
                 return lesson
+            weak.append(faults)
             spare = spare or lesson
             tell("tester", f"{name}: {faults[0]}")
         if best is None or len(faults) <= best[0]:  # a correction can also make things worse

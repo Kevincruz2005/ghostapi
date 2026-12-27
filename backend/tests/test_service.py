@@ -6,7 +6,8 @@ from datetime import date
 import pytest
 from clinic import CUSTOMERS
 
-from ghostapi.learn import ByEye, Meaning
+from ghostapi.capture import page_from_job
+from ghostapi.learn import ByEye, Meaning, learn
 from ghostapi.llm import Asks, ModelError, Usage
 from ghostapi.remarks import Judgements, RuleText
 from ghostapi.service import NotPossible, Service
@@ -239,3 +240,11 @@ def test_all_desks_together_have_a_limit_for_the_day():
         service._agent("one").ask(RuleText, question)
     service.day._day = date(2026, 1, 1)
     assert service._agent("one").ask(RuleText, question)
+
+
+def test_a_complaint_that_no_layout_can_settle_is_not_made_again_and_again(monkeypatch):
+    agents, written = Agents(), []
+    monkeypatch.setattr(agents, "meaning", lambda: written.append(1) or Agents().meaning())
+    monkeypatch.setattr("ghostapi.learn.unguarded", lambda *_: ["A changed 'price' would go unnoticed"])
+    assert learn(agents, [page_from_job(s) for s in SAMPLES]).reader.layout.fields
+    assert len(written) <= 3  # two writers, one of whom may have begun a correction
