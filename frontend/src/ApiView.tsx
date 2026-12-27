@@ -1,6 +1,7 @@
 import { useState } from "react";
 import * as api from "./api.ts";
 import type { Desk } from "./api.ts";
+import { Banner } from "./Banner.tsx";
 
 export function ApiView({ desk }: { desk: Desk }) {
   const kinds = [...new Set(desk.filed.map((f) => f.document))];
@@ -26,40 +27,44 @@ export function ApiView({ desk }: { desk: Desk }) {
   const origin = api.BASE || location.origin;
   return (
     <div className="plain">
-      <h1>The API the old program never had</h1>
-      <p className="lead">
-        Each kind of document gets typed endpoints and an OpenAPI description, written from its learned layout. Every
-        record says when it was printed. Paper cannot know what changed afterwards.
-      </p>
-      <ul className="paths">
-        {paths.map((path) => (
-          <li key={path}>
-            <button aria-pressed={asked === path} onClick={() => void ask(path)}>
-              GET {path}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {asked && (
-        <>
-          <h2>Answer</h2>
-          <pre className="answer">{answer}</pre>
-          <h2>The same from your own terminal</h2>
-          <pre>{`curl ${origin}${asked} \\\n  -H "Authorization: Bearer ${api.currentToken()}"`}</pre>
-        </>
-      )}
-      <h2>Let an AI agent ask</h2>
-      <p>
-        GhostAPI is also an MCP server. Each learned document is one search tool, and every answer says how many pages
-        are still held and therefore missing. In Claude Code, for example:
-      </p>
-      <pre>{`claude mcp add --transport http printed-records ${origin}/mcp/ \\\n  --header "Authorization: Bearer ${api.currentToken()}"`}</pre>
-      <h2>Print to it from any computer</h2>
-      <p>
-        On your own machine GhostAPI is a network printer on port 9100. Add it in Windows, macOS or Linux as a generic
-        printer and print from any program. Here, send the print job directly:
-      </p>
-      <pre>{`curl ${origin}/api/print/my-program \\\n  -H "Authorization: Bearer ${api.currentToken()}" \\\n  --data-binary @invoice.pdf`}</pre>
+      <Banner colour="blue">
+        <h1>The API the old program never had</h1>
+        <p className="lead">
+          Each kind of document gets typed endpoints and an OpenAPI description, written from its learned layout. Every
+          record says when it was printed. Paper cannot know what changed afterwards.
+        </p>
+      </Banner>
+      <div className="window plain-body">
+        <ul className="paths">
+          {paths.map((path) => (
+            <li key={path}>
+              <button aria-pressed={asked === path} onClick={() => void ask(path)}>
+                GET {path}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {asked && (
+          <>
+            <h2>Answer</h2>
+            <pre className="answer">{answer}</pre>
+            <h2>The same from your own terminal</h2>
+            <pre>{`curl ${origin}${asked} \\\n  -H "Authorization: Bearer ${api.currentToken()}"`}</pre>
+          </>
+        )}
+        <h2>Let an AI agent ask</h2>
+        <p>
+          GhostAPI is also an MCP server. Each learned document is one search tool, and every answer says how many pages
+          are still held and therefore missing. In Claude Code, for example:
+        </p>
+        <pre>{`claude mcp add --transport http printed-records ${origin}/mcp/ \\\n  --header "Authorization: Bearer ${api.currentToken()}"`}</pre>
+        <h2>Print to it from any computer</h2>
+        <p>
+          On your own machine GhostAPI is a network printer on port 9100. Add it in Windows, macOS or Linux as a generic
+          printer and print from any program. Here, send the print job directly:
+        </p>
+        <pre>{`curl ${origin}/api/print/my-program \\\n  -H "Authorization: Bearer ${api.currentToken()}" \\\n  --data-binary @invoice.pdf`}</pre>
+      </div>
     </div>
   );
 }

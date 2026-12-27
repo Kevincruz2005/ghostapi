@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import * as api from "./api.ts";
 import type { Desk, LayoutDetail } from "./api.ts";
 import { count, plainName, programName } from "./words.ts";
+import { Banner } from "./Banner.tsx";
 
 interface Props {
   desk: Desk;
@@ -15,45 +16,49 @@ export function LayoutsView({ desk, act, busy, onEmpty, onFurnished }: Props) {
   const failed = desk.tests.filter((t) => !t.passed).length;
   return (
     <div className="plain">
-      <h1>What it learned</h1>
-      <p className="lead">
-        Agents describe a layout once. After that, code reads every page without asking a model, and checks it against
-        rules it found by itself in the first pages.
-      </p>
-      {desk.layouts.map((layout) => (
-        <Learned key={layout.id} id={layout.id} desk={desk} />
-      ))}
-      {!desk.layouts.length && <p>No layout yet. Print three pages of one program to have one learned.</p>}
-
-      <section>
-        <h2>Saved tests</h2>
-        <p>
-          Every page a person confirmed or rejected is kept. They all have to come out the same before a rule is
-          allowed.{" "}
-          {desk.tests.length > 0 &&
-            (failed
-              ? `${count(failed, "test")} of ${desk.tests.length} failed last time.`
-              : `All ${desk.tests.length} passed last time.`)}
+      <Banner colour="mint">
+        <h1>What it learned</h1>
+        <p className="lead">
+          Agents describe a layout once. After that, code reads every page without asking a model, and checks it against
+          rules it found by itself in the first pages.
         </p>
-        <button disabled={busy || !desk.tests.length} onClick={() => void act(() => api.runTests())}>
-          Run {count(desk.tests.length, "test")} now
-        </button>
-      </section>
+      </Banner>
+      <div className="window plain-body">
+        {desk.layouts.map((layout) => (
+          <Learned key={layout.id} id={layout.id} desk={desk} />
+        ))}
+        {!desk.layouts.length && <p>No layout yet. Print three pages of one program to have one learned.</p>}
 
-      <section>
-        <h2>Watch it learn from nothing</h2>
-        <p>
-          An empty desk knows no program. Print three bills on it and the agents start. It takes about half a minute.
-        </p>
-        <div className="buttons">
-          <button disabled={busy} onClick={onEmpty}>
-            Start with an empty desk
+        <section>
+          <h2>Saved tests</h2>
+          <p>
+            Every page a person confirmed or rejected is kept. They all have to come out the same before a rule is
+            allowed.{" "}
+            {desk.tests.length > 0 &&
+              (failed
+                ? `${count(failed, "test")} of ${desk.tests.length} failed last time.`
+                : `All ${desk.tests.length} passed last time.`)}
+          </p>
+          <button disabled={busy || !desk.tests.length} onClick={() => void act(() => api.runTests())}>
+            Run {count(desk.tests.length, "test")} now
           </button>
-          <button disabled={busy} onClick={onFurnished}>
-            Get a new furnished desk
-          </button>
-        </div>
-      </section>
+        </section>
+
+        <section>
+          <h2>Watch it learn from nothing</h2>
+          <p>
+            An empty desk knows no program. Print three bills on it and the agents start. It takes about half a minute.
+          </p>
+          <div className="buttons">
+            <button disabled={busy} onClick={onEmpty}>
+              Start with an empty desk
+            </button>
+            <button disabled={busy} onClick={onFurnished}>
+              Get a new furnished desk
+            </button>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

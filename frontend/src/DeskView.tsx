@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as api from "./api.ts";
 import type { Desk, PageDetail } from "./api.ts";
+import { Banner } from "./Banner.tsx";
 import { GnuCash } from "./old/GnuCash.tsx";
 import type { Version } from "./old/medibill.ts";
 import { OldProgram } from "./old/OldProgram.tsx";
@@ -72,75 +73,94 @@ export function DeskView({ desk, open, onOpen, act, watch, busy }: Props) {
       await watch();
     });
 
+  /** Does what the Print key of MediBill does, for visitors who start at the top of the page. */
+  const printBill = () => {
+    setProgram("medibill");
+    requestAnimationFrame(() => {
+      const form = document.querySelector<HTMLFormElement>(".dos");
+      form?.closest(".window")?.scrollIntoView({ block: "start" });
+      form?.requestSubmit();
+    });
+  };
+
   return (
     <div className="desk">
-      <header className="intro">
-        <h1>This program has no API. It can only print.</h1>
-        <p>
-          Press Print. GhostAPI reads the page, accounts for every word on it and files the record. If a single word or
-          sum does not fit, nothing is filed.
+      <Banner colour="canary">
+        <h1>
+          This program has no API. <span>It can only print.</span>
+        </h1>
+        <p className="lead">
+          GhostAPI reads the page, accounts for every word on it and files the record. If a single word or sum does not
+          fit, nothing is filed.
         </p>
-      </header>
+        <button className="primary" disabled={busy} onClick={printBill}>
+          Print a bill
+        </button>
+      </Banner>
 
-      <section className="machine" aria-label="The old program">
-        <div className="switch" role="tablist" aria-label="Choose a program">
-          <button role="tab" aria-selected={program === "medibill"} onClick={() => setProgram("medibill")}>
-            MediBill
-          </button>
-          <button role="tab" aria-selected={program === "gnucash"} onClick={() => setProgram("gnucash")}>
-            GnuCash
-          </button>
-        </div>
-        {program === "medibill" ? (
-          <OldProgram
-            next={next}
-            version={version}
-            onUpdate={setVersion}
-            busy={busy}
-            onPrint={(jobs) =>
-              printOne(async () => {
-                let last = { page: 0 };
-                for (const job of jobs) last = await api.print("medibill", job);
-                setSent(next + jobs.length);
-                return last;
-              })
-            }
-          />
-        ) : (
-          <GnuCash printed={printed} busy={busy} onPrint={printOne} />
-        )}
-      </section>
-
-      <section className="paper-tray" aria-label="The printed page">
-        {page && open !== null ? (
-          <>
-            <div className="feed" key={page.id}>
-              <Sheet page={page} lit={lit} onLight={(words) => setLit(new Set(words))} />
-            </div>
-            <Legend />
-            {showAgents && (
-              <ol className="agents" aria-label="What the agents are doing">
-                {agents.slice(0, 12).map((e) => (
-                  <li key={e.id}>
-                    <strong>{e.who}</strong> {e.what}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </>
-        ) : (
-          <div className="empty-tray">
-            <p>The printer is waiting. Press Print in MediBill, or open one of the pages below.</p>
+      <div className="window">
+        <section className="machine" aria-label="The old program">
+          <div className="switch" role="tablist" aria-label="Choose a program">
+            <button role="tab" aria-selected={program === "medibill"} onClick={() => setProgram("medibill")}>
+              MediBill
+            </button>
+            <button role="tab" aria-selected={program === "gnucash"} onClick={() => setProgram("gnucash")}>
+              GnuCash
+            </button>
           </div>
-        )}
-      </section>
+          {program === "medibill" ? (
+            <OldProgram
+              next={next}
+              version={version}
+              onUpdate={setVersion}
+              busy={busy}
+              onPrint={(jobs) =>
+                printOne(async () => {
+                  let last = { page: 0 };
+                  for (const job of jobs) last = await api.print("medibill", job);
+                  setSent(next + jobs.length);
+                  return last;
+                })
+              }
+            />
+          ) : (
+            <GnuCash printed={printed} busy={busy} onPrint={printOne} />
+          )}
+        </section>
 
-      {page && open !== null && (
-        <>
-          <Outcome page={page} desk={desk} act={act} busy={busy} />
-          <Record page={page} lit={lit} onLight={(words) => setLit(new Set(words))} />
-        </>
-      )}
+        <section className="paper-tray" aria-label="The printed page">
+          <div className="mat">
+            {page && open !== null ? (
+              <>
+                <div className="feed" key={page.id}>
+                  <Sheet page={page} lit={lit} onLight={(words) => setLit(new Set(words))} />
+                </div>
+                <Legend />
+              </>
+            ) : (
+              <div className="empty-tray">
+                <p>The printer is waiting. Press Print in MediBill, or open one of the pages below.</p>
+              </div>
+            )}
+          </div>
+          {open !== null && showAgents && (
+            <ol className="agents" aria-label="What the agents are doing">
+              {agents.slice(0, 12).map((e) => (
+                <li key={e.id}>
+                  <strong>{e.who}</strong> {e.what}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        {page && open !== null && (
+          <>
+            <Outcome page={page} desk={desk} act={act} busy={busy} />
+            <Record page={page} lit={lit} onLight={(words) => setLit(new Set(words))} />
+          </>
+        )}
+      </div>
 
       <nav className="stack" aria-label="Pages printed so far">
         <h2>Printed so far</h2>

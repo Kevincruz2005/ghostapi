@@ -1,26 +1,41 @@
-/* The desk is painted steel, the paper has green bars, the ribbon is violet and doubts are marked in red pencil. */
+/* Offices kept copies of a printout in canary, pink, mint and blue. The same colours say here how a page came out:
+   mint was filed, pink is held, canary waits for a person. On the paper violet was read and red pencil is in doubt. */
 :root {
-  --steel: #c8d3cd;
-  --steel-deep: #aebcb5;
-  --steel-light: #dde5e0;
-  --paper: #fbfdfb;
-  --bar: #d6eadc;
-  --ribbon: #3a2f8f;
-  --ribbon-soft: #e4e1f6;
-  --pencil: #c8202f;
-  --pencil-soft: #fbe3e2;
-  --ink: #20283a;
-  --ink-soft: #4b5866;
+  --canary: #f8e08a;
+  --pink: #f9d2ca;
+  --mint: #d2ebd6;
+  --blue: #c4dcf3;
+  --lilac: #e2ddf8;
+  --ground: #fff;
+  --tint: #f3f4f1;
+  --paper: #fff;
+  --ink: #15171c;
+  --ink-soft: #545963;
+  --line: #15171c1c;
+  --ribbon: #4032b0;
+  --pencil: #b81d2c;
+  --marker: #ffe27a;
   --dos: #0b1f9e;
   --dos-text: #f4f6ff;
   --dos-bright: #ffe94a;
   --dos-cyan: #7fe7f2;
-  --gap: clamp(1rem, 2.2vw, 2rem);
+  --steel: var(--blue);
+  --steel-deep: #b9c0c8;
+  --steel-light: var(--tint);
+  --ribbon-soft: var(--lilac);
+  --pencil-soft: var(--pink);
+  --bar: var(--mint);
+  --serif: "Newsreader Variable", "Times New Roman", serif;
+  --mono: "Courier Prime", monospace;
+  --gap: clamp(1rem, 2vw, 1.75rem);
+  --edge: clamp(0.5rem, 1vw, 0.9rem);
   font-family: "Archivo Variable", system-ui, sans-serif;
   font-size: 100%;
   line-height: 1.5;
   color: var(--ink);
-  background: var(--steel);
+  background: var(--ground);
+  scroll-padding-top: 2.8rem;
+  scroll-behavior: smooth;
 }
 
 *,
@@ -55,34 +70,36 @@ ol {
   list-style: none;
 }
 
-h1 {
-  font-size: clamp(1.75rem, 1.1rem + 2.4vw, 3rem);
-  font-weight: 720;
-  font-stretch: 112%;
-  line-height: 1.06;
-  letter-spacing: -0.018em;
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 400;
   text-wrap: balance;
 }
 
+h1 {
+  font-size: clamp(2.5rem, 1.6rem + 3vw, 4.3rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
 h2 {
-  font-size: 1.25rem;
-  font-weight: 680;
-  font-stretch: 106%;
-  line-height: 1.25;
+  font-size: clamp(1.7rem, 1.4rem + 0.9vw, 2.2rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
 }
 
 h3 {
   font-size: 1rem;
-  font-weight: 660;
+  font-weight: 620;
 }
 
 pre {
   overflow-x: auto;
-  padding: 0.9rem 1rem;
-  background: var(--paper);
-  font:
-    0.85rem/1.5 "Courier Prime",
-    monospace;
+  padding: 1.1rem 1.3rem;
+  border-radius: 16px;
+  background: var(--tint);
+  font: 0.9rem/1.5 var(--mono);
 }
 
 button,
@@ -94,16 +111,16 @@ select {
 
 button {
   cursor: pointer;
-  padding: 0.5rem 0.9rem;
-  border: 1.5px solid var(--ink);
-  border-radius: 3px;
-  background: var(--paper);
-  font-weight: 580;
+  padding: 0.6rem 1.15rem;
+  border: 0;
+  border-radius: 999px;
+  background: #ebece8;
+  font-weight: 540;
   text-align: left;
 }
 
 button:hover:not(:disabled) {
-  background: var(--ribbon-soft);
+  background: #dfe1db;
 }
 
 button:disabled {
@@ -112,21 +129,25 @@ button:disabled {
 }
 
 button.primary {
-  border-color: var(--ribbon);
-  background: var(--ribbon);
+  background: var(--ink);
   color: var(--paper);
 }
 
 button.primary:hover:not(:disabled) {
-  background: #2b2270;
+  background: #343842;
 }
 
-button.quiet {
+button.quiet,
+button.quiet:hover:not(:disabled) {
   padding: 0.1rem 0.2rem;
-  border: 0;
+  border-radius: 4px;
   background: none;
   text-decoration: underline;
-  text-underline-offset: 0.18em;
+  text-underline-offset: 0.2em;
+}
+
+button.quiet:hover:not(:disabled) {
+  text-decoration-thickness: 2px;
 }
 
 :focus-visible {
@@ -142,7 +163,7 @@ button.quiet {
 .skip:focus {
   left: 1rem;
   top: 1rem;
-  z-index: 2;
+  z-index: 4;
   padding: 0.5rem 1rem;
   background: var(--paper);
 }
@@ -153,24 +174,35 @@ button.quiet {
   gap: 0.6rem;
 }
 
-/* Top */
+/* The menu floats over the coloured top. */
 
 .top {
+  position: sticky;
+  top: 0.6rem;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 2rem;
-  padding: 0.7rem var(--gap);
-  background: var(--steel-light);
+  justify-content: space-between;
+  gap: 0 2rem;
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--edge) - 1.2rem);
+  margin: calc(var(--edge) + 0.6rem) auto 0;
+  padding: 0.4rem 0.5rem 0.4rem 1.2rem;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 10px 24px -14px #15171c66;
 }
 
 .name {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  font-size: 1.15rem;
-  font-weight: 740;
-  font-stretch: 112%;
+  gap: 0.5rem;
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  letter-spacing: -0.03em;
 }
 
 .top a {
@@ -181,17 +213,17 @@ button.quiet {
 .top nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.2rem 0.3rem;
+  gap: 0.15rem;
 }
 
 .top nav a {
-  padding: 0.35rem 0.7rem;
-  border-radius: 3px;
-  font-weight: 560;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  font-weight: 520;
 }
 
 .top nav a:hover {
-  background: var(--steel);
+  background: var(--tint);
 }
 
 .top nav a[aria-current="page"] {
@@ -200,82 +232,219 @@ button.quiet {
 }
 
 .badge {
-  margin-left: 0.4rem;
-  padding: 0 0.4rem;
-  border-radius: 1rem;
-  background: var(--pencil);
-  color: var(--paper);
-  font-size: 0.8rem;
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--pink);
+  color: var(--ink);
+  font-size: 0.85rem;
 }
 
 .refusal {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 3;
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.7rem var(--gap);
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0.9rem 1.3rem;
+  border-radius: 18px;
   background: var(--pencil);
   color: var(--paper);
 }
 
+.refusal :focus-visible {
+  outline-color: var(--paper);
+}
+
 .loading {
-  padding: 4rem var(--gap);
+  padding: 9rem var(--gap) 4rem;
+  text-align: center;
 }
 
-/* Desk */
+/* The coloured top, with torn copies of a printout */
 
-.desk {
+.banner {
+  position: relative;
+  overflow: hidden;
+  margin: -3.9rem var(--edge) 0;
+  padding: 7.2rem var(--gap) 11.4rem;
+  border-radius: 28px;
+  background: var(--canary);
+  text-align: center;
+}
+
+.banner-pink {
+  background: var(--pink);
+}
+
+.banner-mint {
+  background: var(--mint);
+}
+
+.banner-blue {
+  background: var(--blue);
+}
+
+.banner-text {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(19rem, 22rem) minmax(0, 1fr) minmax(17rem, 21rem);
-  grid-template-areas: "intro intro intro" "machine tray outcome" "machine record outcome" "stack stack stack";
-  grid-template-rows: auto auto 1fr auto;
+  justify-items: center;
+  gap: 1.3rem;
+}
+
+.banner h1 span {
+  display: block;
+}
+
+.lead {
+  max-width: 39rem;
+  font-size: 1.15rem;
+  text-wrap: pretty;
+}
+
+.scrap {
+  position: absolute;
+  bottom: -1px;
+  width: clamp(9rem, 32vw, 31rem);
+  height: auto;
+}
+
+.scrap-left {
+  left: -1px;
+}
+
+.scrap-right {
+  right: -1px;
+}
+
+.copy {
+  filter: drop-shadow(0 -2px 5px #15171c38);
+}
+
+.copy-pink {
+  fill: var(--pink);
+}
+
+.copy-blue {
+  fill: var(--blue);
+}
+
+.copy-mint {
+  fill: var(--mint);
+}
+
+.banner-pink .copy-pink {
+  fill: var(--canary);
+}
+
+.banner-mint .copy-mint,
+.banner-blue .copy-blue {
+  fill: var(--canary);
+}
+
+.copy-inner {
+  fill: #ffffff59;
+}
+
+.scrap-paper {
+  fill: var(--paper);
+}
+
+.scrap-hole {
+  fill: #15171c2e;
+}
+
+.scrap-form {
+  fill: #15171c40;
+}
+
+.scrap-value {
+  fill: var(--ribbon);
+}
+
+.scrap-pencil {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* The desk is a window that lies on the lower edge of the coloured top. */
+
+.window {
+  position: relative;
+  width: min(86rem, 100% - 2 * var(--edge) - 2 * var(--gap));
+  margin: -8.5rem auto 0;
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 30px 60px -34px #15171c80;
+}
+
+.desk .window {
+  display: grid;
+  grid-template-columns: 23.5rem minmax(0, 1fr) 19rem;
+  grid-template-areas: "machine tray outcome" "machine record outcome";
+  grid-template-rows: auto 1fr;
   align-items: start;
-  gap: var(--gap);
-  max-width: 100rem;
-  margin: 0 auto;
-  padding: var(--gap);
 }
 
-.intro {
-  grid-area: intro;
-  display: grid;
-  gap: 0.7rem;
-}
-
-.intro p {
-  max-width: 44rem;
-  font-size: 1.1rem;
+.desk .window:not(:has(> .outcome)) {
+  grid-template-areas: "machine tray tray" "machine tray tray";
 }
 
 .machine {
   grid-area: machine;
+  align-self: stretch;
+  min-width: 0;
+  padding: var(--gap);
+  border-right: 1px solid var(--line);
 }
 
 .paper-tray {
   grid-area: tray;
   min-width: 0;
+  padding: var(--gap) var(--gap) 0;
 }
 
 .outcome {
   grid-area: outcome;
+  min-width: 0;
+  padding: var(--gap) var(--gap) var(--gap) 0;
 }
 
-.stack {
-  grid-area: stack;
+.record {
+  grid-area: record;
+  min-width: 0;
+  padding: var(--gap);
 }
 
 .switch {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--tint);
 }
 
 .switch button {
-  border: 0;
-  border-radius: 4px 4px 0 0;
+  padding: 0.4rem 1rem;
   background: none;
+  text-align: center;
 }
 
 .switch button[aria-selected="true"] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 /* The old program */
@@ -285,7 +454,7 @@ button.quiet {
   gap: 0.5rem;
   padding: 0.35rem 0.9rem 1rem;
   border: 10px solid var(--ink);
-  border-radius: 0 8px 8px 8px;
+  border-radius: 18px;
   background: var(--dos);
   color: var(--dos-text);
   font:
@@ -313,7 +482,8 @@ button.quiet {
 .dos select {
   min-width: 0;
   width: 100%;
-  padding: 0.05rem 0.25rem;
+  height: 1.7rem;
+  padding: 0 0.25rem;
   border: 0;
   border-radius: 0;
   background: #0a187c;
@@ -334,8 +504,8 @@ button.quiet {
 
 .dos-items > div {
   display: grid;
-  grid-template-columns: 3.1rem minmax(0, 1fr) 5.2rem;
-  gap: 0.35rem;
+  grid-template-columns: 2.3rem minmax(0, 1fr) 3.8rem;
+  gap: 0.25rem;
   align-items: baseline;
 }
 
@@ -357,6 +527,7 @@ button.quiet {
   border-radius: 0;
   background: var(--dos-text);
   color: var(--dos);
+  font-weight: 400;
 }
 
 .dos button:hover:not(:disabled) {
@@ -373,60 +544,75 @@ button.quiet {
 
 .tricks {
   display: grid;
-  gap: 0.15rem;
-  margin-top: 1.2rem;
+  margin-top: 1.5rem;
 }
 
 .tricks legend {
   margin-bottom: 0.4rem;
   padding: 0;
-  font-weight: 660;
+  font-weight: 620;
 }
 
 .tricks label {
   display: flex;
-  gap: 0.55rem;
+  gap: 0.6rem;
   align-items: baseline;
-  padding: 0.15rem 0;
+  margin: 0 -0.6rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 10px;
   cursor: pointer;
 }
 
+.tricks label:hover {
+  background: var(--tint);
+}
+
+.tricks label:has(:checked) {
+  background: var(--canary);
+}
+
 .tricks input {
-  accent-color: var(--pencil);
+  accent-color: var(--ink);
 }
 
 .update {
   display: grid;
   justify-items: start;
-  gap: 0.6rem;
-  margin-top: 1.3rem;
+  gap: 0.8rem;
+  margin-top: 1.4rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border-radius: 18px;
+  background: var(--lilac);
 }
 
-.gnucash {
-  padding: 1rem;
-  border-radius: 0 4px 4px 4px;
-  background: var(--steel-light);
+.update button:not(.primary) {
+  background: var(--paper);
 }
 
 .gnucash ul {
-  display: grid;
-  gap: 0.35rem;
-  margin-top: 0.8rem;
+  margin-top: 1rem;
 }
 
 .gnucash button {
   display: grid;
-  grid-template-columns: 5.4rem 1fr auto;
+  grid-template-columns: 5.2rem 1fr auto;
   gap: 0 0.5rem;
-  width: 100%;
-  border: 0;
+  width: calc(100% + 1.2rem);
+  margin: 0 -0.6rem;
+  padding: 0.6rem;
+  border-radius: 12px;
+  background: none;
+  font-weight: 450;
+}
+
+.gnucash button:hover:not(:disabled) {
+  background: var(--tint);
 }
 
 .gnucash em,
 .gnucash small {
   grid-column: 1 / -1;
   color: var(--ink-soft);
-  font-weight: 450;
 }
 
 .gnucash .tampered {
@@ -437,10 +623,18 @@ button.quiet {
   font-variant-numeric: tabular-nums;
 }
 
-/* The page */
+/* The page comes out from under the dark edge of the printer. */
+
+.mat {
+  padding: 0 clamp(0.5rem, 1.4vw, 1.4rem) 1.1rem;
+  border-top: 1.4rem solid var(--ink);
+  border-radius: 18px;
+  background: var(--blue);
+}
 
 .feed {
-  overflow: hidden;
+  position: relative;
+  clip-path: inset(0 -1rem -2rem);
 }
 
 .sheet {
@@ -449,7 +643,8 @@ button.quiet {
   max-width: 52rem;
   height: auto;
   margin: 0 auto;
-  font-family: "Courier Prime", monospace;
+  box-shadow: 0 16px 24px -16px #15171c80;
+  font-family: var(--mono);
   animation: feed 0.65s steps(16) both;
 }
 
@@ -469,15 +664,15 @@ button.quiet {
 }
 
 .bar {
-  fill: var(--bar);
+  fill: var(--mint);
 }
 
 .hole {
-  fill: var(--steel);
+  fill: var(--blue);
 }
 
 .perforation {
-  stroke: var(--steel-deep);
+  stroke: #a9b3bd;
   stroke-width: 0.8;
   stroke-dasharray: 2 3;
 }
@@ -505,7 +700,7 @@ button.quiet {
 }
 
 .word-lit .glow {
-  fill: #ffe98a;
+  fill: var(--marker);
 }
 
 .pencil {
@@ -532,47 +727,41 @@ button.quiet {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.2rem 1.4rem;
-  margin-top: 0.7rem;
-  font-weight: 560;
+  gap: 0.2rem 1.6rem;
+  margin-top: 1rem;
+  font-weight: 540;
 }
 
 .legend-value {
   color: var(--ribbon);
 }
 
-.legend-form {
-  color: var(--ink-soft);
-}
-
-.legend-doubt {
-  color: #a81522;
-  text-decoration: underline wavy 1.5px;
-  text-underline-offset: 0.2em;
-}
-
 .empty-tray {
   display: grid;
   place-items: center;
-  min-height: 24rem;
+  min-height: 25rem;
   padding: 2rem;
-  border: 2px dashed var(--steel-deep);
   text-align: center;
 }
 
 .empty-tray p {
-  max-width: 24rem;
+  max-width: 22ch;
+  font-family: var(--serif);
+  font-size: 1.7rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .agents {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.4rem;
   max-height: 15rem;
   margin-top: 1rem;
-  padding: 0.8rem 1rem;
+  padding: 1rem 1.2rem;
   overflow-y: auto;
-  background: var(--steel-light);
-  font-size: 0.93rem;
+  border-radius: 18px;
+  background: var(--lilac);
+  font-size: 0.95rem;
 }
 
 /* What happened */
@@ -779,56 +968,71 @@ button.quiet {
   color: var(--ink-soft);
 }
 
-/* Other pages */
+/* Other views */
 
+.desk,
 .plain {
+  padding-bottom: var(--edge);
+}
+
+.desk {
+  padding-bottom: clamp(3rem, 6vw, 5rem);
+}
+
+.plain .banner {
+  padding-bottom: 10rem;
+}
+
+.plain-body {
   display: grid;
-  gap: 1.2rem;
-  max-width: 62rem;
-  margin: 0 auto;
-  padding: calc(var(--gap) * 1.5) var(--gap) 4rem;
+  gap: 1rem;
+  width: min(68rem, 100% - 2 * var(--edge) - 2 * var(--gap));
+  margin-top: -7rem;
+  margin-bottom: 4rem;
+  padding: clamp(1.1rem, 2.6vw, 2.4rem);
 }
 
-.plain h2 {
-  margin-top: 1.2rem;
+.plain-body p {
+  max-width: 44rem;
 }
 
-.plain > section {
+.plain-body > h2:not(:first-child) {
+  margin-top: 1.8rem;
+}
+
+.plain-body > section {
   display: grid;
   justify-items: start;
-  gap: 0.7rem;
-}
-
-.lead {
-  max-width: 44rem;
-  font-size: 1.1rem;
+  gap: 0.8rem;
+  padding-top: 1.8rem;
 }
 
 .queue {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.6rem;
 }
 
 .queue button {
   display: grid;
-  grid-template-columns: 7rem 11rem 7rem 1fr;
+  grid-template-columns: 6rem 10rem 6.5rem 1fr;
   gap: 0.2rem 1rem;
   width: 100%;
-  padding: 0.8rem 1rem;
-  border: 0;
+  padding: 1rem 1.3rem;
+  border-radius: 16px;
+  background: var(--tint);
   font-weight: 450;
 }
 
-.mark {
-  font-weight: 660;
+.queue button:has(.mark-held) {
+  background: #fdeeeb;
 }
 
-.mark-held {
-  color: #a81522;
+.queue button:has(.mark-proposed) {
+  background: #fdf5d3;
 }
 
-.mark-proposed {
-  color: var(--ribbon);
+.queue button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 .rules li {
@@ -836,43 +1040,44 @@ button.quiet {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.6rem 0;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .learned {
   display: grid;
-  gap: 0.6rem;
-  padding: 1.3rem 1.5rem 1.6rem;
-  background: var(--paper);
+  gap: 0.5rem;
+  padding-bottom: 2.2rem;
+  border-bottom: 1px solid var(--line);
 }
 
-.learned h2 {
-  margin: 0;
+.learned + .learned {
+  padding-top: 1.4rem;
 }
 
 .learned-old {
-  background: var(--steel-light);
+  color: var(--ink-soft);
 }
 
 .learned-parts {
   display: grid;
   grid-template-columns: 1fr 1.25fr;
-  gap: 2rem;
-  margin-top: 0.8rem;
+  gap: 2.5rem;
+  margin-top: 1.2rem;
 }
 
 .learned-parts h3 {
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.5rem;
 }
 
 .laws {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 
 .laws li {
-  padding-left: 1.1rem;
-  text-indent: -1.1rem;
+  padding-left: 1.3rem;
+  text-indent: -1.3rem;
 }
 
 .laws li::before {
@@ -883,18 +1088,18 @@ button.quiet {
 
 .protection {
   width: 100%;
-  margin-top: 0.7rem;
+  margin-top: 0.8rem;
   border-collapse: collapse;
 }
 
 .protection th {
   padding: 0.12rem 0;
-  font-weight: 500;
+  font-weight: 450;
   text-align: left;
 }
 
 .protection td {
-  padding: 0.12rem 0 0.12rem 0.7rem;
+  padding: 0.12rem 0 0.12rem 0.8rem;
 }
 
 .protection .share {
@@ -906,17 +1111,23 @@ button.quiet {
 meter {
   width: 100%;
   min-width: 6rem;
-  height: 0.8rem;
+  height: 0.7rem;
   appearance: none;
   border: 0;
-  background: var(--pencil-soft);
+  border-radius: 999px;
+  background: var(--pink);
+}
+
+meter::-webkit-meter-inner-element {
+  overflow: hidden;
+  border-radius: 999px;
 }
 
 meter::-webkit-meter-bar {
-  height: 0.8rem;
+  height: 0.7rem;
   border: 0;
-  border-radius: 0;
-  background: var(--pencil-soft);
+  border-radius: 999px;
+  background: var(--pink);
 }
 
 meter::-webkit-meter-optimum-value {
@@ -930,11 +1141,12 @@ meter::-moz-meter-bar {
 .paths {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.6rem;
 }
 
 .paths button {
-  font-family: "Courier Prime", monospace;
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
 }
 
 .paths button[aria-pressed="true"] {
@@ -947,27 +1159,87 @@ meter::-moz-meter-bar {
 }
 
 @media (max-width: 76rem) {
-  .desk {
-    grid-template-columns: minmax(18rem, 21rem) minmax(0, 1fr);
-    grid-template-areas: "intro intro" "machine tray" "machine outcome" "machine record" "stack stack";
-    grid-template-rows: auto auto auto 1fr auto;
+  .desk .window,
+  .desk .window:not(:has(> .outcome)) {
+    grid-template-columns: 20rem minmax(0, 1fr);
+    grid-template-areas: "machine tray" "machine outcome" "machine record";
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .outcome {
+    padding: var(--gap) var(--gap) 0;
+  }
+
+  .how {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 48rem) {
-  .desk {
+  .top {
+    justify-content: center;
+    padding: 0.5rem 0.5rem 0.4rem;
+    border-radius: 24px;
+  }
+
+  .top nav {
+    gap: 0;
+  }
+
+  .top nav a {
+    padding: 0.35rem 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .badge {
+    margin-left: 0.25rem;
+    padding: 0.05rem 0.4rem;
+  }
+
+  .banner {
+    margin-top: -5.7rem;
+    padding: 7.6rem 1rem 10rem;
+    border-radius: 22px;
+  }
+
+  .scrap {
+    width: 44%;
+  }
+
+  .window,
+  .stack,
+  .how,
+  .plain-body {
+    width: calc(100% - 2 * var(--edge) - 0.8rem);
+  }
+
+  .desk .window,
+  .desk .window:not(:has(> .outcome)) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "intro" "machine" "tray" "outcome" "record" "stack";
+    grid-template-areas: "machine" "tray" "outcome" "record";
     grid-template-rows: none;
+  }
+
+  .machine {
+    padding-bottom: 0;
+    border-right: 0;
   }
 
   .learned-parts,
   .queue button {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .queue button {
+    row-gap: 0.45rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
