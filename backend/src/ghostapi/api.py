@@ -35,7 +35,7 @@ from .store import Store
 
 LARGEST_UPLOAD = 2_000_000  # bytes
 MOST_PAGES = 200  # in one workspace
-NEW_WORKSPACES = 20  # from one address in an hour
+NEW_WORKSPACES = 100  # from one address in an hour, which can be a whole office
 
 log = logging.getLogger(__name__)
 
