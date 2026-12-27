@@ -318,10 +318,13 @@ class Service:
                 return
             if layout is None or any(p["kind"] in STRANGE | {"ambiguous", "hidden text"} for p in row["problems"]):
                 raise NotPossible("This page was not read completely, so there is no reliable record to file")
+            new_customer = {p["kind"] for p in row["problems"]} == {"unknown customer"}
+            self._welcome(workspace, row)
             self._file(workspace, number, layout, "person")
             if self._page(workspace, number)["status"] == "held":
                 return
-            if row["status"] == "proposed":
+            # Everything else about a page of a new customer was right, so it says as much about the layout.
+            if row["status"] == "proposed" or (new_customer and not layout["trusted"]):
                 self._save_test(workspace, row, "go", "A person confirmed this page")
                 approved = layout["approved"] + 1
                 trusted = approved >= self.trust_after and (
@@ -332,6 +335,7 @@ class Service:
                 if newly_trusted:
                     self._tell(workspace, "GhostAPI", f"{approved} pages confirmed. This layout now files on its own")
             self._strengthen(workspace, {**layout, **(self.store.one("layout", id=layout["id"]) or {})})
+        self._again(workspace, "unknown customer")
         if layout and newly_trusted:
             for other in self.store.find("page", workspace=workspace, layout=layout["id"], status="proposed"):
                 self.process(workspace, other["id"])
@@ -479,6 +483,13 @@ class Service:
 
     def _agent(self, workspace: str) -> Metered:
         return Metered(self.model, self.store, workspace, self.allowance, self.day)
+
+    def _welcome(self, workspace: str, row: dict[str, Any]) -> None:
+        """A person who files a page of an unknown customer has checked the name, so it is known from now on."""
+        name = next((c["printed"] for c in row["cells"] if c["name"] == "customer_name"), None)
+        if name and name not in self._customers(workspace):
+            self.store.add("customer", workspace=workspace, name=name)
+            self._tell(workspace, "person", f"Confirmed the new customer {name}", row["id"])
 
     def _customers(self, workspace: str) -> set[str]:
         return {c["name"] for c in self.store.find("customer", workspace=workspace)}

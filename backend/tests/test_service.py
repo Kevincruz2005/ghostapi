@@ -141,6 +141,26 @@ def test_the_same_number_with_other_values_is_held(clinic):
     assert (page["status"], page["problems"][0]["kind"]) == ("held", "already filed")
 
 
+def test_a_program_with_customers_nobody_listed_can_be_used(clinic):
+    clinic.store.remove("customer", workspace="w")
+    first = show(clinic, *SAMPLES)
+    assert [p["status"] for p in first] == ["held"] * 3
+    for page in first:
+        assert [p["kind"] for p in page["problems"]] == ["unknown customer"]
+        clinic.resolve("w", page["id"], "file")
+    assert clinic.store.one("layout")["trusted"] == 1
+    known, new = show(clinic, slip("A-7", "Tom Haddad"), slip("A-8", "Omar Novak"))
+    assert (known["status"], new["status"]) == ("filed", "held")
+
+
+def test_other_pages_of_a_new_customer_go_ahead_once_a_person_knows_the_name(clinic):
+    trusted(clinic)
+    one, other = show(clinic, slip("A-7", "Asha Kumar"), slip("A-8", "Asha Kumar"))
+    clinic.resolve("w", one["id"], "file")
+    assert clinic.wait_until_idle(10)
+    assert clinic.store.one("page", id=other["id"])["status"] == "filed"
+
+
 def test_an_altered_total_is_held(clinic):
     trusted(clinic)
     (page,) = show(clinic, slip("A-8", total=999.0))
