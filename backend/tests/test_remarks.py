@@ -35,7 +35,8 @@ def test_a_judged_text_costs_nothing_the_second_time():
     ("readings", "effect"),
     [
         (["no effect", "stops it", "stops it"], "stops it"),
-        (["stops it", "no effect", "no effect"], "no effect"),
+        (["stops it", "no effect", "no effect", "no effect"], "no effect"),
+        (["no effect", "stops it", "no effect", "stops it"], "stops it"),
         (["stops it", "unclear"], "stops it"),
     ],
 )
@@ -54,7 +55,7 @@ def test_readings_that_fall_under_different_rules_do_not_agree():
     def under(rule):
         return {"texts": [{"number": 1, "reason": "covered", "effect": "stops it", "rule": rule}]}
 
-    model = FakeModel(under(7), under(0), under(7))
+    model = FakeModel(under(7), under(0), under(7), under(7))
     assert RemarkReader(model, [NO_BILLING]).judge("invoice", ["Free"])["Free"].rule == 7
 
 

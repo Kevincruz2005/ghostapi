@@ -121,10 +121,14 @@ def plain_reason(entry: Judgement) -> str:
 
 
 def agreed(votes: list[Judged]) -> Judged | None:
-    """What enough readings of a text have in common: whether it holds the page, and the rule it falls under."""
+    """What enough readings have in common: whether the text holds the page, and the rule it falls under.
+
+    Two are enough to hold a page. To file it, or to apply a rule, they have to outnumber the others by two.
+    """
     for vote in votes:
         same = [v for v in votes if (v.effect == "no effect", v.rule) == (vote.effect == "no effect", vote.rule)]
-        if len(same) >= AGREE:
+        only_holds = vote.effect != "no effect" and vote.rule is None
+        if len(same) - (0 if only_holds else len(votes) - len(same)) >= AGREE:
             return vote
     return None
 
