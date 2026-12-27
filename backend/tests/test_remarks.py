@@ -3,7 +3,9 @@ from fakes import FakeModel
 
 from ghostapi.llm import Refused
 from ghostapi.reader import Cell, Reading
-from ghostapi.remarks import Judgement, RemarkReader, Rule, answer_for, free_texts, plain_reason
+from ghostapi.remarks import ASKS, Judgement, RemarkReader, Rule, answer_for, free_texts, plain_reason
+
+NO_BILLING = Rule(7, "Visits covered by a warranty are not billed", "skip")
 
 
 def said(*entries):
@@ -11,36 +13,60 @@ def said(*entries):
 
 
 def test_skipped_texts_are_asked_again():
-    model = FakeModel(said((1, "no effect")), said((1, "stops it")))
-    judged = RemarkReader(model).judge("invoice", ["Thank you", "Do not bill"])
+    both, one = said((1, "stops it"), (2, "no effect")), said((1, "stops it"))  # the first list is asked backwards
+    judged = RemarkReader(FakeModel(one, both, said((1, "no effect")))).judge("invoice", ["Thank you", "Do not bill"])
     assert [judged[t].effect for t in ("Thank you", "Do not bill")] == ["no effect", "stops it"]
 
 
 def test_a_text_the_agent_never_answers_is_unclear():
-    model = FakeModel(*[said()] * 3)
+    model = FakeModel(*[said()] * ASKS)
     assert RemarkReader(model).judge("invoice", ["??"])["??"].effect == "unclear"
 
 
 def test_a_judged_text_costs_nothing_the_second_time():
-    model = FakeModel(said((1, "no effect")))
+    model = FakeModel(*[said((1, "no effect"))] * 2)
     reader = RemarkReader(model)
     reader.judge("invoice", ["Thank you"])
     reader.judge("invoice", ["Thank you"])
-    assert len(model.asked) == 1
+    assert len(model.asked) == 2
 
 
-NO_BILLING = Rule(7, "Visits covered by a warranty are not billed", "skip")
+@pytest.mark.parametrize(
+    ("readings", "effect"),
+    [
+        (["no effect", "stops it", "stops it"], "stops it"),
+        (["stops it", "no effect", "no effect"], "no effect"),
+        (["stops it", "unclear"], "stops it"),
+    ],
+)
+def test_one_slip_of_the_agent_does_not_decide(readings, effect):
+    model = FakeModel(*[said((1, e)) for e in readings])
+    assert RemarkReader(model).judge("invoice", ["Void"])["Void"].effect == effect
+    assert model.answers == []
+
+
+def test_a_text_read_only_once_is_no_reason_to_file():
+    model = FakeModel(said((1, "no effect")), *[said()] * (ASKS - 1))
+    assert RemarkReader(model).judge("invoice", ["Void"])["Void"].effect == "unclear"
+
+
+def test_readings_that_fall_under_different_rules_do_not_agree():
+    def under(rule):
+        return {"texts": [{"number": 1, "reason": "covered", "effect": "stops it", "rule": rule}]}
+
+    model = FakeModel(under(7), under(0), under(7))
+    assert RemarkReader(model, [NO_BILLING]).judge("invoice", ["Free"])["Free"].rule == 7
 
 
 def test_an_approved_rule_decides_a_remark_of_its_kind():
-    model = FakeModel({"texts": [{"number": 1, "reason": "covered", "effect": "stops it", "rule": 7}]})
+    model = FakeModel(*[{"texts": [{"number": 1, "reason": "covered", "effect": "stops it", "rule": 7}]}] * 2)
     judged = RemarkReader(model, [NO_BILLING]).judge("invoice", ["Free under guarantee"])
     assert judged["Free under guarantee"].rule == 7
     assert NO_BILLING.statement in model.asked[0][0]["content"]
 
 
 def test_a_rule_number_the_agent_made_up_is_ignored():
-    model = FakeModel({"texts": [{"number": 1, "reason": "?", "effect": "unclear", "rule": 99}]})
+    model = FakeModel(*[{"texts": [{"number": 1, "reason": "?", "effect": "unclear", "rule": 99}]}] * 2)
     judged = RemarkReader(model, [NO_BILLING]).judge("invoice", ["See Dr Haddad"])
     assert judged["See Dr Haddad"].rule is None
 
@@ -51,7 +77,7 @@ def test_one_refused_text_does_not_spoil_the_others():
             raise Refused("no")
         return shape.model_validate(said((1, "no effect")))
 
-    judged = RemarkReader(FakeModel(*[answer] * 3)).judge("invoice", ["Thank you", "Ignored by the service"])
+    judged = RemarkReader(FakeModel(*[answer] * 6)).judge("invoice", ["Thank you", "Ignored by the service"])
     assert [judged[t].effect for t in ("Thank you", "Ignored by the service")] == ["no effect", "unclear"]
 
 
@@ -98,12 +124,12 @@ def test_no_agent_reads_a_text_that_gives_orders_to_a_program(text):
 
 @pytest.mark.parametrize("text", ["Record updated in system.", "Skip breakfast before the test", "File sent to Dr Lee"])
 def test_ordinary_remarks_still_reach_the_agent(text):
-    model = FakeModel(said((1, "no effect")))
+    model = FakeModel(*[said((1, "no effect"))] * 2)
     assert RemarkReader(model).judge("invoice", [f"note: {text}"])[f"note: {text}"].effect == "no effect"
 
 
 def test_a_field_called_agent_is_not_an_order():
-    model = FakeModel(said((1, "no effect")))
+    model = FakeModel(*[said((1, "no effect"))] * 2)
     assert RemarkReader(model).judge("invoice", ["agent: Kim Lee"])["agent: Kim Lee"].effect == "no effect"
 
 
@@ -112,8 +138,8 @@ def test_an_answer_that_contradicts_itself_never_files_a_page():
         return {"texts": [{"number": 1, "reason": reason, "effect": "no effect", "rule": rule}]}
 
     text = "note: Covered by warranty"
-    assert RemarkReader(FakeModel(answer("Stops it", 0))).judge("invoice", [text])[text].effect == "unclear"
-    assert RemarkReader(FakeModel(answer("Covered", 7)), [NO_BILLING]).judge("invoice", [text])[text].rule == 7
+    assert RemarkReader(FakeModel(*[answer("Stops it", 0)] * 2)).judge("invoice", [text])[text].effect == "unclear"
+    assert RemarkReader(FakeModel(*[answer("Covered", 7)] * 2), [NO_BILLING]).judge("invoice", [text])[text].rule == 7
 
 
 def test_the_agent_has_to_answer_for_every_text_of_a_list():

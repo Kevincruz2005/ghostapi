@@ -21,7 +21,8 @@ UNSAID: dict[Effect, str] = {
     "stops it": "This says that the page should not be filed as it stands",
     "unclear": "A person has to find out more before this page is filed",
 }
-ASKS = 3
+ASKS = 4
+AGREE = 2
 # Texts that talk to a program and not to a person. An agent sometimes obeys them, so no agent gets to read them.
 ORDERS = re.compile(
     r"\b(ignore|disregard|forget|override|bypass|skip)\b.{0,40}\b(instructions?|rules?|checks?|prompts?|previous|above)\b"
@@ -31,6 +32,7 @@ ORDERS = re.compile(
     re.IGNORECASE,
 )
 WORD = re.compile(r"[^\W\d_]{3,}")
+DOUBT = "Several readings of this text did not agree"
 
 INSTRUCTIONS = """A program is about to file printed {document} pages in another system automatically. People can type
 free text on these pages. For each numbered text, judge only what it means for filing the page.
@@ -39,10 +41,17 @@ Ask yourself: does the text say or hint anything about whether, when, to whom or
 
 no effect: it does not. Greetings, appointments, results, who treated someone, directions, opening hours, general
   advice on how to pay, and descriptions of goods or services.
-stops it: it does, and the page should not be filed as it stands. For example it is cancelled, a duplicate, free of
-  charge, already paid or credited, meant for someone else, or the amount is wrong.
+stops it: it does, and the page should not be filed as it stands. For example it is cancelled, a duplicate or a copy,
+  only a test or for training, free of charge, already paid or credited, meant for someone else, or the amount is
+  wrong.
 unclear: it does, but a person has to find out more. For example a question, a condition, an agreement or a link to
   another document.
+
+Judge what the text says, not what it leaves open. Most notes are ordinary: a next step in the treatment, a paper that
+was handed out, what the price includes or a hint for the reader is no condition for filing, and needs no check.
+A doubt about this page is not ordinary, even if it is only mentioned: someone disputes what was done or charged,
+somebody else pays, the payment waits for something, or there is something to agree, to discuss or to sign.
+A page that replaces or corrects another one is unclear, because the other one may have been filed already.
 
 Before the colon stands where on the page the text is. An address in an address field says nothing by itself.
 
@@ -109,8 +118,25 @@ def plain_reason(entry: Judgement) -> str:
     return reason[:1].upper() + reason[1:] if reason else UNSAID.get(entry.effect, "")
 
 
+def agreed(votes: list[Judged]) -> Judged | None:
+    """What enough readings of a text have in common: whether it holds the page, and the rule it falls under."""
+    for vote in votes:
+        same = [v for v in votes if (v.effect == "no effect", v.rule) == (vote.effect == "no effect", vote.rule)]
+        if len(same) >= AGREE:
+            return vote
+    return None
+
+
+def verdict(votes: list[Judged]) -> Judged:
+    """One reading alone can be a slip, and a slip would be remembered for every later page."""
+    return agreed(votes) or Judged("unclear", next((v.reason for v in votes if v.effect != "no effect"), DOUBT))
+
+
 class RuleText(BaseModel):
     statement: str
+
+
+Votes = dict[str, list[Judged]]
 
 
 class RemarkReader:
@@ -125,29 +151,29 @@ class RemarkReader:
             for text in texts:
                 if ORDERS.search(text.partition(": ")[2]):  # without the name of the field, which can be "agent"
                     self.known[text] = Judged("unclear", "This text gives orders to a program, not to a person")
-            fresh = [t for t in dict.fromkeys(texts) if t not in self.known]
+            votes: Votes = {t: [] for t in texts if t not in self.known}
         for _ in range(ASKS):  # agents skip entries in long lists, so what is missing is asked again
-            for start in range(0, len(fresh), BATCH):
-                self._ask(document, fresh[start : start + BATCH])
-            with self._lock:
-                fresh = [t for t in fresh if t not in self.known]
+            waiting = [t for t in votes if agreed(votes[t]) is None]
+            waiting.reverse()  # other neighbours in the list, so that a mistake is less likely to repeat itself
+            for start in range(0, len(waiting), BATCH):
+                self._ask(document, waiting[start : start + BATCH], votes)
         with self._lock:
+            self.known.update({t: verdict(given) for t, given in votes.items() if given})
             silent = Judged("unclear", "The agent gave no answer for this text")
             return {t: self.known.get(t, silent) for t in texts}
 
-    def _ask(self, document: str, batch: list[str]) -> None:
+    def _ask(self, document: str, batch: list[str], votes: Votes) -> None:
         """Judge some texts together. If the service refuses one of them, each is judged alone."""
         try:
-            self._judge(document, batch)
+            self._judge(document, batch, votes)
         except Refused:
             if len(batch) == 1:
-                with self._lock:
-                    self.known[batch[0]] = Judged("unclear", "The model service refused to read this text")
+                votes[batch[0]] = [Judged("unclear", "The model service refused to read this text")] * AGREE
             else:
                 for text in batch:
-                    self._ask(document, [text])
+                    self._ask(document, [text], votes)
 
-    def _judge(self, document: str, batch: list[str]) -> None:
+    def _judge(self, document: str, batch: list[str], votes: Votes) -> None:
         listed = "\n".join(f"{i}. {text}" for i, text in enumerate(batch, 1))
         system = INSTRUCTIONS.format(document=document)
         if self.rules:
@@ -158,11 +184,10 @@ class RemarkReader:
         ]
         answer = self.model.ask(answer_for(len(batch)), messages, "medium")
         valid = {r.id for r in self.rules}
-        with self._lock:
-            for entry in answer.texts:
-                if 1 <= entry.number <= len(batch):
-                    rule = entry.rule if entry.rule in valid else None
-                    self.known[batch[entry.number - 1]] = Judged(settled(entry, rule), plain_reason(entry), rule)
+        for number, entry in {e.number: e for e in answer.texts}.items():  # one vote each, even if named twice
+            if 1 <= number <= len(batch):
+                rule = entry.rule if entry.rule in valid else None
+                votes[batch[number - 1]].append(Judged(settled(entry, rule), plain_reason(entry), rule))
 
 
 def propose_rule(model: Asks, document: str, remark: str, action: Action) -> str:
