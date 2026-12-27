@@ -1,14 +1,18 @@
+import pytest
 from clinic import SAMPLES, learned
+from fakes import FakeModel
 from pages import page
 
 from ghostapi.laws import Law
 from ghostapi.learn import (
+    CannotLearn,
     Meaning,
     NamedBlock,
     Quote,
     agree,
     build,
     complete_rows,
+    learn,
     merged,
     never_changes,
     picture,
@@ -180,3 +184,18 @@ def test_an_invoice_number_keeps_its_leading_zeros():
     meaning = Meaning.model_validate({"columns": [], "labels": [label], "blocks": [], "document": "invoice"})
     layout, _, _ = build(meaning, [page("No.  00481"), page("No.  00482")], 2)
     assert layout.fields[0].kind == "code"
+
+
+def test_writers_that_got_stuck_start_afresh_once(monkeypatch):
+    results = [CannotLearn(["stuck"]), "a lesson", CannotLearn(["stuck"]), CannotLearn(["really stuck"])]
+
+    def race(*_):
+        if isinstance(result := results.pop(0), CannotLearn):
+            raise result
+        return result
+
+    monkeypatch.setattr("ghostapi.learn._race", race)
+    pages = [page("Total 1.00")] * 3
+    assert learn(FakeModel(), pages) == "a lesson"
+    with pytest.raises(CannotLearn, match="really stuck"):
+        learn(FakeModel(), pages)

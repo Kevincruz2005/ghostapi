@@ -322,15 +322,25 @@ def learn(model: Asks, pages: list[Page], printed_on: date | None = None, needs:
           tell: Tell = lambda who, what: None) -> Lesson:  # fmt: skip
     """Learn one layout from pages that share it. `needs` names values that the work afterwards cannot do without.
 
-    Several writers work separately. The first layout that passes every check is taken and the others stop.
+    Several writers work separately. The first layout that passes every check is taken and the others stop. If none
+    passes, they get one fresh start.
     """
     if len(pages) < MIN_PAGES:
         raise CannotLearn([f"{len(pages)} pages are too few to tell fixed text from values; {MIN_PAGES} are needed"])
+    try:
+        return _race(model, pages, printed_on or date.today(), needs, tell)
+    except CannotLearn as failure:  # writers can get stuck in their own corrections, which a fresh start does not have
+        log.warning("starting afresh: %s", failure)
+        tell("tester", "No layout passed, so the writers start afresh")
+        return _race(model, pages, printed_on or date.today(), needs, tell)
+
+
+def _race(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, ...], tell: Tell) -> Lesson:
     done = threading.Event()
     failure = CannotLearn([])
     with ThreadPoolExecutor(len(WRITERS)) as pool:
         jobs = [
-            pool.submit(_write, model, pages, printed_on or date.today(), needs, temperature, done, name, tell)
+            pool.submit(_write, model, pages, printed_on, needs, temperature, done, name, tell)
             for name, temperature in WRITERS.items()
         ]
         for job in as_completed(jobs):
