@@ -60,3 +60,9 @@ def test_words_the_table_keeps_using_are_not_judged():
     model = judged("no effect")
     decide(reader, laws, invoice(rows=[("Crown", 2, 640.0)]), CUSTOMERS, RemarkReader(model))
     assert model.asked == []
+
+
+def test_an_ordinary_invoice_number_is_not_judged():
+    reader, _ = learned()
+    assert reader.familiar["invoice_number"] == ["A-#"]
+    assert "note" not in reader.familiar

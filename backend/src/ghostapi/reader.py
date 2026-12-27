@@ -94,7 +94,7 @@ class Reader(BaseModel):
     blanks: dict[str, list[str]] = {}
     places: dict[str, tuple[float, float]] = {}
     filled: list[str] = []  # columns that had a value in every row
-    familiar: dict[str, list[str]] = {}  # texts that table columns printed on more than one sample page
+    familiar: dict[str, list[str]] = {}  # table texts and shapes of codes that more than one sample page printed
 
 
 @dataclass
@@ -484,11 +484,19 @@ def fit(layout: Layout, pages: list[Page], printed_on: date | None = None) -> tu
     ), faults
 
 
+def shape_of(text: str) -> str:
+    """INV-4200 and INV-4201 are the same code with other digits. Texts of several words stay as they are."""
+    return text if " " in text else re.sub(r"\d+", "#", text)
+
+
 def _familiar(readings: list[Reading]) -> dict[str, list[str]]:
-    """The words a table keeps using, such as Material or T, belong to the program and not to a person."""
+    """Words a table keeps using, such as Material or T, and codes like INV-4200 come from the program, not a person."""
     pages: dict[tuple[str, str], int] = {}
     for reading in readings:
-        for name, text in {(c.name, c.printed) for c in reading.cells if c.row is not None and c.kind == "text"}:
+        texts = [(c, shape_of(c.printed)) for c in reading.cells if c.kind in ("text", "code")]
+        for name, text in {
+            (c.name, shape) for c, shape in texts if c.row is not None or (shape != c.printed and not c.free_text)
+        }:
             pages[name, text] = pages.get((name, text), 0) + 1
     result: dict[str, list[str]] = {}
     for (name, text), count in sorted(pages.items()):

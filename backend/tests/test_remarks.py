@@ -94,6 +94,15 @@ def test_only_texts_that_could_be_a_remark_are_judged():
     assert free_texts(Reading([*cells, *typed])) == ["action: VOID", "note: ??"]
 
 
+@pytest.mark.parametrize("kind", ["text", "code"])
+def test_a_code_is_only_judged_if_it_looks_unlike_the_learned_ones(kind):
+    def judged(number):
+        return free_texts(Reading([Cell("invoice_number", kind, number, [])]), {"invoice_number": ["INV-#"]})
+
+    assert judged("INV-4200") == []
+    assert judged("INV-4200-VOID") == ["invoice number: INV-4200-VOID"]
+
+
 @pytest.mark.parametrize(
     ("given", "shown"),
     [
