@@ -19,12 +19,6 @@
   --dos-text: #f4f6ff;
   --dos-bright: #ffe94a;
   --dos-cyan: #7fe7f2;
-  --steel: var(--blue);
-  --steel-deep: #b9c0c8;
-  --steel-light: var(--tint);
-  --ribbon-soft: var(--lilac);
-  --pencil-soft: var(--pink);
-  --bar: var(--mint);
   --serif: "Newsreader Variable", "Times New Roman", serif;
   --mono: "Courier Prime", monospace;
   --gap: clamp(1rem, 2vw, 1.75rem);
@@ -768,16 +762,19 @@ button.quiet:hover:not(:disabled) {
 
 .outcome {
   display: grid;
-  gap: 1rem;
+  gap: 1.1rem;
 }
 
 .stamp {
   justify-self: start;
-  padding: 0.1rem 0.7rem;
+  margin: 0.4rem 0.4rem 0.5rem;
+  padding: 0.15rem 0.9rem;
   border: 3px solid currentcolor;
   border-radius: 5px;
+  outline: 1.5px solid currentcolor;
+  outline-offset: 3px;
   color: var(--ribbon);
-  font-size: 1.7rem;
+  font-size: 2rem;
   font-weight: 800;
   font-stretch: 120%;
   line-height: 1.25;
@@ -787,6 +784,11 @@ button.quiet:hover:not(:disabled) {
 
 .stamp-held {
   color: var(--pencil);
+}
+
+.stamp-proposed {
+  border-style: dashed;
+  outline: 0;
 }
 
 .stamp-new,
@@ -803,20 +805,29 @@ button.quiet:hover:not(:disabled) {
   }
 }
 
+.reasons,
+.reason {
+  font-size: 1.1rem;
+}
+
 .reasons {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.6rem;
 }
 
 .reasons li {
-  padding-left: 0.8rem;
-  border-left: 3px solid var(--pencil);
   overflow-wrap: anywhere;
 }
 
+.reasons li + li {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
 .hint {
-  padding: 0.7rem 0.9rem;
-  background: var(--steel-light);
+  padding: 0.9rem 1.1rem;
+  border-radius: 16px;
+  background: var(--lilac);
 }
 
 .question {
@@ -830,38 +841,50 @@ button.quiet:hover:not(:disabled) {
   padding: 0;
 }
 
-.decide,
-.always {
+.decide {
   display: grid;
-  gap: 0.7rem;
+  gap: 1.2rem;
 }
 
 .always {
-  grid-template-columns: auto 1fr;
-  justify-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border-radius: 18px;
+  background: var(--pink);
 }
 
 .always p {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
+}
+
+.always button {
+  background: var(--paper);
 }
 
 .rule {
   display: grid;
-  gap: 0.7rem;
+  gap: 0.8rem;
   max-width: 44rem;
-  padding: 1rem;
-  background: var(--paper);
+  padding: 1.2rem 1.3rem 1.3rem;
+  border-radius: 18px;
+  background: var(--canary);
 }
 
 .rule blockquote {
-  color: var(--ribbon);
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1.35;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.rule .buttons button:not(.primary) {
+  background: var(--paper);
 }
 
 .against {
-  color: #a81522;
+  color: #a11524;
 }
 
 .record-head {
@@ -871,13 +894,8 @@ button.quiet:hover:not(:disabled) {
   margin-bottom: 0.4rem;
 }
 
-.record {
-  grid-area: record;
-  min-width: 0;
-}
-
 .record dl {
-  columns: 2 17rem;
+  columns: 2 16rem;
   column-gap: 1.5rem;
 }
 
@@ -885,9 +903,9 @@ button.quiet:hover:not(:disabled) {
   display: grid;
   grid-template-columns: 8.5rem 1fr;
   gap: 0.6rem;
-  padding: 0.25rem 0.4rem;
+  padding: 0.35rem 0.4rem;
   break-inside: avoid;
-  border-bottom: 1px solid var(--steel-deep);
+  border-bottom: 1px solid var(--line);
 }
 
 .record dt {
@@ -911,61 +929,101 @@ button.quiet:hover:not(:disabled) {
 
 .lines th {
   color: var(--ink-soft);
-  font-weight: 500;
+  font-weight: 450;
   text-align: left;
 }
 
 .lines th,
 .lines td {
-  padding: 0.25rem 0.4rem;
-  border-bottom: 1px solid var(--steel-deep);
+  padding: 0.35rem 0.4rem;
+  border-bottom: 1px solid var(--line);
 }
 
 .record .lit {
-  background: #ffe98a;
+  background: var(--marker);
 }
 
-/* Printed so far */
+/* The marks from the paper, wherever a state is named */
+
+.legend-doubt,
+.slip-held .slip-status,
+.mark-held {
+  color: var(--pencil);
+  text-decoration: underline wavy 1.5px;
+  text-underline-offset: 0.25em;
+}
+
+.slip-status,
+.mark {
+  justify-self: start;
+  font-weight: 620;
+}
+
+.slip-proposed .slip-status,
+.mark-proposed {
+  text-decoration: underline dashed 1.5px;
+  text-underline-offset: 0.25em;
+}
+
+.slip-held .slip-status {
+  color: #a11524;
+}
+
+/* Printed so far: coloured copies */
+
+.stack,
+.how {
+  width: min(86rem, 100% - 2 * var(--edge) - 2 * var(--gap));
+  margin: clamp(3.5rem, 7vw, 6rem) auto 0;
+}
 
 .stack h2 {
-  margin-bottom: 0.7rem;
+  margin-bottom: 1.4rem;
 }
 
 .stack ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(9.6rem, 1fr));
+  gap: 0.75rem;
 }
 
 .slip {
   display: grid;
   width: 100%;
-  min-height: 5.4rem;
-  padding: 0.6rem 0.75rem;
-  border: 0;
-  border-top: 5px solid var(--ribbon);
-  border-radius: 0;
+  min-height: 7rem;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  background: var(--lilac);
   font-weight: 450;
 }
 
-.slip-held {
-  border-top-color: var(--pencil);
+.slip-filed,
+.slip-filed:hover:not(:disabled) {
+  background: var(--mint);
 }
 
-.slip-new,
-.slip-learning,
+.slip-held,
+.slip-held:hover:not(:disabled) {
+  background: var(--pink);
+}
+
+.slip-proposed,
+.slip-proposed:hover:not(:disabled) {
+  background: var(--canary);
+}
+
 .slip-skipped,
 .slip-repeat {
-  border-top-color: var(--steel-deep);
+  background: #ebece8;
 }
 
+.slip:hover,
 .slip[aria-current="true"] {
-  background: var(--ribbon-soft);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 .slip-status {
   align-self: end;
-  color: var(--ink-soft);
 }
 
 /* Other views */
