@@ -203,36 +203,38 @@ export function Record({ page, lit, onLight }: RecordProps) {
             ))}
           </dl>
           {rows.size > 0 && (
-            <table className="lines">
-              <thead>
-                <tr>
-                  {names.map((name) => (
-                    <th key={name} scope="col">
-                      {plainName(name)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {[...rows.entries()].map(([row, cells]) => (
-                  <tr
-                    key={row}
-                    className={cells.some((c) => c.words.some((w) => lit.has(w))) ? "lit" : ""}
-                    onMouseEnter={() => onLight(cells.flatMap((c) => c.words))}
-                    onMouseLeave={() => onLight([])}
-                  >
-                    {names.map((name) => {
-                      const cell = cells.find((c) => c.name === name);
-                      return (
-                        <td key={name} className={cell && NUMERIC.has(cell.kind) ? "amount" : ""}>
-                          {cell?.value ?? cell?.printed}
-                        </td>
-                      );
-                    })}
+            <div className="lines-scroll">
+              <table className="lines">
+                <thead>
+                  <tr>
+                    {names.map((name) => (
+                      <th key={name} scope="col">
+                        {plainName(name)}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {[...rows.entries()].map(([row, cells]) => (
+                    <tr
+                      key={row}
+                      className={cells.some((c) => c.words.some((w) => lit.has(w))) ? "lit" : ""}
+                      onMouseEnter={() => onLight(cells.flatMap((c) => c.words))}
+                      onMouseLeave={() => onLight([])}
+                    >
+                      {names.map((name) => {
+                        const cell = cells.find((c) => c.name === name);
+                        return (
+                          <td key={name} className={cell && NUMERIC.has(cell.kind) ? "amount" : ""}>
+                            {cell?.value ?? cell?.printed}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </>
       )}
