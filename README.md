@@ -81,7 +81,7 @@ docker build -t ghostapi .
 docker run --env-file .env -p 8000:8000 -p 9100:9100 -v ghostapi:/data ghostapi
 ```
 
-Open <http://localhost:8000>. The desk comes with two programs whose layouts were already learned: MediBill, a stand-in
+Open <http://localhost:8000/#/desk>. The desk comes with two programs whose layouts were already learned: MediBill, a stand-in
 for a billing program from the nineties, and invoices that GnuCash 5.17 really printed. Change a total, slip in a line or
 install MediBill's update, and see what happens.
 

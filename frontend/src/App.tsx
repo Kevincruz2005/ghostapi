@@ -2,21 +2,16 @@ import { useCallback, useEffect, useState } from "react";
 import * as api from "./api.ts";
 import { ApiView } from "./ApiView.tsx";
 import { DeskView } from "./DeskView.tsx";
+import { HomeView } from "./HomeView.tsx";
 import { LayoutsView } from "./LayoutsView.tsx";
+import { placeIn } from "./place.ts";
 import { useDesk } from "./useDesk.ts";
 import { WaitingView } from "./WaitingView.tsx";
 
-type View = "desk" | "waiting" | "layouts" | "api";
-const VIEWS: View[] = ["desk", "waiting", "layouts", "api"];
-
-function currentView(): View {
-  const name = location.hash.slice(2).split("/")[0] as View;
-  return VIEWS.includes(name) ? name : "desk";
-}
-
 export function App() {
-  const { desk, error, watch, start } = useDesk();
-  const [view, setView] = useState<View>(currentView);
+  const [{ view }, setPlace] = useState(() => placeIn(location.hash));
+  const reading = view === "home";
+  const { desk, error, watch, start } = useDesk(!reading);
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState("");
@@ -25,8 +20,9 @@ export function App() {
     const change = (event: HashChangeEvent) => {
       // A link to another desk starts everything anew, and so does leaving one that did not open.
       if (api.tokenIn(location.hash) || api.tokenIn(new URL(event.oldURL).hash)) location.reload();
-      setView(currentView());
-      window.scrollTo(0, 0);
+      const place = placeIn(location.hash);
+      setPlace(place);
+      if (!place.part) window.scrollTo({ top: 0, behavior: "instant" });
     };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
@@ -57,29 +53,40 @@ export function App() {
 
   return (
     <>
-      <a className="skip" href="#main">
+      <a
+        className="skip"
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault(); // the part after # says which view is open
+          document.getElementById("main")?.focus();
+        }}
+      >
         Skip to content
       </a>
       <header className="top">
-        <a className="name" href="#/desk">
+        <a className="name" href="#/">
           <img src="/icon.svg" alt="" width="26" height="26" /> GhostAPI
         </a>
         <nav aria-label="Main">
           <a href="#/desk" aria-current={view === "desk" ? "page" : undefined}>
             Desk
           </a>
-          <a href="#/waiting" aria-current={view === "waiting" ? "page" : undefined}>
-            Waiting{waiting > 0 && <span className="badge">{waiting}</span>}
-          </a>
-          <a href="#/layouts" aria-current={view === "layouts" ? "page" : undefined}>
-            What it learned
-          </a>
-          <a href="#/api" aria-current={view === "api" ? "page" : undefined}>
-            API
-          </a>
+          {!reading && (
+            <>
+              <a href="#/waiting" aria-current={view === "waiting" ? "page" : undefined}>
+                Waiting{waiting > 0 && <span className="badge">{waiting}</span>}
+              </a>
+              <a href="#/layouts" aria-current={view === "layouts" ? "page" : undefined}>
+                What it learned
+              </a>
+              <a href="#/api" aria-current={view === "api" ? "page" : undefined}>
+                API
+              </a>
+            </>
+          )}
         </nav>
       </header>
-      {(refusal || error) && (
+      {!reading && (refusal || error) && (
         <p className="refusal" role="alert">
           {refusal || error}
           {refusal && (
@@ -89,8 +96,10 @@ export function App() {
           )}
         </p>
       )}
-      <main id="main">
-        {!desk ? (
+      <main id="main" tabIndex={-1}>
+        {view === "home" ? (
+          <HomeView />
+        ) : !desk ? (
           <p className="loading">{error ? "Trying again in a moment." : "Setting up a desk for you."}</p>
         ) : view === "waiting" ? (
           <WaitingView desk={desk} onOpen={show} act={act} busy={busy} />

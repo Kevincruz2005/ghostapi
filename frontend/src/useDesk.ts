@@ -4,8 +4,11 @@ import * as api from "./api.ts";
 const BUSY = 900;
 const QUIET = 5000;
 
-/** The desk as the backend sees it, asked for often while something is being read or learned. */
-export function useDesk() {
+/**
+ * The desk as the backend sees it, asked for often while something is being read or learned.
+ * Nothing is asked before it is wanted, so that people who only read about GhostAPI get no desk.
+ */
+export function useDesk(wanted: boolean) {
   const [desk, setDesk] = useState<api.Desk | null>(null);
   const [error, setError] = useState("");
   const timer = useRef<number>(undefined);
@@ -49,14 +52,14 @@ export function useDesk() {
   );
 
   useEffect(() => {
+    if (!wanted) return;
     again.current = refresh;
     const begin = async () => {
       if (!(await start())) timer.current = window.setTimeout(() => void begin(), QUIET);
     };
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the desk lives on the server and is loaded once
     void begin();
     return () => window.clearTimeout(timer.current);
-  }, [refresh, start]);
+  }, [wanted, refresh, start]);
 
   return { desk, error, watch, start };
 }

@@ -131,6 +131,29 @@ button.primary:hover:not(:disabled) {
   background: #343842;
 }
 
+.go {
+  display: inline-block;
+  padding: 0.7rem 1.3rem;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 540;
+  text-decoration: none;
+}
+
+.go:hover {
+  background: var(--tint);
+}
+
+.go-first {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.go-first:hover {
+  background: #343842;
+}
+
 button.quiet,
 button.quiet:hover:not(:disabled) {
   padding: 0.1rem 0.2rem;
@@ -234,6 +257,10 @@ button.quiet:hover:not(:disabled) {
   font-size: 0.85rem;
 }
 
+main:focus {
+  outline: 0;
+}
+
 .refusal {
   position: fixed;
   right: 1rem;
@@ -331,6 +358,25 @@ button.quiet:hover:not(:disabled) {
 
 .copy-mint {
   fill: var(--mint);
+}
+
+/* The desk is for working, so its coloured top is short. */
+
+.desk .banner {
+  padding-top: 6rem;
+  padding-bottom: 7.5rem;
+}
+
+.desk .banner-text {
+  gap: 0.7rem;
+}
+
+.desk .banner h1 {
+  font-size: clamp(2.2rem, 1.6rem + 1.8vw, 3.2rem);
+}
+
+.desk .window {
+  margin-top: -5.5rem;
 }
 
 .banner-pink .copy-pink {
@@ -972,7 +1018,8 @@ button.quiet:hover:not(:disabled) {
 /* Printed so far: coloured copies */
 
 .stack,
-.how {
+.how,
+.band {
   width: min(86rem, 100% - 2 * var(--edge) - 2 * var(--gap));
   margin: clamp(3.5rem, 7vw, 6rem) auto 0;
 }
@@ -1084,6 +1131,89 @@ button.quiet:hover:not(:disabled) {
 .how-paper s {
   color: var(--pencil);
   text-decoration-thickness: 2px;
+}
+
+/* The first view */
+
+.home {
+  padding-bottom: clamp(3rem, 6vw, 5rem);
+}
+
+.home .banner .buttons {
+  justify-content: center;
+}
+
+.example {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--gap);
+  padding: var(--gap);
+}
+
+.example .record {
+  padding: 0.6rem 0 0;
+}
+
+.band {
+  display: grid;
+  gap: 1rem;
+}
+
+.band > p {
+  max-width: 44rem;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gap);
+  margin-top: 0.6rem;
+  counter-reset: step;
+}
+
+.steps li {
+  padding-top: 1rem;
+  border-top: 2px solid var(--ink);
+  counter-increment: step;
+}
+
+.steps h3 {
+  margin-bottom: 0.3rem;
+  font-size: 1.15rem;
+}
+
+.steps h3::before {
+  content: counter(step) ". ";
+}
+
+.results {
+  min-width: 40rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.results th,
+.results td {
+  padding: 0.8rem 0.6rem 0.8rem 0;
+}
+
+.results tbody th {
+  color: var(--ink);
+}
+
+.results tbody tr:first-child > * {
+  color: var(--ribbon);
+  font-weight: 700;
+}
+
+.aside {
+  color: var(--ink-soft);
+}
+
+.ending {
+  justify-items: start;
+  padding: clamp(1.6rem, 4vw, 3.2rem);
+  border-radius: 24px;
+  background: var(--pink);
 }
 
 /* Other views */
@@ -1288,8 +1418,13 @@ meter::-moz-meter-bar {
     padding: var(--gap) var(--gap) 0;
   }
 
-  .how {
+  .how,
+  .example {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .steps {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -1301,17 +1436,18 @@ meter::-moz-meter-bar {
   }
 
   .top nav {
+    justify-content: center;
     gap: 0;
   }
 
   .top nav a {
-    padding: 0.35rem 0.5rem;
-    font-size: 0.95rem;
+    padding: 0.35rem 0.4rem;
+    font-size: 0.92rem;
   }
 
   .badge {
-    margin-left: 0.25rem;
-    padding: 0.05rem 0.4rem;
+    margin-left: 0.2rem;
+    padding: 0.05rem 0.35rem;
   }
 
   .banner {
@@ -1320,13 +1456,29 @@ meter::-moz-meter-bar {
     border-radius: 22px;
   }
 
+  .desk .banner {
+    padding-top: 7.6rem;
+  }
+
   .scrap {
     width: 44%;
+  }
+
+  .results {
+    min-width: 0;
+    font-size: 0.85rem;
+    line-height: 1.3;
+  }
+
+  .results th,
+  .results td {
+    padding-right: 0.4rem;
   }
 
   .window,
   .stack,
   .how,
+  .band,
   .plain-body {
     width: calc(100% - 2 * var(--edge) - 0.8rem);
   }
@@ -1343,6 +1495,7 @@ meter::-moz-meter-bar {
     border-right: 0;
   }
 
+  .steps,
   .learned-parts,
   .queue button {
     grid-template-columns: minmax(0, 1fr);

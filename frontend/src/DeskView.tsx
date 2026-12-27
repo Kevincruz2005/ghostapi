@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import * as api from "./api.ts";
 import type { Desk, PageDetail } from "./api.ts";
 import { Banner } from "./Banner.tsx";
-import { How } from "./How.tsx";
 import { GnuCash } from "./old/GnuCash.tsx";
 import type { Version } from "./old/medibill.ts";
 import { OldProgram } from "./old/OldProgram.tsx";
@@ -74,29 +73,11 @@ export function DeskView({ desk, open, onOpen, act, watch, busy }: Props) {
       await watch();
     });
 
-  /** Does what the Print key of MediBill does, for visitors who start at the top of the page. */
-  const printBill = () => {
-    setProgram("medibill");
-    requestAnimationFrame(() => {
-      const form = document.querySelector<HTMLFormElement>(".dos");
-      form?.closest(".window")?.scrollIntoView({ block: "start" });
-      form?.requestSubmit();
-    });
-  };
-
   return (
     <div className="desk">
       <Banner colour="canary">
-        <h1>
-          This program has no API. <span>It can only print.</span>
-        </h1>
-        <p className="lead">
-          GhostAPI reads the page, accounts for every word on it and files the record. If a single word or sum does not
-          fit, nothing is filed.
-        </p>
-        <button className="primary" disabled={busy} onClick={printBill}>
-          Print a bill
-        </button>
+        <h1>Print something</h1>
+        <p className="lead">Then change the page on its way to the printer, and see whether it is still filed.</p>
       </Banner>
 
       <div className="window">
@@ -177,8 +158,6 @@ export function DeskView({ desk, open, onOpen, act, watch, busy }: Props) {
           ))}
         </ul>
       </nav>
-
-      <How />
     </div>
   );
 }
