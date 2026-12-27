@@ -39,8 +39,10 @@ export function useDesk() {
       try {
         await (fresh ? api.openDesk(fresh === "empty") : api.enter());
         await watch();
+        return true;
       } catch (problem) {
         setError(problem instanceof Error ? problem.message : "Something went wrong.");
+        return false;
       }
     },
     [watch],
@@ -48,8 +50,11 @@ export function useDesk() {
 
   useEffect(() => {
     again.current = refresh;
+    const begin = async () => {
+      if (!(await start())) timer.current = window.setTimeout(() => void begin(), QUIET);
+    };
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the desk lives on the server and is loaded once
-    void start();
+    void begin();
     return () => window.clearTimeout(timer.current);
   }, [refresh, start]);
 

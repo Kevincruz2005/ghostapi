@@ -22,8 +22,9 @@ export function App() {
   const [refusal, setRefusal] = useState("");
 
   useEffect(() => {
-    const change = () => {
-      if (api.tokenIn(location.hash)) location.reload();
+    const change = (event: HashChangeEvent) => {
+      // A link to another desk starts everything anew, and so does leaving one that did not open.
+      if (api.tokenIn(location.hash) || api.tokenIn(new URL(event.oldURL).hash)) location.reload();
       setView(currentView());
       window.scrollTo(0, 0);
     };

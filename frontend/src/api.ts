@@ -156,13 +156,14 @@ export async function enter(): Promise<void> {
   const given = tokenIn(location.hash);
   if (given) {
     token = given;
-    localStorage.setItem(KEY, token);
+    try {
+      await desk();
+    } catch {
+      token = localStorage.getItem(KEY) ?? "";
+      throw new Refused("This link opens no desk. The server may show a new link each time it starts.");
+    }
+    localStorage.setItem(KEY, given);
     history.replaceState(null, "", "#/desk"); // a token does not belong in the address bar
-    await desk().catch(() => {
-      token = "";
-      localStorage.removeItem(KEY);
-      throw new Refused("This link opens no desk. The server shows a new one each time it starts.");
-    });
     return;
   }
   if (token) {
