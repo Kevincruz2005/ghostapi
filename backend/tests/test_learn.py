@@ -165,6 +165,18 @@ def test_the_checker_settles_which_value_carries_a_name():
     assert not settle_names(layout, [{"invoice_number": "300/20"}, {"invoice_number": "48207"}], pages)
 
 
+def test_a_value_that_gives_up_its_name_does_not_get_it_back_from_its_label():
+    pages = [page(f"Total  Price ${n}.00\nAmount Due  ${n}.00") for n in (12, 45)]
+    fields = [
+        PrintedField(name="total", kind="money", label="Total"),
+        PrintedField(name="amount_due", kind="money", label="Amount Due"),
+    ]
+    layout = Layout(document="", fields=fields)
+    assert settle_names(layout, [{"total": "$12.00"}, {"total": "$45.00"}], pages)
+    assert [f.name for f in layout.fields] == ["other_total", "total"]
+    assert fit(layout, pages)[1] == []
+
+
 def test_a_closing_line_ends_the_table():
     body = "Test     Result  Unit\nGlucose  {}     mg/dL"
     pages = [page(body.format(n) + "\nEnd of report") for n in (71, 83)]

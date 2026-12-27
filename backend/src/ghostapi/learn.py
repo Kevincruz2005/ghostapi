@@ -391,7 +391,8 @@ def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, .
             names = {f.name for f in layout.fields} & CLEAR_NAMES | set(needs)
             seen = [by_eye(model, page, names) for page in (shown[0], shown[-1])]
             if settle_names(layout, seen, [shown[0], shown[-1]]):
-                reader, _ = fit(layout, ordered, printed_on)
+                reader, unread = fit(layout, ordered, printed_on)
+                faults += short(unread)
         always = {f.name for f in layout.fields if not f.optional}
         faults += [
             f"Every page needs a value called '{n}'. Name the one that all pages have" for n in needs if n not in always
@@ -475,7 +476,9 @@ def settle_names(layout: Layout, seen: list[dict[str, str]], pages: list[Page]) 
             continue
         for other in layout.fields:
             if other.name == name:
-                other.name = "_".join(re.findall(r"[a-z0-9]+", (other.label or f"other {name}").lower()))
+                own = "_".join(re.findall(r"[a-z0-9]+", (other.label or "").lower()))
+                taken = {f.name for f in layout.fields}
+                other.name = own if own and own not in taken else f"other_{name}"
         fitting[0].name = name
         if name == "invoice_number":
             fitting[0].kind = "code"
