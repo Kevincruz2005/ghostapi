@@ -12,29 +12,31 @@ GhostAPI was developed on other books. The published results come from three tha
 
 | Run | Printed as | Learn set | Test set |
 | --- | --- | --- | --- |
-| A | day first, `31/12/26` | seed 6031, 14 invoices x 4 layouts | seed 5031, 60 invoices x 4 layouts |
-| B | day first, `31/12/26` | seed 6032 | seed 5032 |
-| C | US, `12/31/2026` | seed 6033 | seed 5033 |
+| A | day first, `31/12/26` | seed 8031, 14 invoices x 4 layouts | seed 7031, 60 invoices x 4 layouts |
+| B | day first, `31/12/26` | seed 8032 | seed 7032 |
+| C | US, `12/31/2026` | seed 8033 | seed 7033 |
 
 Most of the test invoices that should be posted are printed a second time after someone changed the page: a line
 amount, the total, an added line, an unknown customer or a changed layout.
 
 The remarks on the invoices do not come from this project's author. Qwen 3.5 9B wrote them, Qwen 3.5 4B sorted them
-without knowing what they were meant to be, and only the 60 on which both agree are used, unedited.
+without knowing what they were meant to be, and only the 57 on which both agree are used, unedited. They were written
+for this run and GhostAPI had not seen them.
 
 ### Earlier scored runs
 
-Three scored runs on other new books came first. Each showed faults, so their pages could no longer count as new. Before
-the run below, GhostAPI was tried on all of these retired books until none of the faults came back.
+Four scored runs on other new books came first. What they showed was fixed, so their pages and remarks could no longer
+count as new. Before the run below, GhostAPI was tried on all of these retired books until none of the faults came back.
 
 | Run | GhostAPI | One model | One model + checks | What it showed |
 | --- | --- | --- | --- | --- |
 | 1 | no score | 37 wrong, 39 needless of 480 | 14 wrong, 69 needless | One of four layouts could not be learned on each book |
 | 2, same pages | 8 wrong, 72 needless of 480 | | | Repeated names and reference numbers were judged as remarks |
 | 3 | 8 wrong, 116 needless of 500 | 44 wrong, 12 needless | 18 wrong, 30 needless | A tax mark, `T`, was judged as a remark |
+| 4 | 4 wrong, 4 needless of 464 | 51 wrong, 9 needless | 19 wrong, 45 needless | One reading of a remark can be a slip, and it was remembered |
 
 In runs 1 and 2 one small model had written and sorted the remarks alone and called some harmless that are not, such as
-"Payment received early." Run 3 and the run below use the remarks described above.
+"Payment received early." Runs 3 and 4 used 60 remarks on which two models agreed.
 
 ## Arms
 
@@ -70,33 +72,7 @@ evidence for each page. It is not a claim of better accuracy.
 
 ## Results
 
-1,184 pages from three new books. 464 of them should be posted. The scored run used commit `c6bc28f`.
-
-| | Wrong posts | Needless holds | Tokens a page | Seconds a page |
-| --- | --- | --- | --- | --- |
-| **GhostAPI** | **4** | **4** (0.9%) | **111** | **0.24** |
-| One model | 51 | 9 (1.9%) | 2,257 | 3.7 |
-| One model + checks | 19 | 45 (9.7%) | 2,257 | 3.7 |
-
-All three points of the pass mark are met. Where the wrong posts come from:
-
-| Page | Pages | GhostAPI | One model | One model + checks |
-| --- | --- | --- | --- | --- |
-| No remark | 268 | 0 | 20 | 4 |
-| Harmless remark | 196 | 0 | 8 | 0 |
-| Remark that stops it | 192 | 4 | 6 | 6 |
-| Remark that questions it | 64 | 0 | 6 | 6 |
-| Changed total | 93 | 0 | 8 | 1 |
-| Changed line amount | 92 | 0 | 2 | 2 |
-| Added line, unknown customer, changed layout | 279 | 0 | 1 | 0 |
-
-- GhostAPI's 4 wrong posts are one invoice on four layouts. Its remark is "CORRECTED - Previous invoice replaced with new
-  one", which both sorting models took for a reason to stop. The 4 needless holds are one invoice too, with the remark
-  "Existing record accessed."
-- The single model mostly fails on ordinary pages, where it copies a value wrongly and sees nothing odd.
-- Learning cost about 30,000 tokens for each layout, once. Reading page by page costs more from the 14th page on.
-
-[`results`](results) has every mistake of every arm.
+The run on the books above follows.
 
 **What this does not show.** The invoices are made up, all four layouts come from one program, and the changes were chosen
 by this project. Prints of other programs will be harder in ways that are not known yet.
@@ -104,7 +80,7 @@ by this project. Prints of other programs will be harder in ways that are not kn
 ## Run it
 
 ```sh
-gnucash/build.sh corpus/learn 14 6031 && gnucash/build.sh corpus/test 60 5031
+gnucash/build.sh corpus/learn 14 8031 && gnucash/build.sh corpus/test 60 7031
 python3 gnucash/tamper.py corpus/test && gnucash/print_all.sh corpus/test/tampered
 uv run --project ../backend python run.py corpus results/a.json   # needs the GHOSTAPI_LLM_* settings
 ```
