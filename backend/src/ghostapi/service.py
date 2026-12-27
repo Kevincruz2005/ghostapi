@@ -94,6 +94,9 @@ class Service:
         self._locks: defaultdict[str, threading.RLock] = defaultdict(threading.RLock)
         self._tried: dict[tuple[str, str], int] = {}  # how many alike pages the last failed learning had
         self._busy: set[tuple[str, str]] = set()
+        self._trials: dict[
+            tuple[str, int], dict[str, Judged]
+        ] = {}  # remarks judged with a rule that was only suggested
         self._running = 0
         self._idle = threading.Condition()
 
@@ -371,7 +374,9 @@ class Service:
         judged = {r["text"]: r for r in self.store.find("remark", workspace=workspace)}
         remarks = [t for t, r in judged.items() if r["effect"] != "no effect"]
         model = self._agent(workspace)
-        after = RemarkReader(model, [*self._rules(workspace), rule]).judge("printed", remarks)
+        reader = RemarkReader(model, [*self._rules(workspace), rule])
+        after = reader.judge("printed", remarks)
+        self._trials[workspace, rule.id] = reader.known
         trial = []
         for row in self.store.find("page", workspace=workspace):
             for text in {where_and_what(c["name"], c["printed"]) for c in row["cells"]}:
@@ -398,14 +403,19 @@ class Service:
             if not any(t["origin"] for t in rule["trial"]):
                 raise NotPossible("This rule does not cover the page it came from, so it would not help")
             tried = Rule(rule_id, rule["statement"], rule["action"])
-            remarks = self._remarks(workspace, tried)
+            remarks = RemarkReader(
+                self._agent(workspace),
+                [*self._rules(workspace), tried],
+                self._trials.pop((workspace, rule_id), {}),  # judged with this rule when it was suggested
+            )
             doubted = [r["text"] for r in self.store.find("remark", workspace=workspace) if r["effect"] != "no effect"]
             remarks.judge("printed", doubted)
-            failed = self.run_tests(workspace, tried, remarks)
+            failed = self.run_tests(workspace, remarks)
             if failed:
                 raise NotPossible(f"{failed} saved tests would fail with this rule")
             with self.store.together():
                 self.store.change("rule", {"id": rule_id}, active=1)
+                self._forget_trials(workspace)
                 for effect in ("stops it", "unclear"):
                     self.store.remove("remark", workspace=workspace, effect=effect)
                 self._remember(workspace, remarks)  # so that held pages need no agent when they are looked at again
@@ -417,6 +427,12 @@ class Service:
         with self._locks[workspace], self.store.together():
             self.store.remove("rule", workspace=workspace, id=rule_id)
             self.store.remove("remark", workspace=workspace, rule=rule_id)
+            self._forget_trials(workspace)
+
+    def _forget_trials(self, workspace: str) -> None:
+        """Other suggestions were tried next to the old rules, so what was judged then may not be true any more."""
+        for key in [k for k in self._trials if k[0] == workspace]:
+            del self._trials[key]
 
     # Saved tests
 
@@ -425,9 +441,9 @@ class Service:
             "saved_test", workspace=workspace, page=row["id"], words=row["words"], expected=expected, why=why, passed=1
         )
 
-    def run_tests(self, workspace: str, extra: Rule | None = None, remarks: RemarkReader | None = None) -> int:
+    def run_tests(self, workspace: str, on_trial: RemarkReader | None = None) -> int:
         """Decide every saved page again. Returns how many no longer come out as a person said they should."""
-        remarks, customers = remarks or self._remarks(workspace, extra), self._customers(workspace)
+        remarks, customers = on_trial or self._remarks(workspace), self._customers(workspace)
         layouts = [(reader_of(x), laws_of(x)) for x in self.store.find("layout", "id DESC", workspace=workspace)]
         cases, texts = [], defaultdict[str, list[str]](list)
         for test in self.store.find("saved_test", workspace=workspace):
@@ -443,7 +459,7 @@ class Service:
             go = reader is not None and decide(reader, laws, page, customers, remarks).go
             passed = go == (test["expected"] == "go")
             failed += not passed
-            if extra is None:
+            if on_trial is None:
                 self.store.change("saved_test", {"id": test["id"]}, passed=int(passed))
         return failed
 
@@ -472,12 +488,10 @@ class Service:
             Rule(r["id"], r["statement"], r["action"]) for r in self.store.find("rule", workspace=workspace, active=1)
         ]
 
-    def _remarks(self, workspace: str, extra: Rule | None = None) -> RemarkReader:
-        rules = [*self._rules(workspace), *([extra] if extra else [])]
-        # A rule on trial must be judged afresh, so nothing that was judged without it is used.
-        judged = [] if extra else self.store.find("remark", workspace=workspace)
+    def _remarks(self, workspace: str) -> RemarkReader:
+        judged = self.store.find("remark", workspace=workspace)
         known = {r["text"]: Judged(r["effect"], r["reason"], r["rule"]) for r in judged}
-        return RemarkReader(self._agent(workspace), rules, known)
+        return RemarkReader(self._agent(workspace), self._rules(workspace), known)
 
     def _remember(self, workspace: str, remarks: RemarkReader) -> None:
         with self.store.together():

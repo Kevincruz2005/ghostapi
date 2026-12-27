@@ -169,7 +169,7 @@ def test_held_pages_need_no_agent_once_a_rule_is_approved(clinic, monkeypatch):
     clinic.approve_rule("w", rule)
     assert clinic.wait_until_idle(10)
     assert [clinic.store.one("page", id=p["id"])["status"] for p in held] == ["skipped"] * 3
-    assert len(asked) == 2 * 2  # two readings of the doubtful remarks, and of those in saved tests
+    assert len(asked) == 2  # two readings of the remarks in saved tests; the others were judged with the suggestion
 
 
 def test_saved_tests_ask_about_all_their_remarks_together(clinic, monkeypatch):
