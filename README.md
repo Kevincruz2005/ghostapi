@@ -77,7 +77,8 @@ way, and all 40 new pages of each came out right.
 
 ```sh
 cp .env.example .env        # add the address and key of a model service
-docker build -t ghostapi . && docker run --env-file .env -p 8000:8000 -p 9100:9100 ghostapi
+docker build -t ghostapi .
+docker run --env-file .env -p 8000:8000 -p 9100:9100 -v ghostapi:/data ghostapi
 ```
 
 Open <http://localhost:8000>. The desk comes with two programs whose layouts were already learned: MediBill, a stand-in
@@ -85,8 +86,9 @@ for a billing program from the nineties, and invoices that GnuCash 5.17 really p
 install MediBill's update, and see what happens.
 
 To use your own program, set `GHOSTAPI_PRINTER_TOKEN` in `.env` and add a generic PostScript or text printer at
-`localhost:9100`. What it receives is at `localhost:8000/#/open/YOUR-TOKEN`. Print three pages and confirm them, and the
-rest are filed on their own. A new customer is confirmed once, or comes from a list in `GHOSTAPI_CUSTOMERS`.
+`localhost:9100`. What it receives is at `localhost:8000/#/open/YOUR-TOKEN`. Agents learn the
+layout from the first three pages. Once you have confirmed three pages that raise no other doubt, the rest are filed on
+their own. A new customer is confirmed once, or comes from a list in `GHOSTAPI_CUSTOMERS`.
 
 Set `GHOSTAPI_DELIVER_TO` to have every filed record sent on to another system. It is signed, carries a key that stays the
 same on every try, and is tried until it arrives. Or ask for the records yourself, or let an AI agent ask over MCP:
