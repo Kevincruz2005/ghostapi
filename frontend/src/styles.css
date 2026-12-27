@@ -83,9 +83,13 @@ h2 {
   letter-spacing: -0.025em;
 }
 
-h3 {
-  font-size: 1rem;
-  font-weight: 620;
+h3,
+.label {
+  font:
+    620 1rem/1.5 "Archivo Variable",
+    system-ui,
+    sans-serif;
+  letter-spacing: normal;
 }
 
 pre {
@@ -336,7 +340,7 @@ main:focus {
 .scrap {
   position: absolute;
   bottom: -1px;
-  width: clamp(9rem, 32vw, 31rem);
+  width: clamp(9rem, 29vw, 31rem);
   height: auto;
 }
 
@@ -817,6 +821,7 @@ main:focus {
 
 .stamp {
   justify-self: start;
+  width: fit-content;
   margin: 0.4rem 0.4rem 0.5rem;
   padding: 0.15rem 0.9rem;
   border: 3px solid currentcolor;
@@ -1315,6 +1320,10 @@ code {
   padding-bottom: clamp(3rem, 6vw, 5rem);
 }
 
+.plain .banner h1 {
+  max-width: 24ch;
+}
+
 .plain .banner {
   padding-bottom: 10rem;
 }
@@ -1511,6 +1520,10 @@ meter::-moz-meter-bar {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .scrap {
+    width: 23vw;
+  }
+
   .steps {
     grid-template-columns: 1fr 1fr;
   }
@@ -1549,7 +1562,7 @@ meter::-moz-meter-bar {
   }
 
   .scrap {
-    width: 44%;
+    width: min(44%, 10.5rem);
   }
 
   .results {

@@ -125,7 +125,7 @@ export function RuleCard({ rule, act, busy }: { rule: Rule } & Pick<Props, "act"
   const others = rule.trial.filter((t) => !t.origin);
   return (
     <article className="rule">
-      <h3>Suggested rule</h3>
+      <h2 className="label">Suggested rule</h2>
       <blockquote>{rule.statement}</blockquote>
       <p>
         {rule.action === "skip" ? "Pages it covers are not filed. " : "Pages it covers are filed. "}
@@ -180,7 +180,7 @@ export function Record({ page, lit, onLight }: RecordProps) {
   return (
     <div className="record">
       <div className="record-head">
-        <h3>The record</h3>
+        <h2 className="label">The record</h2>
         <button className="quiet" onClick={() => setRaw(!raw)} aria-pressed={raw}>
           {raw ? "Show as a list" : "Show as JSON"}
         </button>
