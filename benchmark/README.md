@@ -12,21 +12,21 @@ GhostAPI was developed on other books. The published results come from three tha
 
 | Run | Printed as | Learn set | Test set |
 | --- | --- | --- | --- |
-| A | day first, `31/12/26` | seed 8031, 14 invoices x 4 layouts | seed 7031, 60 invoices x 4 layouts |
-| B | day first, `31/12/26` | seed 8032 | seed 7032 |
-| C | US, `12/31/2026` | seed 8033 | seed 7033 |
+| A | day first, `31/12/26` | seed 10031, 14 invoices x 4 layouts | seed 9031, 60 invoices x 4 layouts |
+| B | day first, `31/12/26` | seed 10032 | seed 9032 |
+| C | US, `12/31/2026` | seed 10033 | seed 9033 |
 
 Most of the test invoices that should be posted are printed a second time after someone changed the page: a line
 amount, the total, an added line, an unknown customer or a changed layout.
 
 The remarks on the invoices do not come from this project's author. Qwen 3.5 9B wrote them, Qwen 3.5 4B sorted them
 without knowing what they were meant to be, and only the 57 on which both agree are used, unedited. They were written
-for this run and GhostAPI had not seen them.
+for run 5. How GhostAPI judges remarks has not been changed since it first saw them.
 
 ### Earlier scored runs
 
-Four scored runs on other new books came first. What they showed was fixed, so their pages and remarks could no longer
-count as new. Before the run below, GhostAPI was tried on all of these retired books until none of the faults came back.
+Five scored runs on other new books came first. What they showed was fixed, so their pages could no longer count as
+new. Before the run below, GhostAPI was tried on all of these retired books until none of the faults came back.
 
 | Run | GhostAPI | One model | One model + checks | What it showed |
 | --- | --- | --- | --- | --- |
@@ -34,9 +34,11 @@ count as new. Before the run below, GhostAPI was tried on all of these retired b
 | 2, same pages | 8 wrong, 72 needless of 480 | | | Repeated names and reference numbers were judged as remarks |
 | 3 | 8 wrong, 116 needless of 500 | 44 wrong, 12 needless | 18 wrong, 30 needless | A tax mark, `T`, was judged as a remark |
 | 4 | 4 wrong, 4 needless of 464 | 51 wrong, 9 needless | 19 wrong, 45 needless | One reading of a remark can be a slip, and it was remembered |
+| 5 | 0 wrong, 33 needless of 404 | not valid | not valid | Two values of one layout got the same name, so all its pages were held |
 
 In runs 1 and 2 one small model had written and sorted the remarks alone and called some harmless that are not, such as
-"Payment received early." Runs 3 and 4 used 60 remarks on which two models agreed.
+"Payment received early." Runs 3 and 4 used 60 remarks on which two models agreed. In run 5 the service answered 46 pages
+of the single model with "too many requests", because three books were read at once. Such a run now stops without a score.
 
 ## Arms
 
@@ -80,7 +82,7 @@ by this project. Prints of other programs will be harder in ways that are not kn
 ## Run it
 
 ```sh
-gnucash/build.sh corpus/learn 14 8031 && gnucash/build.sh corpus/test 60 7031
+gnucash/build.sh corpus/learn 14 10031 && gnucash/build.sh corpus/test 60 9031
 python3 gnucash/tamper.py corpus/test && gnucash/print_all.sh corpus/test/tampered
 uv run --project ../backend python run.py corpus results/a.json   # needs the GHOSTAPI_LLM_* settings
 ```

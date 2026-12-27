@@ -176,6 +176,8 @@ def main() -> None:
             try:
                 return model.ask(ClerkAnswer, messages, "medium")
             except ModelError as error:  # no usable answer after five tries: a person has to look
+                if str(error).startswith(("service answered", "no connection")):
+                    raise  # that is not the model's mistake, so this run cannot be scored
                 return ClerkAnswer(invoice_number="", customer_name="", invoice_date="", due_date="", lines=[], tax="",
                                    total="", reason=str(error), decision="hold")  # fmt: skip
 
