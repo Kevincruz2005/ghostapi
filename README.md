@@ -70,6 +70,9 @@ other models, and the rules were committed before the run.
 All arms use the same model, gpt-oss-120b. [How it was measured](benchmark), with the five earlier runs that went worse,
 what each of them led to, and why zero is not a promise.
 
+Nothing is tied to invoices or to English. A German delivery note and a lab report without any sums are learned the same
+way, and all 40 new pages of each came out right.
+
 ## Try it
 
 ```sh

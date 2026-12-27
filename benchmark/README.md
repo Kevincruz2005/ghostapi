@@ -106,6 +106,13 @@ still have been missed. That is why a person confirms the first pages of every n
 **What this does not show.** The invoices are made up, all four layouts come from one program, and the changes were chosen
 by this project. Prints of other programs will be harder in ways that are not known yet.
 
+## Other documents
+
+`other_documents.py` prints two that are not invoices, as a line printer would, and learns each from six pages: a German
+delivery note, `1.206,40` and `19.02.2026`, and a lab report, which has no sums at all. Of the 40 new pages of each, all
+were read with every value right, and all 40 delivery notes with a digit changed in the total were held.
+These two programs were made up for this test, so it shows that nothing is tied to invoices or to English, and no more.
+
 ## Run it
 
 ```sh
@@ -114,4 +121,6 @@ python3 gnucash/tamper.py corpus/test && gnucash/print_all.sh corpus/test/tamper
 uv run --project ../backend python run.py corpus results/a.json   # needs the GHOSTAPI_LLM_* settings
 ```
 
-GnuCash 5, its Python bindings and WebKitGTK have to be installed.
+The other documents need no GnuCash: `uv run --project ../backend python other_documents.py`.
+
+For the corpus GnuCash 5, its Python bindings and WebKitGTK have to be installed.

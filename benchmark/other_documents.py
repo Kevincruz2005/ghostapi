@@ -4,6 +4,7 @@ Usage: uv run --project ../backend python other_documents.py   (needs the GHOSTA
 """
 
 import random
+from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
@@ -56,7 +57,7 @@ Ware erhalten:"""
 
 
 def lab_report(rng: random.Random, number: int) -> Printed:
-    patient, doctor = rng.choice(["Ruth Adler", "Sam Okoro", "Li Wen"]), rng.choice(["Dr Haas", "Dr Bose", "Dr Lind"])
+    patient, doctor = rng.choice(["Ruth Adler", "Sam Okoro", "Li Wen"]), rng.choice(["Haas", "Bose", "Lind"])
     day, month = rng.randint(1, 28), rng.randint(1, 5)
     tests = [
         ("Haemoglobin", f"{rng.uniform(11, 17):.1f}", "g/dL", "12.0-16.0"),
@@ -67,7 +68,7 @@ def lab_report(rng: random.Random, number: int) -> Printed:
     page = f"""\
 ST ANNE LABORATORY            REPORT
 Patient  {patient:<20} Sample  S{8800 + number}
-Taken    {day:02}-{MONTHS[month - 1]}-2026          Doctor  {doctor}
+Taken    {day:02}-{MONTHS[month - 1]}-2026          Doctor  Dr {doctor}
 
 Test             Result  Unit     Reference
 {chr(10).join(f"{name:<16} {result:>6}  {unit:<8} {usual}" for name, result, unit, usual in tests)}
@@ -78,8 +79,10 @@ End of report"""
     return page, values | ({comment} if comment else set())
 
 
-def values_in(reading: Reading) -> set[str]:
-    return {str(value) for cell in reading.cells for value in (cell.value, cell.printed)}
+def missing(reading: Reading, values: set[str]) -> set[str]:
+    """What the page says and the reading does not. A remark may keep its label, as in "Hinweis: Rest folgt"."""
+    found = " | ".join(str(value) for cell in reading.cells for value in (cell.value, cell.printed))
+    return {value for value in values if value not in found}
 
 
 def digit_changed(rng: random.Random, page: str) -> str:
@@ -97,15 +100,17 @@ def run(name: str, make: Callable[[random.Random, int], Printed], altered: bool)
 
     model = Model.from_env()
     lesson = learn(model, [read(page) for page, _ in printed[:LEARN]])
-    right = caught = 0
+    count = Counter[str]()
     for page, values in printed[LEARN:]:
         reading = apply(lesson.reader, read(page))
-        right += not reading.problems and not check(lesson.laws, reading) and values <= values_in(reading)
+        held = reading.problems or check(lesson.laws, reading)
+        count["held" if held else "wrong" if missing(reading, values) else "right"] += 1
         if altered:
             reading = apply(lesson.reader, read(digit_changed(rng, page)))
-            caught += bool(reading.problems or check(lesson.laws, reading))
-    changed = f"{caught} of {TEST} changed totals held" if altered else "no sums to check"
-    return f"{name}: every value right on {right} of {TEST} pages, {changed}. {model.usage.tokens} tokens to learn"
+            count["caught"] += bool(reading.problems or check(lesson.laws, reading))
+    changed = f"{count['caught']} of {TEST} changed totals held" if altered else "it has no sums to check"
+    pages = f"{count['right']} pages right, {count['held']} held, {count['wrong']} wrong"
+    return f"{name}: {pages}, {changed}. Learned with {model.usage.tokens} tokens"
 
 
 if __name__ == "__main__":
