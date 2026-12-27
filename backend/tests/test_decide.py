@@ -37,6 +37,11 @@ def test_an_unknown_customer_is_held():
     ]
 
 
+def test_a_remark_on_a_page_of_a_new_customer_is_not_kept_quiet():
+    decision = outcome(invoice(customer="Asha Kumar", note="VOID"), judged("stops it"))
+    assert {p.kind for p in decision.problems} == {"unknown customer", "remark stops it"}
+
+
 def test_a_doubtful_remark_is_held_until_a_rule_covers_it():
     page = invoice(note="Do not bill")
     assert not outcome(page, judged("stops it")).go

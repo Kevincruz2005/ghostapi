@@ -22,13 +22,18 @@ class Decision:
 def decide(
     reader: Reader, laws: list[Law], page: Page, customers: set[str], remarks: RemarkReader | None = None
 ) -> Decision:
-    """Read a page and look for any reason not to act on it. The agent is asked last, and only if code found none."""
+    """Read a page and look for any reason not to act on it. The agent is asked last, and only if code found none.
+
+    A new customer is different: a person will file that page if the name is right, so they have to know the rest too.
+    """
     reading = apply(reader, page)
     decision = Decision(reading, [*reading.problems])
     if not decision.problems:
         decision.problems += check(laws, reading)
-        decision.problems += unknown_customer(reading, customers)
-    if decision.problems or remarks is None:
+    if decision.problems:
+        return decision
+    decision.problems += unknown_customer(reading, customers)
+    if remarks is None:
         return decision
     actions = {r.id: r.action for r in remarks.rules}
     judged = remarks.judge(reader.layout.document, free_texts(reading, reader.familiar))
@@ -49,5 +54,6 @@ def unknown_customer(reading: Reading, customers: set[str]) -> list[Problem]:
     if cell is None:
         return []
     if cell.printed not in customers:
-        return [Problem("unknown customer", f"'{cell.printed}' is not in the receiving system", cell.words)]
+        message = f"'{cell.printed}' is a new customer. Check the name before you file this page"
+        return [Problem("unknown customer", message, cell.words)]
     return []
