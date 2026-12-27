@@ -9,10 +9,16 @@ import { Outcome, Record } from "./Outcome.tsx";
 import { Legend, Sheet } from "./Sheet.tsx";
 import { STATUS, title, who } from "./words.ts";
 
+export type Program = "medibill" | "gnucash";
+
 interface Props {
   desk: Desk;
   open: number | null;
   onOpen: (page: number | null) => void;
+  program: Program;
+  onProgram: (program: Program) => void;
+  version: Version;
+  onUpdate: (version: Version) => void;
   act: (work: () => Promise<unknown>) => Promise<void>;
   watch: () => Promise<void>;
   busy: boolean;
@@ -21,9 +27,7 @@ interface Props {
 const FIRST_BILL = 48200;
 const LOOKING = 700;
 
-export function DeskView({ desk, open, onOpen, act, watch, busy }: Props) {
-  const [program, setProgram] = useState<"medibill" | "gnucash">("medibill");
-  const [version, setVersion] = useState<Version>("3.1");
+export function DeskView({ desk, open, onOpen, program, onProgram, version, onUpdate, act, watch, busy }: Props) {
   const [sent, setSent] = useState(0);
   const [page, setPage] = useState<PageDetail | null>(null);
   const [lit, setLit] = useState<ReadonlySet<number>>(new Set());
@@ -83,10 +87,10 @@ export function DeskView({ desk, open, onOpen, act, watch, busy }: Props) {
       <div className="window">
         <section className="machine" aria-label="The old program">
           <div className="switch" role="tablist" aria-label="Choose a program">
-            <button role="tab" aria-selected={program === "medibill"} onClick={() => setProgram("medibill")}>
+            <button role="tab" aria-selected={program === "medibill"} onClick={() => onProgram("medibill")}>
               MediBill
             </button>
-            <button role="tab" aria-selected={program === "gnucash"} onClick={() => setProgram("gnucash")}>
+            <button role="tab" aria-selected={program === "gnucash"} onClick={() => onProgram("gnucash")}>
               GnuCash
             </button>
           </div>
@@ -94,7 +98,7 @@ export function DeskView({ desk, open, onOpen, act, watch, busy }: Props) {
             <OldProgram
               next={next}
               version={version}
-              onUpdate={setVersion}
+              onUpdate={onUpdate}
               busy={busy}
               onPrint={(jobs) =>
                 printOne(async () => {

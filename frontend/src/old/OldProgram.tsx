@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { bill, PATIENTS, TREATMENTS } from "./bills.ts";
 import { print, sums, type Bill, type Item, type Tricks, type Version } from "./medibill.ts";
 
@@ -60,9 +60,21 @@ export function OldProgram({ next, version, onUpdate, onPrint, busy }: Props) {
   }
   const rest = (count: number) => Array.from({ length: count }, (_, i) => bill(next + 1 + i));
 
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      if (event.key !== "F9") return;
+      event.preventDefault();
+      if (!busy && !event.repeat) form.current?.requestSubmit();
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [busy]);
+
   return (
     <div className="old">
       <form
+        ref={form}
         className="dos"
         aria-label={`MediBill ${version}, a billing program without an API`}
         onSubmit={(event) => {

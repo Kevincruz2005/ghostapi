@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import * as api from "./api.ts";
 import { ApiView } from "./ApiView.tsx";
-import { DeskView } from "./DeskView.tsx";
+import { DeskView, type Program } from "./DeskView.tsx";
 import { DocsView } from "./DocsView.tsx";
 import { HomeView } from "./HomeView.tsx";
 import { LayoutsView } from "./LayoutsView.tsx";
+import type { Version } from "./old/medibill.ts";
 import { placeIn } from "./place.ts";
 import { useDesk } from "./useDesk.ts";
 import { WaitingView } from "./WaitingView.tsx";
@@ -14,6 +15,8 @@ export function App() {
   const reading = view === "home" || view === "docs";
   const { desk, error, watch, start } = useDesk(!reading);
   const [open, setOpen] = useState<number | null>(null);
+  const [program, setProgram] = useState<Program>("medibill");
+  const [version, setVersion] = useState<Version>("3.1");
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState("");
 
@@ -120,7 +123,18 @@ export function App() {
         ) : view === "api" ? (
           <ApiView desk={desk} />
         ) : (
-          <DeskView desk={desk} open={open} onOpen={setOpen} act={act} watch={watch} busy={busy} />
+          <DeskView
+            desk={desk}
+            open={open}
+            onOpen={setOpen}
+            program={program}
+            onProgram={setProgram}
+            version={version}
+            onUpdate={setVersion}
+            act={act}
+            watch={watch}
+            busy={busy}
+          />
         )}
       </main>
     </>
