@@ -5,6 +5,7 @@ import logging
 import os
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Protocol, TypeVar
 
@@ -63,6 +64,17 @@ def strict(schema: dict[str, Any]) -> dict[str, Any]:
     return schema
 
 
+def only_object(text: str) -> Any:
+    """The one JSON object in an answer. Some services let a few words or a doubled brace slip in before it."""
+    start = text.index("{")
+    while text[start + 1 :].lstrip().startswith("{"):  # no object begins with another one
+        start = text.index("{", start + 1)
+    found, end = json.JSONDecoder().raw_decode(text, start)
+    if "{" in text[end:]:
+        raise ValueError("more than one object")
+    return found
+
+
 class Model(Asks):
     def __init__(self, base_url: str, api_key: str, name: str):
         self.name = name
@@ -89,7 +101,7 @@ class Model(Asks):
                 count: int) -> list[Answer]:  # fmt: skip
         """Ask for answers of a given shape. Retries when the service is busy or no answer fits.
 
-        Several answers to one question cost the question only once. A service that cannot do that gives one.
+        Several answers to one question cost the question only once. A service that cannot do that is asked again.
         """
         body = {
             "model": self.name, "messages": messages, "reasoning_effort": effort, "max_completion_tokens": LONGEST,
@@ -118,6 +130,10 @@ class Model(Asks):
                 refusals += 1
                 reason = "the service refused"
                 continue
+            if response.status_code == 400 and count > 1 and "'n'" in response.text:  # one answer at a time
+                with ThreadPoolExecutor(count) as pool:
+                    asked = [pool.submit(self.ask, shape, messages, effort, temperature) for _ in range(count)]
+                return [one.result() for one in asked]
             if response.is_error:
                 raise ModelError(f"service answered {response.status_code}: {response.text[:300]}")
             data = response.json()
@@ -130,8 +146,8 @@ class Model(Asks):
             fitting, reason = [], "no answer"
             for choice in data.get("choices") or []:
                 try:
-                    fitting.append(shape.model_validate(json.loads(choice["message"]["content"])))
-                except (ValidationError, ValueError, KeyError, TypeError) as error:
+                    fitting.append(shape.model_validate(only_object(choice["message"]["content"])))
+                except (ValidationError, ValueError, KeyError, TypeError, AttributeError) as error:
                     reason = f"answer did not fit: {str(error)[:200]}"
             if fitting:
                 return fitting

@@ -40,6 +40,24 @@ def test_several_answers_come_from_one_question(monkeypatch):
     assert [a.total for a in asked.answers(Answer, [], "low", 0.2, 3)] == ["1", "2"]
 
 
+@pytest.mark.parametrize(
+    "said", ['{\n{"total": "1"}', '**Short answer{ \t"total": "1"}', '{{"total": "1"}}', '{"total": "1"}']
+)
+def test_words_or_a_brace_before_the_answer_do_no_harm(said, monkeypatch):
+    assert model(reply(said), monkeypatch=monkeypatch).ask(Answer, []).total == "1"
+
+
+@pytest.mark.parametrize("said", ['{"total": "1"} or {"total": "2"}', '{"lines": {"total": "1"}', "none", "", None])
+def test_an_answer_that_is_not_one_whole_object_is_asked_for_again(said, monkeypatch):
+    assert model(reply(said), reply('{"total": "9"}'), monkeypatch=monkeypatch).ask(Answer, []).total == "9"
+
+
+def test_a_service_that_gives_one_answer_at_a_time_is_asked_more_often(monkeypatch):
+    refusal = httpx.Response(400, json={"error": {"message": "'n' is not supported for values greater than 1"}})
+    asked = model(refusal, reply('{"total": "1"}'), reply('{"total": "2"}'), monkeypatch=monkeypatch)
+    assert sorted(a.total for a in asked.answers(Answer, [], "low", 0.2, 2)) == ["1", "2"]
+
+
 def test_a_text_the_service_will_not_read_is_told_apart_from_an_outage(monkeypatch):
     refusal = httpx.Response(400, json={"error": {"code": "content_filter"}})
     with pytest.raises(Refused):
