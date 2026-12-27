@@ -79,6 +79,13 @@ def test_a_new_desk_has_two_learned_programs_that_still_read_every_page(client, 
         assert sorted(explained) == [w["id"] for w in detail["words"]]
 
 
+def test_no_offered_invoice_has_a_number_that_is_on_the_desk_already(client):
+    token = client.post("/api/workspaces").json()["token"]
+    pages = client.get("/api/state", headers={"authorization": f"Bearer {token}"}).json()["pages"]
+    offered = {s["number"] for s in client.get("/api/samples").json()}
+    assert offered and not offered & {p["record"].get("invoice_number") for p in pages}
+
+
 def test_samples_can_be_fetched_by_name_only(client):
     name = client.get("/api/samples").json()[0]["name"]
     assert client.get(f"/api/samples/{name}").content.startswith(b"%PDF-")

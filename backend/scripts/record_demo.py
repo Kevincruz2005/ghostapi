@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 from ghostapi import demo
 from ghostapi.capture import page_from_job
@@ -63,19 +64,29 @@ def main(medibill: Path, corpus: Path) -> None:
                 row["file"] = files[row["id"]]
         seed[table] = rows
     (OUT / "seed.json").write_text(json.dumps(seed, separators=(",", ":"), default=str) + "\n")
+    offer(corpus / "test", {row["key"] for row in seed["entry"]} | {number_of(row) for row in seed["page"]})
+    for row in seed["page"]:
+        print(row["id"], row["program"], row["status"], [p["message"] for p in row["problems"]][:1])
+    print([(x["program"], x["trusted"], len(x["laws"])) for x in seed["layout"]])
 
-    test = corpus / "test"
+
+def number_of(page: dict[str, Any]) -> str:
+    return page["record"].get("invoice_number", "")
+
+
+def offer(test: Path, taken: set[str]) -> None:
+    """Choose invoices for visitors to print. Their numbers must be new to the desk, or they would count as repeats."""
     answers = json.loads((test / "answers.json").read_text())
     tampered = {t["page"]: t["change"] for t in json.loads((test / "tampered.json").read_text())}
     offered = []
-    for answer in answers:
+    for answer in (a for a in answers if a["invoice_number"] not in taken):
         page = f"easy_{answer['invoice_number']}"
         choices = [("", test / "pdf" / f"{page}.pdf")]
         if page in tampered:
             choices.append((tampered[page], test / "tampered/pdf" / f"{page}.pdf"))
         for change, path in choices[-1:] if len(offered) % 4 == 3 else choices[:1]:
             name = f"{answer['invoice_number'].lower()}{'-' + change.replace('_', '-') if change else ''}"
-            keep(path, jobs / f"{name}.pdf")
+            keep(path, OUT / "jobs" / f"{name}.pdf")
             told = {"customer": answer["customer_name"], "total": answer["total"], "note": answer["note"]}
             offered.append(
                 {"name": name, "number": answer["invoice_number"], "change": change.replace("_", " "), **told}
@@ -83,9 +94,6 @@ def main(medibill: Path, corpus: Path) -> None:
         if len(offered) == OFFERED:
             break
     (OUT / "samples.json").write_text(json.dumps(offered, indent=1) + "\n")
-    for row in seed["page"]:
-        print(row["id"], row["program"], row["status"], [p["message"] for p in row["problems"]][:1])
-    print([(x["program"], x["trusted"], len(x["laws"])) for x in seed["layout"]])
 
 
 if __name__ == "__main__":
