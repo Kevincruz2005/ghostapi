@@ -42,8 +42,8 @@ Ask yourself: does the text say or hint anything about whether, when, to whom or
 no effect: it does not. Greetings, appointments, results, who treated someone, directions, opening hours, general
   advice on how to pay, and descriptions of goods or services.
 stops it: it does, and the page should not be filed as it stands. For example it is cancelled, a duplicate or a copy,
-  only a test or for training, free of charge, already paid or credited, meant for someone else, or the amount is
-  wrong.
+  only a test or for training, free of charge, already paid or credited, meant for someone else, or anything on it is
+  wrong, even if it is not the amount.
 unclear: it does, but a person has to find out more. For example a question, a condition, an agreement or a link to
   another document.
 
