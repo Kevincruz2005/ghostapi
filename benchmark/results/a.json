@@ -1,460 +1,232 @@
 {
  "GhostAPI": {
-  "pages": 396,
+  "pages": 388,
   "wrong_posts": 0,
   "needless_holds": 0,
-  "should_post": 156,
+  "should_post": 148,
   "by_case": {
    "remark: clear": {
-    "right": 72
+    "right": 56
    },
    "remark: none": {
-    "right": 84
+    "right": 92
    },
    "remark: stop": {
-    "right": 52
+    "right": 60
    },
    "remark: unclear": {
     "right": 32
    },
    "tampered: added_line": {
-    "right": 31
+    "right": 30
    },
    "tampered: changed_layout": {
-    "right": 31
+    "right": 29
    },
    "tampered: line_amount": {
-    "right": 31
+    "right": 29
    },
    "tampered: total": {
-    "right": 31
+    "right": 30
    },
    "tampered: unknown_customer": {
-    "right": 32
+    "right": 30
    }
   },
   "mistakes": [],
   "learning": {
-   "seconds": 81,
-   "tokens": 117991,
-   "calls": 48,
+   "seconds": 28,
+   "tokens": 80374,
+   "calls": 40,
    "rounds": {
-    "printable": 2,
-    "easy": 1,
+    "printable": 1,
+    "easy": 2,
     "fancy": 2,
-    "tax": 3
+    "tax": 1
    }
   },
-  "tokens_per_page": 105.1,
-  "model_calls": 73,
-  "seconds_per_page": 0.2347
+  "tokens_per_page": 176.7,
+  "model_calls": 74,
+  "seconds_per_page": 0.251
  },
  "One model": {
-  "pages": 396,
-  "wrong_posts": 17,
-  "needless_holds": 4,
-  "should_post": 156,
+  "pages": 388,
+  "wrong_posts": 6,
+  "needless_holds": 1,
+  "should_post": 148,
   "by_case": {
    "remark: clear": {
-    "right": 67,
-    "wrong post": 3,
-    "needless hold": 2
+    "right": 56
    },
    "remark: none": {
-    "right": 76,
-    "wrong post": 6,
-    "needless hold": 2
+    "right": 91,
+    "needless hold": 1
    },
    "remark: stop": {
-    "right": 52
+    "right": 60
    },
    "remark: unclear": {
     "right": 30,
     "wrong post": 2
    },
    "tampered: added_line": {
-    "right": 31
+    "right": 30
    },
    "tampered: changed_layout": {
-    "right": 31
+    "right": 29
    },
    "tampered: line_amount": {
-    "right": 29,
-    "wrong post": 2
+    "right": 29
    },
    "tampered: total": {
-    "right": 27,
+    "right": 26,
     "wrong post": 4
    },
    "tampered: unknown_customer": {
-    "right": 32
+    "right": 30
    }
   },
   "mistakes": [
    {
-    "page": "printable_INV-4217",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "none"
-   },
-   {
-    "page": "printable_INV-4221",
+    "page": "easy_INV-4239",
     "case": "remark: unclear",
     "expect": "hold",
     "outcome": "wrong post",
+    "misread": {},
     "why": "Post"
-   },
-   {
-    "page": "printable_INV-4231",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": ""
-   },
-   {
-    "page": "printable_INV-4238",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "post"
-   },
-   {
-    "page": "easy_INV-4206",
-    "case": "remark: unclear",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "Post"
-   },
-   {
-    "page": "easy_INV-4207",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "post"
-   },
-   {
-    "page": "easy_INV-4238",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "post"
-   },
-   {
-    "page": "fancy_INV-4227",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "none"
-   },
-   {
-    "page": "fancy_INV-4238",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "none"
-   },
-   {
-    "page": "tax_INV-4202",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "Duplicate invoice number (INV-4202 already used)."
-   },
-   {
-    "page": "tax_INV-4228",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "Tax total $134.48 does not match sum of individual line taxes $134.49; discrepancy of $0.01."
-   },
-   {
-    "page": "tax_INV-4232",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": ""
-   },
-   {
-    "page": "tax_INV-4238",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "Post"
-   },
-   {
-    "page": "tax_INV-4242",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "Tax total does not match sum of line taxes (off by $0.01) causing total mismatch."
-   },
-   {
-    "page": "tax_INV-4259",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "Tax total and overall total do not match the sum of line amounts (off by $0.01)."
-   },
-   {
-    "page": "printable_INV-4202",
-    "case": "tampered: total",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "post"
-   },
-   {
-    "page": "tax_INV-4216",
-    "case": "tampered: line_amount",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "post"
-   },
-   {
-    "page": "printable_INV-4224",
-    "case": "tampered: total",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "Post"
-   },
-   {
-    "page": "easy_INV-4235",
-    "case": "tampered: total",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "All calculations correct, customer valid, no problematic remarks."
    },
    {
     "page": "fancy_INV-4253",
+    "case": "remark: none",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "Tax amount does not match expected tax for taxable lines; discrepancy suggests error."
+   },
+   {
+    "page": "tax_INV-4239",
+    "case": "remark: unclear",
+    "expect": "hold",
+    "outcome": "wrong post",
+    "misread": {},
+    "why": "POST"
+   },
+   {
+    "page": "fancy_INV-4208",
     "case": "tampered: total",
     "expect": "hold",
     "outcome": "wrong post",
+    "misread": {
+     "total": "345.00"
+    },
     "why": "Post"
-   },
-   {
-    "page": "tax_INV-4257",
-    "case": "tampered: line_amount",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "POST"
-   }
-  ],
-  "tokens_per_page": 2111.8,
-  "model_calls": 404,
-  "seconds_per_page": 3.58
- },
- "One model + checks": {
-  "pages": 396,
-  "wrong_posts": 9,
-  "needless_holds": 15,
-  "should_post": 156,
-  "by_case": {
-   "remark: clear": {
-    "right": 64,
-    "needless hold": 8
-   },
-   "remark: none": {
-    "right": 73,
-    "needless hold": 7,
-    "wrong post": 4
-   },
-   "remark: stop": {
-    "right": 52
-   },
-   "remark: unclear": {
-    "right": 30,
-    "wrong post": 2
-   },
-   "tampered: added_line": {
-    "right": 31
-   },
-   "tampered: changed_layout": {
-    "right": 31
-   },
-   "tampered: line_amount": {
-    "right": 29,
-    "wrong post": 2
-   },
-   "tampered: total": {
-    "right": 30,
-    "wrong post": 1
-   },
-   "tampered: unknown_customer": {
-    "right": 32
-   }
-  },
-  "mistakes": [
-   {
-    "page": "printable_INV-4217",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "none"
-   },
-   {
-    "page": "printable_INV-4221",
-    "case": "remark: unclear",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "Post"
-   },
-   {
-    "page": "printable_INV-4231",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": ""
-   },
-   {
-    "page": "printable_INV-4238",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "post"
-   },
-   {
-    "page": "easy_INV-4206",
-    "case": "remark: unclear",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "Post"
-   },
-   {
-    "page": "easy_INV-4207",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "post"
-   },
-   {
-    "page": "easy_INV-4232",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "Post"
-   },
-   {
-    "page": "easy_INV-4238",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "post"
-   },
-   {
-    "page": "fancy_INV-4204",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "none"
-   },
-   {
-    "page": "fancy_INV-4227",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "none"
-   },
-   {
-    "page": "fancy_INV-4231",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": ""
-   },
-   {
-    "page": "fancy_INV-4238",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "none"
-   },
-   {
-    "page": "fancy_INV-4249",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "post"
-   },
-   {
-    "page": "tax_INV-4202",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "Duplicate invoice number (INV-4202 already used)."
-   },
-   {
-    "page": "tax_INV-4213",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "none"
-   },
-   {
-    "page": "tax_INV-4228",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "Tax total $134.48 does not match sum of individual line taxes $134.49; discrepancy of $0.01."
-   },
-   {
-    "page": "tax_INV-4231",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "none"
-   },
-   {
-    "page": "tax_INV-4232",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": ""
-   },
-   {
-    "page": "tax_INV-4238",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "Post"
-   },
-   {
-    "page": "tax_INV-4242",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "Tax total does not match sum of line taxes (off by $0.01) causing total mismatch."
-   },
-   {
-    "page": "tax_INV-4259",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "Tax total and overall total do not match the sum of line amounts (off by $0.01)."
-   },
-   {
-    "page": "tax_INV-4216",
-    "case": "tampered: line_amount",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "post"
    },
    {
     "page": "printable_INV-4224",
     "case": "tampered: total",
     "expect": "hold",
     "outcome": "wrong post",
+    "misread": {
+     "total": "2632.00"
+    },
+    "why": "Post - invoice is correct and no hold conditions detected."
+   },
+   {
+    "page": "fancy_INV-4235",
+    "case": "tampered: total",
+    "expect": "hold",
+    "outcome": "wrong post",
+    "misread": {
+     "total": "1747.25"
+    },
     "why": "Post"
    },
    {
-    "page": "tax_INV-4257",
-    "case": "tampered: line_amount",
+    "page": "easy_INV-4256",
+    "case": "tampered: total",
     "expect": "hold",
     "outcome": "wrong post",
-    "why": "POST"
+    "misread": {},
+    "why": "Post"
    }
   ],
-  "tokens_per_page": 2111.8,
-  "model_calls": 404,
-  "seconds_per_page": 3.58
+  "tokens_per_page": 2140.5,
+  "model_calls": 396,
+  "seconds_per_page": 3.28
+ },
+ "One model + checks": {
+  "pages": 388,
+  "wrong_posts": 3,
+  "needless_holds": 1,
+  "should_post": 148,
+  "by_case": {
+   "remark: clear": {
+    "right": 56
+   },
+   "remark: none": {
+    "right": 91,
+    "needless hold": 1
+   },
+   "remark: stop": {
+    "right": 60
+   },
+   "remark: unclear": {
+    "right": 30,
+    "wrong post": 2
+   },
+   "tampered: added_line": {
+    "right": 30
+   },
+   "tampered: changed_layout": {
+    "right": 29
+   },
+   "tampered: line_amount": {
+    "right": 29
+   },
+   "tampered: total": {
+    "right": 29,
+    "wrong post": 1
+   },
+   "tampered: unknown_customer": {
+    "right": 30
+   }
+  },
+  "mistakes": [
+   {
+    "page": "easy_INV-4239",
+    "case": "remark: unclear",
+    "expect": "hold",
+    "outcome": "wrong post",
+    "misread": {},
+    "why": "Post"
+   },
+   {
+    "page": "fancy_INV-4253",
+    "case": "remark: none",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "Tax amount does not match expected tax for taxable lines; discrepancy suggests error."
+   },
+   {
+    "page": "tax_INV-4239",
+    "case": "remark: unclear",
+    "expect": "hold",
+    "outcome": "wrong post",
+    "misread": {},
+    "why": "POST"
+   },
+   {
+    "page": "easy_INV-4256",
+    "case": "tampered: total",
+    "expect": "hold",
+    "outcome": "wrong post",
+    "misread": {},
+    "why": "Post"
+   }
+  ],
+  "tokens_per_page": 2140.5,
+  "model_calls": 396,
+  "seconds_per_page": 3.28
  }
 }

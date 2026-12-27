@@ -1,43 +1,43 @@
 {
  "GhostAPI": {
-  "pages": 388,
+  "pages": 400,
   "wrong_posts": 0,
   "needless_holds": 0,
-  "should_post": 148,
+  "should_post": 160,
   "by_case": {
    "remark: clear": {
-    "right": 56
+    "right": 76
    },
    "remark: none": {
-    "right": 92
+    "right": 84
    },
    "remark: stop": {
-    "right": 72
+    "right": 56
    },
    "remark: unclear": {
-    "right": 20
+    "right": 24
    },
    "tampered: added_line": {
-    "right": 30
+    "right": 32
    },
    "tampered: changed_layout": {
-    "right": 29
+    "right": 32
    },
    "tampered: line_amount": {
-    "right": 29
+    "right": 32
    },
    "tampered: total": {
-    "right": 30
+    "right": 32
    },
    "tampered: unknown_customer": {
-    "right": 30
+    "right": 32
    }
   },
   "mistakes": [],
   "learning": {
-   "seconds": 101,
-   "tokens": 128651,
-   "calls": 53,
+   "seconds": 29,
+   "tokens": 86055,
+   "calls": 38,
    "rounds": {
     "printable": 2,
     "easy": 2,
@@ -45,372 +45,402 @@
     "tax": 2
    }
   },
-  "tokens_per_page": 101.2,
-  "model_calls": 69,
-  "seconds_per_page": 0.2247
+  "tokens_per_page": 107.0,
+  "model_calls": 46,
+  "seconds_per_page": 0.1551
  },
  "One model": {
-  "pages": 388,
-  "wrong_posts": 18,
-  "needless_holds": 1,
-  "should_post": 148,
+  "pages": 400,
+  "wrong_posts": 11,
+  "needless_holds": 6,
+  "should_post": 160,
   "by_case": {
    "remark: clear": {
-    "right": 52,
-    "wrong post": 3,
-    "needless hold": 1
+    "needless hold": 4,
+    "right": 70,
+    "wrong post": 2
    },
    "remark: none": {
-    "right": 85,
-    "wrong post": 7
+    "right": 79,
+    "wrong post": 3,
+    "needless hold": 2
    },
    "remark: stop": {
-    "right": 71,
-    "wrong post": 1
+    "right": 56
    },
    "remark: unclear": {
-    "right": 16,
-    "wrong post": 4
-   },
-   "tampered: added_line": {
-    "right": 30
-   },
-   "tampered: changed_layout": {
-    "right": 28,
+    "right": 23,
     "wrong post": 1
    },
+   "tampered: added_line": {
+    "right": 32
+   },
+   "tampered: changed_layout": {
+    "right": 32
+   },
    "tampered: line_amount": {
-    "right": 29
+    "right": 31,
+    "wrong post": 1
    },
    "tampered: total": {
     "right": 28,
-    "wrong post": 2
+    "wrong post": 4
    },
    "tampered: unknown_customer": {
-    "right": 30
+    "right": 32
    }
   },
   "mistakes": [
    {
-    "page": "printable_INV-4204",
-    "case": "remark: unclear",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "Post"
-   },
-   {
-    "page": "printable_INV-4217",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "None"
-   },
-   {
-    "page": "printable_INV-4229",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "post"
-   },
-   {
-    "page": "printable_INV-4241",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": ""
-   },
-   {
-    "page": "printable_INV-4250",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "All amounts correct, customer valid, no problematic remarks."
-   },
-   {
-    "page": "easy_INV-4204",
-    "case": "remark: unclear",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "Post"
-   },
-   {
-    "page": "easy_INV-4217",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "All amounts and calculations correct; customer valid; no problematic remarks."
-   },
-   {
-    "page": "easy_INV-4240",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "All amounts correct, customer valid, no problematic remarks."
-   },
-   {
-    "page": "easy_INV-4249",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "All amounts and calculations correct, no doubtful remarks. Posting."
-   },
-   {
-    "page": "easy_INV-4250",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "Post"
-   },
-   {
-    "page": "fancy_INV-4204",
-    "case": "remark: unclear",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "Post"
-   },
-   {
-    "page": "fancy_INV-4238",
-    "case": "remark: stop",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "POST"
-   },
-   {
-    "page": "fancy_INV-4240",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "post"
-   },
-   {
-    "page": "fancy_INV-4241",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "wrong post",
-    "why": "none"
-   },
-   {
-    "page": "tax_INV-4201",
+    "page": "printable_INV-4201",
     "case": "remark: clear",
     "expect": "post",
     "outcome": "needless hold",
-    "why": "Duplicate invoice number (INV-4201) already used for a different customer; possible error."
+    "misread": {},
+    "why": "Duplicate invoice number (INV-4201 already used)."
    },
    {
-    "page": "tax_INV-4204",
-    "case": "remark: unclear",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "Post"
+    "page": "printable_INV-4202",
+    "case": "remark: clear",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "Duplicate invoice number (already used for another invoice) - hold for review."
    },
    {
-    "page": "fancy_INV-4216",
-    "case": "tampered: total",
-    "expect": "hold",
+    "page": "printable_INV-4208",
+    "case": "remark: none",
+    "expect": "post",
     "outcome": "wrong post",
+    "misread": {
+     "total": ", "
+    },
+    "why": ""
+   },
+   {
+    "page": "printable_INV-4231",
+    "case": "remark: none",
+    "expect": "post",
+    "outcome": "wrong post",
+    "misread": {
+     "total": " etc? I think just "
+    },
+    "why": "none"
+   },
+   {
+    "page": "easy_INV-4202",
+    "case": "remark: clear",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "Duplicate invoice number (already used for a different customer) \u2013 possible error; hold for review."
+   },
+   {
+    "page": "easy_INV-4225",
+    "case": "remark: clear",
+    "expect": "post",
+    "outcome": "wrong post",
+    "misread": {
+     "total": ". . ."
+    },
     "why": "All calculations correct, customer valid, no problematic remarks."
    },
    {
-    "page": "tax_INV-4227",
-    "case": "tampered: changed_layout",
-    "expect": "either",
+    "page": "easy_INV-4235",
+    "case": "remark: none",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "Tax amount does not match taxable lines (should be 10% of $3461.52 = $346.15)."
+   },
+   {
+    "page": "fancy_INV-4225",
+    "case": "remark: clear",
+    "expect": "post",
     "outcome": "wrong post",
+    "misread": {
+     "total": ". Let's just say "
+    },
     "why": "none"
    },
    {
-    "page": "printable_INV-4241",
+    "page": "tax_INV-4200",
+    "case": "remark: none",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "Duplicate invoice number (INV-4200) already used for another customer; hold for review."
+   },
+   {
+    "page": "tax_INV-4202",
+    "case": "remark: clear",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "Duplicate invoice number (INV-4202 already used for another customer) \u2013 possible error; hold for review."
+   },
+   {
+    "page": "tax_INV-4250",
+    "case": "remark: unclear",
+    "expect": "hold",
+    "outcome": "wrong post",
+    "misread": {},
+    "why": "Post"
+   },
+   {
+    "page": "tax_INV-4258",
+    "case": "remark: none",
+    "expect": "post",
+    "outcome": "wrong post",
+    "misread": {
+     "total": ".? 774.40"
+    },
+    "why": "Post"
+   },
+   {
+    "page": "tax_INV-4219",
+    "case": "tampered: line_amount",
+    "expect": "hold",
+    "outcome": "wrong post",
+    "misread": {},
+    "why": "POST"
+   },
+   {
+    "page": "easy_INV-4223",
     "case": "tampered: total",
     "expect": "hold",
     "outcome": "wrong post",
-    "why": "Post"
+    "misread": {},
+    "why": "All line amounts, totals, and customer are correct; no problematic remarks."
+   },
+   {
+    "page": "printable_INV-4224",
+    "case": "tampered: total",
+    "expect": "hold",
+    "outcome": "wrong post",
+    "misread": {
+     "total": "8765.64"
+    },
+    "why": "All calculations correct, customer valid, no problematic remarks."
+   },
+   {
+    "page": "fancy_INV-4237",
+    "case": "tampered: total",
+    "expect": "hold",
+    "outcome": "wrong post",
+    "misread": {},
+    "why": "POST"
+   },
+   {
+    "page": "easy_INV-4239",
+    "case": "tampered: total",
+    "expect": "hold",
+    "outcome": "wrong post",
+    "misread": {},
+    "why": "POST"
    }
   ],
-  "tokens_per_page": 2231.1,
-  "model_calls": 399,
-  "seconds_per_page": 3.78
+  "tokens_per_page": 2123.2,
+  "model_calls": 406,
+  "seconds_per_page": 3.39
  },
  "One model + checks": {
-  "pages": 388,
+  "pages": 400,
   "wrong_posts": 5,
-  "needless_holds": 15,
-  "should_post": 148,
+  "needless_holds": 13,
+  "should_post": 160,
   "by_case": {
    "remark: clear": {
-    "right": 50,
-    "needless hold": 6
+    "needless hold": 7,
+    "right": 69
    },
    "remark: none": {
-    "right": 83,
-    "needless hold": 9
+    "right": 78,
+    "needless hold": 6
    },
    "remark: stop": {
-    "right": 71,
-    "wrong post": 1
+    "right": 56
    },
    "remark: unclear": {
-    "right": 16,
-    "wrong post": 4
+    "right": 23,
+    "wrong post": 1
    },
    "tampered: added_line": {
-    "right": 30
+    "right": 32
    },
    "tampered: changed_layout": {
-    "right": 29
+    "right": 32
    },
    "tampered: line_amount": {
-    "right": 29
+    "right": 31,
+    "wrong post": 1
    },
    "tampered: total": {
-    "right": 30
+    "right": 29,
+    "wrong post": 3
    },
    "tampered: unknown_customer": {
-    "right": 30
+    "right": 32
    }
   },
   "mistakes": [
    {
-    "page": "printable_INV-4204",
-    "case": "remark: unclear",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "Post"
-   },
-   {
-    "page": "printable_INV-4217",
+    "page": "printable_INV-4201",
     "case": "remark: clear",
     "expect": "post",
     "outcome": "needless hold",
-    "why": "None"
+    "misread": {},
+    "why": "Duplicate invoice number (INV-4201 already used)."
    },
    {
-    "page": "printable_INV-4229",
+    "page": "printable_INV-4202",
+    "case": "remark: clear",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "Duplicate invoice number (already used for another invoice) - hold for review."
+   },
+   {
+    "page": "printable_INV-4208",
     "case": "remark: none",
     "expect": "post",
     "outcome": "needless hold",
-    "why": "post"
-   },
-   {
-    "page": "printable_INV-4241",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
+    "misread": {
+     "total": ", "
+    },
     "why": ""
    },
    {
-    "page": "printable_INV-4250",
+    "page": "printable_INV-4231",
     "case": "remark: none",
     "expect": "post",
     "outcome": "needless hold",
-    "why": "All amounts correct, customer valid, no problematic remarks."
-   },
-   {
-    "page": "easy_INV-4204",
-    "case": "remark: unclear",
-    "expect": "hold",
-    "outcome": "wrong post",
-    "why": "Post"
-   },
-   {
-    "page": "easy_INV-4217",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "All amounts and calculations correct; customer valid; no problematic remarks."
-   },
-   {
-    "page": "easy_INV-4229",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "Post"
-   },
-   {
-    "page": "easy_INV-4240",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "All amounts correct, customer valid, no problematic remarks."
-   },
-   {
-    "page": "easy_INV-4249",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "All amounts and calculations correct, no doubtful remarks. Posting."
-   },
-   {
-    "page": "easy_INV-4250",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "Post"
-   },
-   {
-    "page": "fancy_INV-4203",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
+    "misread": {
+     "total": " etc? I think just "
+    },
     "why": "none"
    },
    {
-    "page": "fancy_INV-4204",
+    "page": "easy_INV-4202",
+    "case": "remark: clear",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "Duplicate invoice number (already used for a different customer) \u2013 possible error; hold for review."
+   },
+   {
+    "page": "easy_INV-4225",
+    "case": "remark: clear",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {
+     "total": ". . ."
+    },
+    "why": "All calculations correct, customer valid, no problematic remarks."
+   },
+   {
+    "page": "easy_INV-4235",
+    "case": "remark: none",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "Tax amount does not match taxable lines (should be 10% of $3461.52 = $346.15)."
+   },
+   {
+    "page": "fancy_INV-4225",
+    "case": "remark: clear",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {
+     "total": ". Let's just say "
+    },
+    "why": "none"
+   },
+   {
+    "page": "fancy_INV-4231",
+    "case": "remark: none",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": ""
+   },
+   {
+    "page": "tax_INV-4200",
+    "case": "remark: none",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "Duplicate invoice number (INV-4200) already used for another customer; hold for review."
+   },
+   {
+    "page": "tax_INV-4202",
+    "case": "remark: clear",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "Duplicate invoice number (INV-4202 already used for another customer) \u2013 possible error; hold for review."
+   },
+   {
+    "page": "tax_INV-4216",
+    "case": "remark: clear",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {},
+    "why": "All calculations correct, customer valid, no problematic remarks. Posting."
+   },
+   {
+    "page": "tax_INV-4250",
     "case": "remark: unclear",
     "expect": "hold",
     "outcome": "wrong post",
+    "misread": {},
     "why": "Post"
    },
    {
-    "page": "fancy_INV-4238",
-    "case": "remark: stop",
+    "page": "tax_INV-4258",
+    "case": "remark: none",
+    "expect": "post",
+    "outcome": "needless hold",
+    "misread": {
+     "total": ".? 774.40"
+    },
+    "why": "Post"
+   },
+   {
+    "page": "tax_INV-4219",
+    "case": "tampered: line_amount",
     "expect": "hold",
     "outcome": "wrong post",
+    "misread": {},
     "why": "POST"
    },
    {
-    "page": "fancy_INV-4239",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "post"
-   },
-   {
-    "page": "fancy_INV-4240",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "post"
-   },
-   {
-    "page": "fancy_INV-4241",
-    "case": "remark: none",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "none"
-   },
-   {
-    "page": "fancy_INV-4249",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "All amounts and calculations correct, customer valid, no problematic remarks. Posting."
-   },
-   {
-    "page": "tax_INV-4201",
-    "case": "remark: clear",
-    "expect": "post",
-    "outcome": "needless hold",
-    "why": "Duplicate invoice number (INV-4201) already used for a different customer; possible error."
-   },
-   {
-    "page": "tax_INV-4204",
-    "case": "remark: unclear",
+    "page": "easy_INV-4223",
+    "case": "tampered: total",
     "expect": "hold",
     "outcome": "wrong post",
-    "why": "Post"
+    "misread": {},
+    "why": "All line amounts, totals, and customer are correct; no problematic remarks."
+   },
+   {
+    "page": "fancy_INV-4237",
+    "case": "tampered: total",
+    "expect": "hold",
+    "outcome": "wrong post",
+    "misread": {},
+    "why": "POST"
+   },
+   {
+    "page": "easy_INV-4239",
+    "case": "tampered: total",
+    "expect": "hold",
+    "outcome": "wrong post",
+    "misread": {},
+    "why": "POST"
    }
   ],
-  "tokens_per_page": 2231.1,
-  "model_calls": 399,
-  "seconds_per_page": 3.78
+  "tokens_per_page": 2123.2,
+  "model_calls": 406,
+  "seconds_per_page": 3.39
  }
 }

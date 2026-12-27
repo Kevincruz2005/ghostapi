@@ -57,19 +57,18 @@ flowchart LR
 
 ## Results
 
-1,184 pages printed by GnuCash 5.17, software this project did not write, from three books that were new to GhostAPI.
+1,200 pages printed by GnuCash 5.17, software this project did not write, from three books that were new to GhostAPI.
 Many were changed after printing: a total, a line amount, an added line, an unknown customer. The remarks were written by
 other models, and the rules were committed before the run.
 
 | | Wrong posts | Good pages held | Tokens a page | Seconds a page |
 | --- | --- | --- | --- | --- |
-| **GhostAPI** | **4** | **4 of 464** | **111** | **0.24** |
-| One model reads every page | 51 | 9 of 464 | 2,257 | 3.7 |
-| One model, then sum and customer checks | 19 | 45 of 464 | 2,257 | 3.7 |
+| **GhostAPI** | **0** | **0 of 480** | **123** | **0.18** |
+| One model reads every page | 25 | 15 of 480 | 2,174 | 3.5 |
+| One model, then sum and customer checks | 9 | 31 of 480 | 2,174 | 3.5 |
 
-All arms use the same model, gpt-oss-120b. Every changed page was held. The 4 wrong posts are one invoice on four layouts,
-with a remark that people could read either way. [How it was measured](benchmark), including three earlier runs that went
-worse and what they led to.
+All arms use the same model, gpt-oss-120b. [How it was measured](benchmark), with the five earlier runs that went worse,
+what each of them led to, and why zero is not a promise.
 
 ## Try it
 

@@ -74,7 +74,34 @@ evidence for each page. It is not a claim of better accuracy.
 
 ## Results
 
-The run on the books above follows.
+1,200 pages from three new books. 480 of them should be posted. The scored run used commit `fa83b8b`.
+
+| | Wrong posts | Needless holds | Tokens a page | Seconds a page |
+| --- | --- | --- | --- | --- |
+| **GhostAPI** | **0** | **0** | **123** | **0.18** |
+| One model | 25 | 15 (3.1%) | 2,174 | 3.5 |
+| One model + checks | 9 | 31 (6.5%) | 2,174 | 3.5 |
+
+All three points of the pass mark are met. Where the wrong posts come from:
+
+| Page | Pages | GhostAPI | One model | One model + checks |
+| --- | --- | --- | --- | --- |
+| No remark | 260 | 0 | 6 | 0 |
+| Harmless remark | 220 | 0 | 4 | 0 |
+| Remark that stops it | 160 | 0 | 0 | 0 |
+| Remark that questions it | 80 | 0 | 3 | 3 |
+| Changed total | 96 | 0 | 9 | 4 |
+| Changed line amount | 95 | 0 | 2 | 2 |
+| Added line, unknown customer, changed layout | 289 | 0 | 1 | 0 |
+
+- The single model mostly overlooks a changed total, or copies a value wrongly on an ordinary page.
+- Learning cost about 21,000 tokens for each layout, once. Reading page by page costs more from the 11th page on.
+
+[`results`](results) has every mistake of every arm.
+
+**Zero is not a promise.** The runs before this one show how GhostAPI fails: not on single pages, but when a layout is
+learned wrongly, and then on all of its pages. This run learned 12 layouts, so a mistake made once in 50 learnings could
+still have been missed. That is why a person confirms the first pages of every new layout.
 
 **What this does not show.** The invoices are made up, all four layouts come from one program, and the changes were chosen
 by this project. Prints of other programs will be harder in ways that are not known yet.
