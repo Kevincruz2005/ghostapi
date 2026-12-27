@@ -160,6 +160,21 @@ def test_a_decision_becomes_a_rule_for_remarks_that_mean_the_same(clinic):
     assert (similar["status"], similar["decided_by"]) == ("skipped", "rule 1")
 
 
+def test_saved_tests_ask_about_all_their_remarks_together(clinic, monkeypatch):
+    trusted(clinic)
+    for page in show(clinic, *(slip(f"A-{n}", note=f"Free, warranty case {n}") for n in (9, 10, 11))):
+        clinic.resolve("w", page["id"], "skip")
+    clinic.store.remove("remark", workspace="w")
+    asked = []
+    monkeypatch.setattr(
+        Agents,
+        "one",
+        lambda self, shape, messages, one=Agents.one: asked.append(messages) or one(self, shape, messages),
+    )
+    assert clinic.run_tests("w") == 0
+    assert len(asked) == 2  # two readings of one list
+
+
 def test_a_rule_cannot_undo_what_a_person_decided(clinic):
     trusted(clinic)
     filed, held = show(clinic, slip("A-9", note="Paid by warranty"), slip("A-10", note="Do not bill, warranty visit"))

@@ -25,7 +25,7 @@ from .learn import MIN_PAGES, CannotLearn, learn, unguarded
 from .llm import Answer, Asks, Model, ModelError
 from .page import Page, Word
 from .reader import Problem, Reader, apply, refine
-from .remarks import Action, Judged, RemarkReader, Rule, propose_rule, where_and_what
+from .remarks import Action, Judged, RemarkReader, Rule, free_texts, propose_rule, where_and_what
 from .store import Store, now
 from .values import Notation, Unreadable, read
 
@@ -422,13 +422,20 @@ class Service:
 
     def run_tests(self, workspace: str, extra: Rule | None = None) -> int:
         """Decide every saved page again. Returns how many no longer come out as a person said they should."""
-        remarks = self._remarks(workspace, extra)
-        failed = 0
+        remarks, customers = self._remarks(workspace, extra), self._customers(workspace)
+        layouts = [(reader_of(x), laws_of(x)) for x in self.store.find("layout", "id DESC", workspace=workspace)]
+        cases, texts = [], defaultdict[str, list[str]](list)
         for test in self.store.find("saved_test", workspace=workspace):
             page = page_of(test)
-            layouts = self.store.find("layout", "id DESC", workspace=workspace)
-            best = max(layouts, key=lambda x: likeness(reader_of(x), page), default=None)
-            go = bool(best) and decide(reader_of(best), laws_of(best), page, self._customers(workspace), remarks).go
+            reader, laws = max(layouts, key=lambda x: likeness(x[0], page), default=(None, []))
+            cases.append((test, page, reader, laws))
+            if reader:
+                texts[reader.layout.document] += free_texts(apply(reader, page), reader.familiar)
+        for document, together in texts.items():  # one question about all remarks instead of one for each page
+            remarks.judge(document, together)
+        failed = 0
+        for test, page, reader, laws in cases:
+            go = reader is not None and decide(reader, laws, page, customers, remarks).go
             passed = go == (test["expected"] == "go")
             failed += not passed
             if extra is None:
