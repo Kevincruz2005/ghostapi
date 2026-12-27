@@ -15,6 +15,7 @@ from .reader import Cell, Problem, Reading
 from .values import NUMERIC
 
 CENT = Decimal("0.011")  # rounding to a cent
+HALF = Decimal("0.0051")  # what is left if only the result was rounded
 MIN_WITNESSES = 2  # samples that must show a sum with numbers that could have broken it; to the cent is no accident
 MIN_DAYS = 3  # samples for an order of dates, which a few pages can show by accident
 
@@ -25,6 +26,12 @@ class Law(BaseModel, frozen=True):
     form: str  # "same", "plus", "column sum", "times", "discounted", "taxed", "row plus", "not after", "repeats"
     parts: tuple[str, ...]
     result: str
+    exact: bool = False  # true to the cent on every sample, so that a difference of one cent is a misprint
+
+    def allows(self, difference: Decimal, rows: int) -> bool:
+        if self.exact:
+            return abs(difference) <= HALF
+        return abs(difference) <= CENT * (max(1, rows) if self.form == "column sum" else 1)
 
     def __str__(self) -> str:
         p, r = [n.removeprefix("lines.") for n in self.parts], self.result.removeprefix("lines.")
@@ -103,7 +110,7 @@ def check(laws: list[Law], reading: Reading) -> list[Problem]:
                 problems.append(Problem("broken law", f"{law}, but the page says otherwise", first.words + last.words))
             continue
         for number, (left, right, _) in enumerate(_sides(law, single, rows)):
-            if abs(left - right) > CENT * max(1, len(rows) if law.form == "column sum" else 1):
+            if not law.allows(left - right, len(rows)):
                 row = number if law.result.startswith("lines.") else None
                 names = {n.removeprefix("lines.") for n in (law.result, *law.parts)}
                 words = [w for c in reading.cells if c.name in names and (row is None or c.row == row) for w in c.words]
@@ -140,13 +147,23 @@ def mine(readings: list[Reading]) -> list[Law]:
 
     found = []
     for law in guesses():
-        witnesses, holds = 0, True
+        exact = law.model_copy(update={"exact": True})
+        witnesses, holds, to_the_cent = 0, True, True
         for one, rows in pages:
             sides = list(_sides(law, one, rows))
-            holds = holds and all(abs(a - b) <= CENT * max(1, len(rows)) for a, b, _ in sides)
+            holds = holds and all(law.allows(a - b, len(rows)) for a, b, _ in sides)
+            to_the_cent = to_the_cent and all(exact.allows(a - b, len(rows)) for a, b, _ in sides)
             witnesses += any(tested for _, _, tested in sides)
         if holds and witnesses >= MIN_WITNESSES:
-            found.append(law)
+            found.append(exact if to_the_cent else law)
+    # A percentage is rounded in each row, so the sum of such a column can be a cent off on some later page.
+    rounded = {law.result for law in found if law.form in ("taxed", "discounted")}
+    for _ in column:  # net plus rounded tax is rounded too
+        rounded |= {law.result for law in found if law.form == "row plus" and rounded & set(law.parts)}
+    found = [
+        law.model_copy(update={"exact": False}) if law.form == "column sum" and law.parts[0] in rounded else law
+        for law in found
+    ]
     return found + _date_order(readings) + _repeats(readings)
 
 

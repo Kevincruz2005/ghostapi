@@ -278,15 +278,17 @@ class Service:
             self._learn_if_ready(workspace, program, page_of(left[-1]))
 
     def _strengthen(self, workspace: str, layout: dict[str, Any]) -> None:
-        """Confirmed pages are new evidence: look for checks that the first few samples could not show."""
+        """Confirmed pages are new evidence: they show checks that the first few samples could not, or that a sum which
+        was right to the cent so far is sometimes rounded."""
         rows = self.store.find("page", workspace=workspace, layout=layout["id"], status="filed")
         reader = reader_of(layout)
         readings = [r for r in (apply(reader, page_of(row)) for row in rows[-30:]) if r.explained]
-        found = [law.model_dump() for law in mine(readings)]
-        if len(found) > len(layout["laws"]) and all(law in found for law in layout["laws"]):
+        found, known = mine(readings), laws_of(layout)
+        if set(found) != set(known) and {str(law) for law in known} <= {str(law) for law in found}:
             pages = [page_of(r) for r in rows[-10:]]
-            weak = protection(reader, [Law(**x) for x in found], pages, self._customers(workspace))
-            self.store.change("layout", {"id": layout["id"]}, laws=found, protection=[asdict(p) for p in weak])
+            weak = protection(reader, found, pages, self._customers(workspace))
+            laws = [law.model_dump() for law in found]
+            self.store.change("layout", {"id": layout["id"]}, laws=laws, protection=[asdict(p) for p in weak])
             self._tell(workspace, "GhostAPI", f"More pages gave more evidence: {len(found)} checks now")
 
     def _unguarded(self, workspace: str, layout: dict[str, Any]) -> list[str]:

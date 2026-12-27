@@ -125,6 +125,16 @@ def test_a_trusted_layout_files_on_its_own_and_only_once(clinic):
     assert clinic.store.count("entry", key="A-7") == 1
 
 
+def test_a_person_can_teach_that_a_sum_is_sometimes_rounded(clinic):
+    trusted(clinic)
+    rows = [("Crown", 1, 640.0), ("Lab", 2, 42.75)]
+    (page,) = show(clinic, slip("A-7", rows=rows, total=725.51))
+    assert (page["status"], page["problems"][0]["kind"]) == ("held", "broken law")
+    clinic.resolve("w", page["id"], "file")
+    (rounded, wrong) = show(clinic, slip("A-8", rows=rows, total=725.51), slip("A-9", rows=rows, total=725.6))
+    assert (rounded["status"], wrong["status"]) == ("filed", "held")
+
+
 def test_the_same_number_with_other_values_is_held(clinic):
     trusted(clinic)
     (page,) = show(clinic, slip("A-1", rows=[("Cleaning", 3, 40.0)]))

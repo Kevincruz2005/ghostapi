@@ -146,6 +146,35 @@ def test_amounts_are_checked_even_if_they_were_called_numbers():
     assert "total = the amount column added up" in {str(law) for law in laws}
 
 
+def test_a_sum_that_was_always_exact_has_to_stay_exact():
+    fitted = reader()
+    laws = mine([apply(fitted, p) for p in SAMPLES])
+    rows = [("Cleaning", 2, 40.0), ("X-ray", 1, 60.0), ("Lab", 1, 42.75)]
+    one_cent_off = apply(fitted, invoice("B-1", rows=rows, total=182.76))
+    assert [p.kind for p in check(laws, one_cent_off)] == ["broken law"]
+    rounded = mine([*(apply(fitted, p) for p in SAMPLES), one_cent_off])
+    assert check(rounded, one_cent_off) == []
+
+
+def test_the_sum_of_rounded_percentages_may_be_a_cent_off():
+    columns = [("net", "money", "Net"), ("rate", "percent", "Rate"), ("tax", "money", "Tax"), ("due", "money", "Due")]
+    table = Table(columns=[Column(name=n, kind=k, heading=h) for n, k, h in columns], row_start="net")
+    layout = Layout(document="", fields=[PrintedField(name="total", kind="money", label="All")], table=table)
+    row = "{}.00  10.00%  {}.00  {}.00\n"
+    pages = [
+        page(f"Net     Rate    Tax    Due\n{row.format(a * 10, a, a * 11)}{row.format(b * 10, b, b * 11)}"
+             f"All                    {(a + b) * 11}.00")
+        for a, b in ((11, 12), (21, 34), (45, 16))
+    ]  # fmt: skip
+    fitted, faults = fit(layout, pages)
+    assert faults == []
+    assert {law.form: law.exact for law in mine([apply(fitted, p) for p in pages])} == {
+        "taxed": True,
+        "row plus": True,
+        "column sum": False,
+    }
+
+
 def test_two_pages_prove_a_sum_but_not_an_order_of_dates():
     readings = [apply(reader(), p) for p in SAMPLES[1::2]]
     forms = {law.form for law in mine(readings)}
