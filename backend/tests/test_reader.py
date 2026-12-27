@@ -151,3 +151,11 @@ def test_two_pages_prove_a_sum_but_not_an_order_of_dates():
     forms = {law.form for law in mine(readings)}
     assert "column sum" in forms
     assert not forms & {"not after", "repeats"}
+
+
+def test_a_label_may_shift_a_little_but_not_move():
+    layout = Layout(document="", fields=[PrintedField(name="total", kind="money", label="Total")])
+    fitted, faults = fit(layout, [page("          Total  1.00"), page("          Total  2.50")])
+    assert faults == []
+    assert apply(fitted, page("           Total  3.00")).problems == []
+    assert [p.kind for p in apply(fitted, page("               Total  3.00")).problems] == ["moved"]

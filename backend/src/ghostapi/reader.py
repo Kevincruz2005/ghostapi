@@ -28,7 +28,8 @@ from .values import (
     read,
 )
 
-SLACK = 3.0  # points a word may stick out of its learned column or drift from its learned place
+SLACK = 3.0  # points a word may stick out of its learned column
+DRIFT = 10.0  # points a label may stand beside its learned place, because a wide table pushes the rest of a page
 YEARS_APART = 5  # a sample date further than this from the day of printing was read wrongly
 PLAIN = 3  # different values that show what kind a field really is
 LONGEST_BLANK = 4  # characters of a mark for "no value", such as n/a
@@ -394,7 +395,7 @@ def apply(reader: Reader, page: Page) -> Reading:
     out = lay(reader.layout, page)
     for text, x in out.places.items():
         low, high = reader.places.get(text, (x, x))
-        if not low - SLACK <= x <= high + SLACK:
+        if not low - DRIFT <= x <= high + DRIFT:
             out.problems.append(Problem("moved", f"'{text}' has moved on the page"))
     for row in _rows(out):
         missing = [name for name in reader.filled if name not in row]
