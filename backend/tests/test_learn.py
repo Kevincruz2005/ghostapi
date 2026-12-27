@@ -217,3 +217,10 @@ def test_letters_in_front_of_a_code_belong_to_it(printed, prefix, kind, read):
     pages = [page(f"Invoice  {printed}"), page(f"Invoice  {printed[:-1]}9")]
     layout, _, _ = build(meaning, pages, 2)
     assert lay(layout, pages[0]).cells[0].printed == read
+
+
+def test_an_empty_label_is_a_fault_the_writer_can_correct():
+    label = {"label": " ", "column": None, "prefix": "", "name": "x", "kind": "text", "free_text": False}
+    meaning = Meaning.model_validate({"columns": [], "labels": [label], "blocks": [], "document": "invoice"})
+    _, faults, _ = build(meaning, [page("Total  1.00"), page("Total  2.00")], 2)
+    assert "The label ' ' does not stand on its own on any page" in faults

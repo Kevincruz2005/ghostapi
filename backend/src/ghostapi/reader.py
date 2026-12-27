@@ -144,7 +144,7 @@ def find(page: Page, text: str, taken: set[int]) -> list[tuple[int, list[Word]]]
     """Places where fixed text stands on its own, not as the tail of a longer phrase. It may wrap to the next line."""
     wanted = text.split()
     hits = []
-    for index, line in enumerate(page.lines):
+    for index, line in enumerate(page.lines if wanted else []):
         for i, first in enumerate(line):
             if first.text != wanted[0] or first.id in taken or (i and _touch(line[i - 1], first, taken)):
                 continue
