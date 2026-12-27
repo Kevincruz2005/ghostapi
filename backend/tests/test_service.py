@@ -160,6 +160,18 @@ def test_a_decision_becomes_a_rule_for_remarks_that_mean_the_same(clinic):
     assert (similar["status"], similar["decided_by"]) == ("skipped", "rule 1")
 
 
+def test_held_pages_need_no_agent_once_a_rule_is_approved(clinic, monkeypatch):
+    trusted(clinic)
+    held = show(clinic, *(slip(f"A-{n}", note=f"Free, warranty case {n}") for n in (9, 10, 11)))
+    rule = clinic.propose("w", held[0]["id"], "skip")
+    asked, one = [], Agents.one
+    monkeypatch.setattr(Agents, "one", lambda *args: asked.append(1) or one(*args))
+    clinic.approve_rule("w", rule)
+    assert clinic.wait_until_idle(10)
+    assert [clinic.store.one("page", id=p["id"])["status"] for p in held] == ["skipped"] * 3
+    assert len(asked) == 2 * 2  # two readings of the doubtful remarks, and of those in saved tests
+
+
 def test_saved_tests_ask_about_all_their_remarks_together(clinic, monkeypatch):
     trusted(clinic)
     for page in show(clinic, *(slip(f"A-{n}", note=f"Free, warranty case {n}") for n in (9, 10, 11))):

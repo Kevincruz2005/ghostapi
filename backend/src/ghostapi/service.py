@@ -397,13 +397,18 @@ class Service:
                 raise NotPossible("This rule would undo a decision a person made. Decide those pages first or drop it")
             if not any(t["origin"] for t in rule["trial"]):
                 raise NotPossible("This rule does not cover the page it came from, so it would not help")
-            failed = self.run_tests(workspace, Rule(rule_id, rule["statement"], rule["action"]))
+            tried = Rule(rule_id, rule["statement"], rule["action"])
+            remarks = self._remarks(workspace, tried)
+            doubted = [r["text"] for r in self.store.find("remark", workspace=workspace) if r["effect"] != "no effect"]
+            remarks.judge("printed", doubted)
+            failed = self.run_tests(workspace, tried, remarks)
             if failed:
                 raise NotPossible(f"{failed} saved tests would fail with this rule")
             with self.store.together():
                 self.store.change("rule", {"id": rule_id}, active=1)
                 for effect in ("stops it", "unclear"):
                     self.store.remove("remark", workspace=workspace, effect=effect)
+                self._remember(workspace, remarks)  # so that held pages need no agent when they are looked at again
                 self._tell(workspace, "person", f"Approved the rule: {rule['statement']}")
             self._again(workspace, "remark")
 
@@ -420,9 +425,9 @@ class Service:
             "saved_test", workspace=workspace, page=row["id"], words=row["words"], expected=expected, why=why, passed=1
         )
 
-    def run_tests(self, workspace: str, extra: Rule | None = None) -> int:
+    def run_tests(self, workspace: str, extra: Rule | None = None, remarks: RemarkReader | None = None) -> int:
         """Decide every saved page again. Returns how many no longer come out as a person said they should."""
-        remarks, customers = self._remarks(workspace, extra), self._customers(workspace)
+        remarks, customers = remarks or self._remarks(workspace, extra), self._customers(workspace)
         layouts = [(reader_of(x), laws_of(x)) for x in self.store.find("layout", "id DESC", workspace=workspace)]
         cases, texts = [], defaultdict[str, list[str]](list)
         for test in self.store.find("saved_test", workspace=workspace):
