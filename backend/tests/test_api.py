@@ -93,15 +93,23 @@ def test_the_container_serves_the_frontend_next_to_the_api(tmp_path, monkeypatch
         assert client.get("/health").json() == {"ok": True, "agents": None}
 
 
-def test_a_job_sent_to_the_printer_port_arrives_on_the_local_desk():
+def test_a_job_sent_to_the_printer_port_arrives_on_a_desk_that_needs_its_token():
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     service = Service(Store(), None)
-    with TestClient(api.create_app(service, printer_port=port)):
+    with TestClient(api.create_app(service, printer_port=port, printer_token="secret")) as client:
         with socket.create_connection(("127.0.0.1", port)) as printer:
             printer.sendall(slip("A-1"))
         deadline = time.monotonic() + 5
         while not service.store.count("page", workspace="local") and time.monotonic() < deadline:
             time.sleep(0.02)
-        assert service.store.count("page", workspace="local") == 1
+        assert client.get("/api/state", headers={"authorization": "Bearer local"}).status_code == 401
+        state = client.get("/api/state", headers={"authorization": "Bearer secret"}).json()
+        assert [p["program"] for p in state["pages"]] == ["printer"]
+
+
+def test_without_a_printer_its_token_opens_nothing():
+    with TestClient(api.create_app(Service(Store(), None), printer_token="secret")) as client:
+        for token in ("secret", "local", ""):
+            assert client.get("/api/state", headers={"authorization": f"Bearer {token}"}).status_code == 401

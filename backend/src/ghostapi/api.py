@@ -29,7 +29,7 @@ from .reader import apply
 from .records import MOST, public, search
 from .remarks import Action
 from .schema import openapi_for
-from .service import NotPossible, Service, laws_of, means, page_of, reader_of
+from .service import PRINTER_DESK, NotPossible, Service, laws_of, means, page_of, reader_of
 from .store import Store
 
 LARGEST_UPLOAD = 2_000_000  # bytes
@@ -67,28 +67,38 @@ class Slower:
 
 
 def workspace_of(request: Request, authorization: Annotated[str, Header()] = "") -> str:
-    token = authorization.removeprefix("Bearer ").strip()
-    if not token or not request.app.state.store.one("workspace", id=token):
+    workspace = request.app.state.desk_of(authorization)
+    if workspace is None:
         raise HTTPException(401, "Unknown workspace")
-    return token
+    return workspace
 
 
 Workspace = Annotated[str, Depends(workspace_of)]
 
 
-def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
+def create_app(service: Service, printer_port: int | None = None, printer_token: str = "") -> FastAPI:
+    printer_token = printer_token or secrets.token_urlsafe(24)
+
+    def desk_of(authorization: str) -> str | None:
+        """The workspace that a bearer token opens. What the printer receives is only for those who have its token."""
+        token = authorization.removeprefix("Bearer ").strip()
+        if secrets.compare_digest(token.encode(), printer_token.encode()):
+            return PRINTER_DESK if service.store.one("workspace", id=PRINTER_DESK) else None
+        return token if token not in ("", PRINTER_DESK) and service.store.one("workspace", id=token) else None
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         printer = None
         if printer_port is not None:
-            service.open("local", demo.customers())
+            service.open(PRINTER_DESK, [])
             host = os.environ.get("GHOSTAPI_PRINTER_HOST", "127.0.0.1")  # a printer asks nobody for a password
-            printer = PrinterServer(lambda job: service.receive("local", "printer", job), host, printer_port)
+            printer = PrinterServer(lambda job: service.receive(PRINTER_DESK, "printer", job), host, printer_port)
             threading.Thread(target=printer.serve_forever, name="printer", daemon=True).start()
             log.info("printer is listening on port %s", printer_port)
+            log.info("what it receives is at /#/open/%s", printer_token)
         delivery = None
         if url := os.environ.get("GHOSTAPI_DELIVER_TO"):
-            delivery = Delivery(service.store, "local", url, os.environ["GHOSTAPI_DELIVER_SECRET"])
+            delivery = Delivery(service.store, PRINTER_DESK, url, os.environ["GHOSTAPI_DELIVER_SECRET"])
             delivery.start()
         async with for_agents.server.session_manager.run():
             yield
@@ -98,7 +108,7 @@ def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
             printer.shutdown()
             printer.server_close()
 
-    for_agents = PrintedRecords(service.store)
+    for_agents = PrintedRecords(service.store, desk_of)
     mcp_app = for_agents.app()
     app = FastAPI(title="GhostAPI", version="1.0.0", lifespan=lifespan, docs_url="/docs", redoc_url=None)
     app.add_middleware(
@@ -108,7 +118,7 @@ def create_app(service: Service, printer_port: int | None = None) -> FastAPI:
         allow_headers=["authorization", "content-type"],
     )
     store, slower = service.store, Slower(NEW_WORKSPACES, 3600)
-    app.state.store = store
+    app.state.desk_of = desk_of
 
     @app.exception_handler(NotPossible)
     async def not_possible(_: Request, error: NotPossible) -> JSONResponse:
@@ -307,4 +317,4 @@ def from_env() -> FastAPI:
     port = os.environ.get("GHOSTAPI_PRINTER_PORT")
     store = Store(os.environ.get("GHOSTAPI_DATA", "data/ghostapi.db"))
     service = Service(store, model, daily=int(os.environ.get("GHOSTAPI_TOKENS_PER_DAY", 5_000_000)))
-    return create_app(service, int(port) if port else None)
+    return create_app(service, int(port) if port else None, os.environ.get("GHOSTAPI_PRINTER_TOKEN", ""))

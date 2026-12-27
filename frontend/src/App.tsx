@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import * as api from "./api.ts";
 import { ApiView } from "./ApiView.tsx";
 import { DeskView } from "./DeskView.tsx";
 import { LayoutsView } from "./LayoutsView.tsx";
@@ -22,6 +23,7 @@ export function App() {
 
   useEffect(() => {
     const change = () => {
+      if (api.tokenIn(location.hash)) location.reload();
       setView(currentView());
       window.scrollTo(0, 0);
     };

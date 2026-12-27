@@ -148,8 +148,23 @@ export async function openDesk(empty = false): Promise<void> {
   localStorage.setItem(KEY, token);
 }
 
-/** Use the desk from the last visit if it still exists, or get a new one. */
+/** The token in a link such as /#/open/TOKEN, which the server shows for the desk of its network printer. */
+export const tokenIn = (hash: string) => /^#\/open\/([\w-]+)$/.exec(hash)?.[1] ?? "";
+
+/** Use the desk that a link opens, or the one from the last visit if it still exists, or get a new one. */
 export async function enter(): Promise<void> {
+  const given = tokenIn(location.hash);
+  if (given) {
+    token = given;
+    localStorage.setItem(KEY, token);
+    history.replaceState(null, "", "#/desk"); // a token does not belong in the address bar
+    await desk().catch(() => {
+      token = "";
+      localStorage.removeItem(KEY);
+      throw new Refused("This link opens no desk. The server shows a new one each time it starts.");
+    });
+    return;
+  }
   if (token) {
     try {
       await desk();

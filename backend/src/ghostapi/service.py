@@ -32,6 +32,7 @@ from .values import Notation, Unreadable, read
 log = logging.getLogger(__name__)
 
 PATIENCE_ENDS = 10  # confirmed pages after which a layout without any sums is trusted all the same
+PRINTER_DESK = "local"  # the workspace of everything that comes in over the printer port
 TRUST_AFTER = 3  # pages of a new layout that a person confirms before it files on its own
 FAMILIAR = 0.6  # share of a layout's fixed text that makes a page a changed copy of it
 ALIKE = 0.5  # share of common words that puts two unknown pages together
@@ -72,7 +73,8 @@ class Metered(Asks):
         if self.model is None:
             raise ModelError("No language model is connected")
         used = self.store.one("workspace", id=self.workspace)
-        if used and used["tokens"] >= self.allowance:
+        visitor = self.workspace != PRINTER_DESK
+        if visitor and used and used["tokens"] >= self.allowance:
             raise ModelError("This workspace has used up its allowance for agent work")
         if not self.day.left():
             raise ModelError("The agents have done all the work they may do today")

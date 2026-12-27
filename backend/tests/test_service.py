@@ -10,7 +10,7 @@ from ghostapi.capture import page_from_job
 from ghostapi.learn import ByEye, Meaning, learn
 from ghostapi.llm import Asks, ModelError, Usage
 from ghostapi.remarks import Judgements, RuleText
-from ghostapi.service import NotPossible, Service
+from ghostapi.service import PRINTER_DESK, NotPossible, Service
 from ghostapi.store import Store
 
 CUSTOMER_AT = {"A-1": "Asha Menon", "A-2": "Tom Haddad", "A-3": "Leena Rossi"}
@@ -241,6 +241,15 @@ def test_a_page_that_was_not_read_cannot_be_filed(clinic):
     (page,) = show(clinic, slip("A-11", note="").replace(b"CITY CLINIC ", b"CITY CLINIC COPY "))
     with pytest.raises(NotPossible, match="not read completely"):
         clinic.resolve("w", page["id"], "file")
+
+
+def test_the_allowance_of_a_visitor_does_not_limit_the_network_printer():
+    service = Service(Store(), Agents(), allowance=0)  # type: ignore[arg-type]
+    for desk in ("visitor", PRINTER_DESK):
+        service.open(desk, [])
+    assert service._agent(PRINTER_DESK).ask(RuleText, [{"content": ""}])
+    with pytest.raises(ModelError, match="allowance"):
+        service._agent("visitor").ask(RuleText, [{"content": ""}])
 
 
 def test_an_empty_allowance_stops_agent_work_but_loses_nothing(clinic):

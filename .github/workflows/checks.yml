@@ -52,13 +52,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build --tag ghostapi .
-      - run: docker run --detach --name ghostapi --publish 8000:8000 --publish 9100:9100 --env GHOSTAPI_PRINTER_PORT=9100 ghostapi
+      - run: docker run --detach --name ghostapi --publish 8000:8000 --publish 9100:9100 --env GHOSTAPI_PRINTER_PORT=9100 --env GHOSTAPI_PRINTER_TOKEN=check ghostapi
       - name: The page, the API and the printer answer
         run: |
           curl --silent --fail --retry 10 --retry-all-errors --retry-delay 1 localhost:8000/health
           curl --silent --fail localhost:8000/ | grep --quiet GhostAPI
           printf 'Total  12.00\r\n\f' | timeout 10 nc -N localhost 9100
           sleep 2
-          curl --silent --fail localhost:8000/api/state --header 'Authorization: Bearer local' | grep --quiet '"program":"printer"'
+          curl --silent --fail localhost:8000/api/state --header 'Authorization: Bearer check' | grep --quiet '"program":"printer"'
       - if: failure()
         run: docker logs ghostapi

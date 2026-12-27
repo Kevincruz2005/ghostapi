@@ -5,6 +5,7 @@ printed and how many pages are still held, because an agent that takes paper for
 """
 
 import json
+from collections.abc import Callable
 from typing import Any
 
 import mcp.types as types
@@ -52,8 +53,8 @@ def tool_for(document: str, known: list[Layout]) -> types.Tool:
 class PrintedRecords:
     """Answers MCP requests for the workspace whose token comes with them."""
 
-    def __init__(self, store: Store):
-        self.store = store
+    def __init__(self, store: Store, desk_of: Callable[[str], str | None]):
+        self.store, self.desk_of = store, desk_of
         self.server: Server[Any] = Server(
             "ghostapi", instructions=ADVICE, on_list_tools=self.list_tools, on_call_tool=self.call_tool
         )
@@ -66,8 +67,7 @@ class PrintedRecords:
         )
 
     def workspace(self, request: Request | None) -> str | None:
-        token = request.headers.get("authorization", "").removeprefix("Bearer ").strip() if request else ""
-        return token if token and self.store.one("workspace", id=token) else None
+        return self.desk_of(request.headers.get("authorization", "")) if request else None
 
     async def list_tools(
         self, context: ServerRequestContext[Any, Any], _: types.PaginatedRequestParams | None

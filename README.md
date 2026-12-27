@@ -84,8 +84,9 @@ Open <http://localhost:8000>. The desk comes with two programs whose layouts wer
 for a billing program from the nineties, and invoices that GnuCash 5.17 really printed. Change a total, slip in a line or
 install MediBill's update, and see what happens.
 
-To use your own program, add a generic PostScript or text printer at `localhost:9100`. Print three pages, confirm the first
-ones, and the rest are filed on their own.
+To use your own program, set `GHOSTAPI_PRINTER_TOKEN` in `.env` and add a generic PostScript or text printer at
+`localhost:9100`. What it receives is at `localhost:8000/#/open/YOUR-TOKEN`. Print three pages and confirm them, and the
+rest are filed on their own. A new customer is confirmed once.
 
 Set `GHOSTAPI_DELIVER_TO` to have every filed record sent on to another system. It is signed, carries a key that stays the
 same on every try, and is tried until it arrives. Or ask for the records yourself, or let an AI agent ask over MCP:
