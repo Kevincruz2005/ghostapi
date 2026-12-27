@@ -99,6 +99,10 @@ All three points of the pass mark are met. Where the wrong posts come from:
 
 [`results`](results) has every mistake of every arm.
 
+GhostAPI was run again on the same pages at commit `3aae536`, after customers could be confirmed by a person. It made no
+wrong post and no needless hold, with 145 tokens and 0.20 seconds a page. The pages were no longer new to the project by
+then, so the table keeps the first run.
+
 **Zero is not a promise.** The runs before this one show how GhostAPI fails: not on single pages, but when a layout is
 learned wrongly, and then on all of its pages. This run learned 12 layouts, so a mistake made once in 50 learnings could
 still have been missed. That is why a person confirms the first pages of every new layout.
