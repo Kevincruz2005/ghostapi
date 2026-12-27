@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as api from "./api.ts";
 import type { Desk, PageDetail } from "./api.ts";
 import { Banner } from "./Banner.tsx";
+import { How } from "./How.tsx";
 import { GnuCash } from "./old/GnuCash.tsx";
 import type { Version } from "./old/medibill.ts";
 import { OldProgram } from "./old/OldProgram.tsx";
@@ -176,6 +177,8 @@ export function DeskView({ desk, open, onOpen, act, watch, busy }: Props) {
           ))}
         </ul>
       </nav>
+
+      <How />
     </div>
   );
 }

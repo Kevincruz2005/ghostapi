@@ -1026,6 +1026,66 @@ button.quiet:hover:not(:disabled) {
   align-self: end;
 }
 
+/* How it works */
+
+.how {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: var(--gap);
+}
+
+.how article {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.9rem;
+  padding: clamp(1.3rem, 2.2vw, 2rem);
+  border-radius: 24px;
+}
+
+.how-words {
+  background: var(--blue);
+}
+
+.how-sums {
+  background: var(--mint);
+}
+
+.how-rule {
+  background: var(--canary);
+}
+
+.how-paper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.7rem;
+  margin-top: 1.4rem;
+  padding: 1rem 1.1rem;
+  border-radius: 4px;
+  background: var(--paper);
+  font: 1rem/1.4 var(--mono);
+}
+
+.how-paper b {
+  color: var(--ribbon);
+}
+
+.how-paper span {
+  color: var(--ink-soft);
+}
+
+.how-paper mark {
+  background: none;
+  color: var(--pencil);
+  font-weight: 700;
+  text-decoration: underline wavy 1.5px;
+  text-underline-offset: 0.25em;
+}
+
+.how-paper s {
+  color: var(--pencil);
+  text-decoration-thickness: 2px;
+}
+
 /* Other views */
 
 .desk,
