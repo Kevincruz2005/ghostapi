@@ -127,7 +127,6 @@ export function DeskView({ desk, open, onOpen, act, watch, busy }: Props) {
                 ))}
               </ol>
             )}
-            <Record page={page} lit={lit} onLight={(words) => setLit(new Set(words))} />
           </>
         ) : (
           <div className="empty-tray">
@@ -136,7 +135,12 @@ export function DeskView({ desk, open, onOpen, act, watch, busy }: Props) {
         )}
       </section>
 
-      {page && open !== null && <Outcome page={page} desk={desk} act={act} busy={busy} />}
+      {page && open !== null && (
+        <>
+          <Outcome page={page} desk={desk} act={act} busy={busy} />
+          <Record page={page} lit={lit} onLight={(words) => setLit(new Set(words))} />
+        </>
+      )}
 
       <nav className="stack" aria-label="Pages printed so far">
         <h2>Printed so far</h2>

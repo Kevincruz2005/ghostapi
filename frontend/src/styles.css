@@ -226,7 +226,8 @@ button.quiet {
 .desk {
   display: grid;
   grid-template-columns: minmax(19rem, 22rem) minmax(0, 1fr) minmax(17rem, 21rem);
-  grid-template-areas: "intro intro intro" "machine tray outcome" "stack stack stack";
+  grid-template-areas: "intro intro intro" "machine tray outcome" "machine record outcome" "stack stack stack";
+  grid-template-rows: auto auto 1fr auto;
   align-items: start;
   gap: var(--gap);
   max-width: 100rem;
@@ -682,8 +683,8 @@ button.quiet {
 }
 
 .record {
-  max-width: 52rem;
-  margin: 1.6rem auto 0;
+  grid-area: record;
+  min-width: 0;
 }
 
 .record dl {
@@ -948,15 +949,15 @@ meter::-moz-meter-bar {
 @media (max-width: 76rem) {
   .desk {
     grid-template-columns: minmax(18rem, 21rem) minmax(0, 1fr);
-    grid-template-areas: "intro intro" "machine tray" "machine outcome" "stack stack";
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: "intro intro" "machine tray" "machine outcome" "machine record" "stack stack";
+    grid-template-rows: auto auto auto 1fr auto;
   }
 }
 
 @media (max-width: 48rem) {
   .desk {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "intro" "machine" "tray" "outcome" "stack";
+    grid-template-areas: "intro" "machine" "tray" "outcome" "record" "stack";
     grid-template-rows: none;
   }
 
