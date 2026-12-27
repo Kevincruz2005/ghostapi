@@ -123,7 +123,13 @@ def main() -> None:
 
     def rows(posted: list[bool], values: list[dict]) -> list[dict]:
         return [
-            {"page": c[4].stem, "case": c[1], "expect": c[2], "outcome": outcome(c[2], p, v, answers[c[3]])}
+            {
+                "page": c[4].stem,
+                "case": c[1],
+                "expect": c[2],
+                "outcome": outcome(c[2], p, v, answers[c[3]]),
+                "misread": {n: str(v.get(n)) for n in NEEDS if str(v.get(n)) != answers[c[3]][n]},
+            }
             for c, p, v in zip(cases, posted, values, strict=True)
         ]
 
