@@ -87,10 +87,12 @@ class Judged:
 
 
 class Judgement(BaseModel):
+    """The reason comes last. Asked for it first, agents put the number of a rule into it and then did not stop."""
+
     number: int
-    reason: str
-    effect: Effect
     rule: int
+    effect: Effect
+    reason: str = Field(json_schema_extra={"maxLength": 200})
 
 
 class Judgements(BaseModel):

@@ -155,3 +155,8 @@ def test_the_agent_has_to_answer_for_every_text_of_a_list():
     schema = answer_for(3).model_json_schema()["properties"]["texts"]
     assert (schema["minItems"], schema["maxItems"]) == (3, 3)
     assert answer_for(3).model_validate(said((1, "no effect"))).texts  # a service that ignores it is asked again
+
+
+def test_the_agent_decides_before_it_explains():
+    order = list(answer_for(1).model_json_schema()["$defs"]["Judgement"]["properties"])
+    assert order == ["number", "rule", "effect", "reason"]
