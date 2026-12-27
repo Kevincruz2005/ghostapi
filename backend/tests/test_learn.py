@@ -199,3 +199,21 @@ def test_writers_that_got_stuck_start_afresh_once(monkeypatch):
     assert learn(FakeModel(), pages) == "a lesson"
     with pytest.raises(CannotLearn, match="really stuck"):
         learn(FakeModel(), pages)
+
+
+@pytest.mark.parametrize(
+    ("printed", "prefix", "kind", "read"),
+    [
+        ("INV-4200", "INV-", "text", "INV-4200"),
+        ("INV-4200", "INV-", "number", "INV-4200"),
+        ("#A-77", "#", "code", "A-77"),
+    ],
+)
+def test_letters_in_front_of_a_code_belong_to_it(printed, prefix, kind, read):
+    label = {"label": "Invoice", "column": None, "prefix": prefix, "name": "invoice_number", "kind": kind}
+    meaning = Meaning.model_validate(
+        {"columns": [], "labels": [label | {"free_text": False}], "blocks": [], "document": "invoice"}
+    )
+    pages = [page(f"Invoice  {printed}"), page(f"Invoice  {printed[:-1]}9")]
+    layout, _, _ = build(meaning, pages, 2)
+    assert lay(layout, pages[0]).cells[0].printed == read

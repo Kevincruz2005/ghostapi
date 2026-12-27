@@ -49,9 +49,9 @@ you the table headings and the text that never changes. You give back:
 columns: one entry for every table heading you are told, in the same order.
 labels: one entry for every value outside the table that has fixed text on its left on the same line, such as
   "Due Date:" or "Total". Copy the label exactly, without the value. If the value has a fixed character glued to its
-  front, as in "Invoice #A-77", the label is "Invoice" and the prefix is "#". If one label has several values that
-  stand under table columns, give one entry for each and set `column` to that column's heading. A label that only some
-  pages have belongs here too.
+  front, as in "Invoice #A-77", the label is "Invoice" and the prefix is "#", because A- belongs to the number. If one
+  label has several values that stand under table columns, give one entry for each and set `column` to that column's
+  heading. A label that only some pages have belongs here too.
 blocks: one entry for each other kind of value, never one per page: names and addresses, remarks, a date printed
   in a corner. Quote for EVERY sample page exactly what is printed there, joining several lines with a space, or an
   empty text if that page has none. Text that is the same on every page is not a value, unless it is a date.
@@ -153,6 +153,13 @@ def picture(page: Page, fixed: Collection[str] = ()) -> str:
     return "\n".join(rows)
 
 
+def whole_code(kind: Kind, prefix: str) -> tuple[Kind, str]:
+    """Letters in front of a code belong to it. INV-4200 is not number 4200, even if every page so far has INV-."""
+    if kind in ("text", "code", "number") and re.search(r"[^\W\d_][-/]?$", prefix):
+        return "code" if kind == "number" else kind, ""
+    return kind, prefix
+
+
 def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list[str], list[str]]:
     """Turn meanings into a layout by finding where each one is. The first `shown` pages are the ones quoted from.
 
@@ -176,7 +183,8 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
             faults.append(f"The label '{item.label}' does not stand on its own on any page")
         elif hits:
             under = by_name.get(item.column or "")
-            fields.append(PrintedField(name=item.name, kind=item.kind, label=label, column=under, prefix=item.prefix,
+            kind, prefix = whole_code(item.kind, item.prefix)
+            fields.append(PrintedField(name=item.name, kind=kind, label=label, column=under, prefix=prefix,
                                        free_text=item.free_text, optional=hits < len(pages)))  # fmt: skip
     if table:
         share_columns(fields, table, pages)
