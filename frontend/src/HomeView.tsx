@@ -41,6 +41,9 @@ export function HomeView() {
           <a className="go go-first" href="#/desk">
             Print a page yourself
           </a>
+          <a className="go" href="#/docs">
+            Read the docs
+          </a>
         </p>
       </Banner>
 

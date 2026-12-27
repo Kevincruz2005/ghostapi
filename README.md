@@ -86,9 +86,11 @@ for a billing program from the nineties, and invoices that GnuCash 5.17 really p
 install MediBill's update, and see what happens.
 
 To use your own program, set `GHOSTAPI_PRINTER_TOKEN` in `.env` and add a generic PostScript or text printer at
-`localhost:9100`. What it receives is at `localhost:8000/#/open/YOUR-TOKEN`. Agents learn the
-layout from the first three pages. Once you have confirmed three pages that raise no other doubt, the rest are filed on
-their own. A new customer is confirmed once, or comes from a list in `GHOSTAPI_CUSTOMERS`.
+`localhost:9100`. What it receives is at `localhost:8000/#/open/YOUR-TOKEN`. Agents learn the layout from the first three
+pages. Once you have confirmed three pages that raise no other doubt, the rest are filed on their own. A new customer is
+confirmed once, or comes from a list in `GHOSTAPI_CUSTOMERS`.
+
+The docs at `localhost:8000/#/docs` say more about all of this.
 
 Set `GHOSTAPI_DELIVER_TO` to have every filed record sent on to another system. It is signed, carries a key that stays the
 same on every try, and is tried until it arrives. Or ask for the records yourself, or let an AI agent ask over MCP:

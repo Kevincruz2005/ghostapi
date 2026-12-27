@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import * as api from "./api.ts";
 import { ApiView } from "./ApiView.tsx";
 import { DeskView } from "./DeskView.tsx";
+import { DocsView } from "./DocsView.tsx";
 import { HomeView } from "./HomeView.tsx";
 import { LayoutsView } from "./LayoutsView.tsx";
 import { placeIn } from "./place.ts";
@@ -9,8 +10,8 @@ import { useDesk } from "./useDesk.ts";
 import { WaitingView } from "./WaitingView.tsx";
 
 export function App() {
-  const [{ view }, setPlace] = useState(() => placeIn(location.hash));
-  const reading = view === "home";
+  const [{ view, part }, setPlace] = useState(() => placeIn(location.hash));
+  const reading = view === "home" || view === "docs";
   const { desk, error, watch, start } = useDesk(!reading);
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -84,6 +85,9 @@ export function App() {
               </a>
             </>
           )}
+          <a href="#/docs" aria-current={view === "docs" ? "page" : undefined}>
+            Docs
+          </a>
         </nav>
       </header>
       {!reading && (refusal || error) && (
@@ -99,6 +103,8 @@ export function App() {
       <main id="main" tabIndex={-1}>
         {view === "home" ? (
           <HomeView />
+        ) : view === "docs" ? (
+          <DocsView part={part} />
         ) : !desk ? (
           <p className="loading">{error ? "Trying again in a moment." : "Setting up a desk for you."}</p>
         ) : view === "waiting" ? (
