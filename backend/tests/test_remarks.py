@@ -13,13 +13,13 @@ def said(*entries):
 
 
 def test_skipped_texts_are_asked_again():
-    both, one = said((1, "stops it"), (2, "no effect")), said((1, "stops it"))  # the first list is asked backwards
-    judged = RemarkReader(FakeModel(one, both, said((1, "no effect")))).judge("invoice", ["Thank you", "Do not bill"])
+    both, one = said((1, "no effect"), (2, "stops it")), said((1, "no effect"))
+    judged = RemarkReader(FakeModel(one, both, said((1, "stops it")))).judge("invoice", ["Thank you", "Do not bill"])
     assert [judged[t].effect for t in ("Thank you", "Do not bill")] == ["no effect", "stops it"]
 
 
 def test_a_text_the_agent_never_answers_is_unclear():
-    model = FakeModel(*[said()] * ASKS)
+    model = FakeModel(*[said()] * (ASKS + 1))
     assert RemarkReader(model).judge("invoice", ["??"])["??"].effect == "unclear"
 
 
@@ -42,11 +42,11 @@ def test_a_judged_text_costs_nothing_the_second_time():
 def test_one_slip_of_the_agent_does_not_decide(readings, effect):
     model = FakeModel(*[said((1, e)) for e in readings])
     assert RemarkReader(model).judge("invoice", ["Void"])["Void"].effect == effect
-    assert model.answers == []
+    assert model.prepared == []
 
 
 def test_a_text_read_only_once_is_no_reason_to_file():
-    model = FakeModel(said((1, "no effect")), *[said()] * (ASKS - 1))
+    model = FakeModel(said((1, "no effect")), *[said()] * ASKS)
     assert RemarkReader(model).judge("invoice", ["Void"])["Void"].effect == "unclear"
 
 

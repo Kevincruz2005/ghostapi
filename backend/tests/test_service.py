@@ -7,7 +7,7 @@ import pytest
 from clinic import CUSTOMERS
 
 from ghostapi.learn import ByEye, Meaning
-from ghostapi.llm import ModelError, Usage
+from ghostapi.llm import Asks, ModelError, Usage
 from ghostapi.remarks import Judgements, RuleText
 from ghostapi.service import NotPossible, Service
 from ghostapi.store import Store
@@ -32,7 +32,7 @@ SAMPLES = [
 ]
 
 
-class Agents:
+class Agents(Asks):
     """Answers each kind of question the way a good agent would."""
 
     def __init__(self):
@@ -44,7 +44,10 @@ class Agents:
         other.usage = Usage()
         return other
 
-    def ask(self, shape, messages, effort="medium", temperature=0.0):
+    def answers(self, shape, messages, effort, temperature, count):
+        return [self.one(shape, messages) for _ in range(count)]
+
+    def one(self, shape, messages):
         self.usage.tokens_in += 10
         text = messages[-1]["content"]
         if shape is Meaning:

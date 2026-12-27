@@ -28,9 +28,14 @@ class Refused(ModelError):
 class Asks(Protocol):
     """Anything that answers like a language model."""
 
-    def ask(
-        self, shape: type[Answer], messages: list[dict[str, str]], effort: str = ..., temperature: float = ...
-    ) -> Answer: ...
+    def answers(self, shape: type[Answer], messages: list[dict[str, str]], effort: str, temperature: float,
+                count: int) -> list[Answer]:  # fmt: skip
+        """Up to `count` separate answers to one question, and at least one."""
+        ...
+
+    def ask(self, shape: type[Answer], messages: list[dict[str, str]], effort: str = "medium",
+            temperature: float = TEMPERATURE) -> Answer:  # fmt: skip
+        return self.answers(shape, messages, effort, temperature, 1)[0]
 
 
 @dataclass
@@ -58,7 +63,7 @@ def strict(schema: dict[str, Any]) -> dict[str, Any]:
     return schema
 
 
-class Model:
+class Model(Asks):
     def __init__(self, base_url: str, api_key: str, name: str):
         self.name = name
         self.usage = Usage()
@@ -80,12 +85,15 @@ class Model:
         other.name, other._http, other.usage, other._lock = self.name, self._http, Usage(), threading.Lock()
         return other
 
-    def ask(self, shape: type[Answer], messages: list[dict[str, str]], effort: str = "medium",
-            temperature: float = TEMPERATURE) -> Answer:  # fmt: skip
-        """Ask for an answer of a given shape. Retries when the service is busy or the answer does not fit."""
+    def answers(self, shape: type[Answer], messages: list[dict[str, str]], effort: str, temperature: float,
+                count: int) -> list[Answer]:  # fmt: skip
+        """Ask for answers of a given shape. Retries when the service is busy or no answer fits.
+
+        Several answers to one question cost the question only once. A service that cannot do that gives one.
+        """
         body = {
             "model": self.name, "messages": messages, "reasoning_effort": effort, "max_completion_tokens": LONGEST,
-            "temperature": temperature,
+            "temperature": temperature, "n": count,
             "response_format": {"type": "json_schema", "json_schema": {
                 "name": shape.__name__, "strict": True, "schema": strict(shape.model_json_schema())}},
         }  # fmt: skip
@@ -119,8 +127,12 @@ class Model:
                 self.usage.tokens_in += used.get("prompt_tokens", 0)
                 self.usage.tokens_out += used.get("completion_tokens", 0)
                 self.usage.seconds += time.monotonic() - started
-            try:
-                return shape.model_validate(json.loads(data["choices"][0]["message"]["content"]))
-            except (ValidationError, ValueError, KeyError, IndexError, TypeError) as error:
-                reason = f"answer did not fit: {str(error)[:200]}"
+            fitting, reason = [], "no answer"
+            for choice in data.get("choices") or []:
+                try:
+                    fitting.append(shape.model_validate(json.loads(choice["message"]["content"])))
+                except (ValidationError, ValueError, KeyError, TypeError) as error:
+                    reason = f"answer did not fit: {str(error)[:200]}"
+            if fitting:
+                return fitting
         raise ModelError(reason)

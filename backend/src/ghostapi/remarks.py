@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, create_model
 
-from .llm import Asks, Refused
+from .llm import TEMPERATURE, Asks, Refused
 from .reader import Reading, shape_of
 
 Effect = Literal["no effect", "stops it", "unclear"]
@@ -152,28 +152,27 @@ class RemarkReader:
                 if ORDERS.search(text.partition(": ")[2]):  # without the name of the field, which can be "agent"
                     self.known[text] = Judged("unclear", "This text gives orders to a program, not to a person")
             votes: Votes = {t: [] for t in texts if t not in self.known}
-        for _ in range(ASKS):  # agents skip entries in long lists, so what is missing is asked again
+        for attempt in range(ASKS):  # what is missing or disputed is asked again
             waiting = [t for t in votes if agreed(votes[t]) is None]
-            waiting.reverse()  # other neighbours in the list, so that a mistake is less likely to repeat itself
             for start in range(0, len(waiting), BATCH):
-                self._ask(document, waiting[start : start + BATCH], votes)
+                self._ask(document, waiting[start : start + BATCH], votes, 1 if attempt else AGREE)
         with self._lock:
             self.known.update({t: verdict(given) for t, given in votes.items() if given})
             silent = Judged("unclear", "The agent gave no answer for this text")
             return {t: self.known.get(t, silent) for t in texts}
 
-    def _ask(self, document: str, batch: list[str], votes: Votes) -> None:
+    def _ask(self, document: str, batch: list[str], votes: Votes, count: int) -> None:
         """Judge some texts together. If the service refuses one of them, each is judged alone."""
         try:
-            self._judge(document, batch, votes)
+            self._judge(document, batch, votes, count)
         except Refused:
             if len(batch) == 1:
                 votes[batch[0]] = [Judged("unclear", "The model service refused to read this text")] * AGREE
             else:
                 for text in batch:
-                    self._ask(document, [text], votes)
+                    self._ask(document, [text], votes, count)
 
-    def _judge(self, document: str, batch: list[str], votes: Votes) -> None:
+    def _judge(self, document: str, batch: list[str], votes: Votes, count: int) -> None:
         listed = "\n".join(f"{i}. {text}" for i, text in enumerate(batch, 1))
         system = INSTRUCTIONS.format(document=document)
         if self.rules:
@@ -182,12 +181,12 @@ class RemarkReader:
             {"role": "system", "content": system},
             {"role": "user", "content": f"Judge all {len(batch)} texts, one entry for each number.\n{listed}"},
         ]
-        answer = self.model.ask(answer_for(len(batch)), messages, "medium")
         valid = {r.id for r in self.rules}
-        for number, entry in {e.number: e for e in answer.texts}.items():  # one vote each, even if named twice
-            if 1 <= number <= len(batch):
-                rule = entry.rule if entry.rule in valid else None
-                votes[batch[number - 1]].append(Judged(settled(entry, rule), plain_reason(entry), rule))
+        for answer in self.model.answers(answer_for(len(batch)), messages, "medium", TEMPERATURE, count):
+            for number, entry in {e.number: e for e in answer.texts}.items():  # one vote each, even if named twice
+                if 1 <= number <= len(batch):
+                    rule = entry.rule if entry.rule in valid else None
+                    votes[batch[number - 1]].append(Judged(settled(entry, rule), plain_reason(entry), rule))
 
 
 def propose_rule(model: Asks, document: str, remark: str, action: Action) -> str:

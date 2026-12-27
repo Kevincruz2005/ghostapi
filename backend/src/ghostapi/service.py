@@ -22,7 +22,7 @@ from .capture import page_from_job
 from .decide import Decision, decide
 from .laws import Law, mine
 from .learn import MIN_PAGES, CannotLearn, learn, unguarded
-from .llm import TEMPERATURE, Answer, Model, ModelError
+from .llm import Answer, Asks, Model, ModelError
 from .page import Page, Word
 from .reader import Problem, Reader, apply, refine
 from .remarks import Action, Judged, RemarkReader, Rule, propose_rule, where_and_what
@@ -61,14 +61,14 @@ class DailyLimit:
             self._day = today
 
 
-class Metered:
+class Metered(Asks):
     """A model whose use is counted against one workspace and against the day."""
 
     def __init__(self, model: Model | None, store: Store, workspace: str, allowance: int, day: DailyLimit):
         self.model, self.store, self.workspace, self.allowance, self.day = model, store, workspace, allowance, day
 
-    def ask(self, shape: type[Answer], messages: list[dict[str, str]], effort: str = "medium",
-            temperature: float = TEMPERATURE) -> Answer:  # fmt: skip
+    def answers(self, shape: type[Answer], messages: list[dict[str, str]], effort: str, temperature: float,
+                count: int) -> list[Answer]:  # fmt: skip
         if self.model is None:
             raise ModelError("No language model is connected")
         used = self.store.one("workspace", id=self.workspace)
@@ -78,7 +78,7 @@ class Metered:
             raise ModelError("The agents have done all the work they may do today")
         own = self.model.copy()
         try:
-            return own.ask(shape, messages, effort, temperature)
+            return own.answers(shape, messages, effort, temperature, count)
         finally:
             self.store.spend(self.workspace, own.usage.tokens)
             self.day.add(own.usage.tokens)

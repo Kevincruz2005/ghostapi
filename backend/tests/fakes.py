@@ -1,15 +1,18 @@
 """A stand-in for the language model that gives prepared answers."""
 
-from ghostapi.llm import Usage
+from ghostapi.llm import Asks, Usage
 
 
-class FakeModel:
+class FakeModel(Asks):
     def __init__(self, *answers):
-        self.answers = list(answers)
+        self.prepared = list(answers)
         self.asked = []
         self.usage = Usage()
 
-    def ask(self, shape, messages, effort="medium", temperature=0.0):
+    def answers(self, shape, messages, effort, temperature, count):
+        return [self._next(shape, messages) for _ in range(count)]
+
+    def _next(self, shape, messages):
         self.asked.append(messages)
-        answer = self.answers.pop(0)
+        answer = self.prepared.pop(0)
         return answer(shape, messages) if callable(answer) else shape.model_validate(answer)

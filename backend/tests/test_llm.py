@@ -34,6 +34,12 @@ def test_an_answer_with_missing_parts_is_not_a_crash(monkeypatch):
     assert model(empty, reply('{"total": "1"}'), monkeypatch=monkeypatch).ask(Answer, []).total == "1"
 
 
+def test_several_answers_come_from_one_question(monkeypatch):
+    said = [{"message": {"content": c}} for c in ('{"total": "1"}', "cut o", '{"total": "2"}')]
+    asked = model(httpx.Response(200, json={"choices": said}), monkeypatch=monkeypatch)
+    assert [a.total for a in asked.answers(Answer, [], "low", 0.2, 3)] == ["1", "2"]
+
+
 def test_a_text_the_service_will_not_read_is_told_apart_from_an_outage(monkeypatch):
     refusal = httpx.Response(400, json={"error": {"code": "content_filter"}})
     with pytest.raises(Refused):
