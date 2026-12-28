@@ -74,7 +74,7 @@ evidence for each page. It is not a claim of better accuracy.
 
 ## Results
 
-1,200 pages from three new books. 480 of them should be posted. The scored run used commit `fa83b8b`.
+1,200 pages from three new books. 480 of them should be posted. The scored run used commit `b3d01a2`.
 
 | | Wrong posts | Needless holds | Tokens a page | Seconds a page |
 | --- | --- | --- | --- | --- |
@@ -99,7 +99,7 @@ All three points of the pass mark are met. Where the wrong posts come from:
 
 [`results`](results) has every mistake of every arm.
 
-GhostAPI was run again on the same pages at commit `3aae536`, after customers could be confirmed by a person. It made no
+GhostAPI was run again on the same pages at commit `41deb21`, after customers could be confirmed by a person. It made no
 wrong post and no needless hold, with 145 tokens and 0.20 seconds a page. The pages were no longer new to the project by
 then, so the table keeps the first run.
 
