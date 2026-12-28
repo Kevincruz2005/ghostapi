@@ -4,6 +4,7 @@ import threading
 
 import pytest
 
+from ghostapi import capture
 from ghostapi.capture import BadJob, PrinterServer, page_from_job
 from ghostapi.page import phrases
 
@@ -35,6 +36,23 @@ def test_postscript_is_read_with_positions():
 def test_damaged_jobs_are_refused(job):
     with pytest.raises(BadJob):
         page_from_job(job)
+
+
+HUNGRY = b"%!\n/a 100000 array def 0 1 99999 { a exch 60000 string put } for showpage"
+
+
+@pytest.mark.skipif(not shutil.which("gs"), reason="needs Ghostscript")
+def test_a_hostile_job_cannot_take_the_memory_of_the_server():
+    with pytest.raises(BadJob, match="could not read"):  # out of memory, long before the time is over
+        page_from_job(HUNGRY)
+    assert page_from_job(SLIP).words  # and the printer goes on
+
+
+@pytest.mark.skipif(not shutil.which("gs"), reason="needs Ghostscript")
+def test_a_job_that_never_ends_is_stopped(monkeypatch):
+    monkeypatch.setattr(capture, "PATIENCE", 2)
+    with pytest.raises(BadJob, match="took too long"):
+        page_from_job(b"%!\n{ } loop")
 
 
 def test_the_printer_takes_one_job_per_connection():

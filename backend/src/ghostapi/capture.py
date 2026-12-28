@@ -5,18 +5,25 @@ printer driver, or PDF. All of them reach the socket below when the program prin
 """
 
 import logging
+import multiprocessing
 import re
+import resource
 import shutil
 import socketserver
 import subprocess
+import threading
 from collections.abc import Callable
+from multiprocessing.connection import Connection
 
 from .page import Page, Word, from_pdf, plain
 
 RAW_PORT = 9100  # where network printers have listened since the 1990s
 LARGEST_JOB = 20_000_000  # bytes
 CELL_WIDTH, CELL_HEIGHT = 7.2, 12.0  # points: ten characters and six lines to the inch
-CONVERT_SECONDS = 30
+CONVERT_SECONDS = 10
+PATIENCE = CONVERT_SECONDS + 5  # seconds for a whole job
+MOST_MEMORY = 512 * 1024 * 1024  # bytes for each program that opens a job
+AT_ONCE = 2  # jobs opened side by side, so that several hostile ones cannot add up
 # Words get twice the cell width as font size, so one space joins words and two spaces separate columns.
 
 log = logging.getLogger(__name__)
@@ -34,9 +41,48 @@ class BadJob(Exception):
     """The print job cannot be turned into a page."""
 
 
+_turns = threading.BoundedSemaphore(AT_ONCE)
+_processes = multiprocessing.get_context("forkserver")
+_processes.set_forkserver_preload(["ghostapi.capture"])
+
+
 def page_from_job(data: bytes) -> Page:
+    """Open a job in a process of its own. A few bytes of PostScript or PDF can ask for any amount of memory or time."""
     if len(data) > LARGEST_JOB:
         raise BadJob("The print job is too large")
+    with _turns:
+        ours, theirs = _processes.Pipe()
+        worker = _processes.Process(target=_open, args=(theirs,), daemon=True)
+        worker.start()
+        theirs.close()
+        try:
+            ours.send_bytes(data)
+            if not ours.poll(PATIENCE):
+                raise BadJob("The print job took too long")
+            answer = ours.recv()
+        except (EOFError, OSError) as error:  # the process was stopped
+            raise BadJob("The print job needs too much memory") from error
+        finally:
+            worker.kill()
+            worker.join()
+            ours.close()
+    if isinstance(answer, str):
+        raise BadJob(answer)
+    return answer
+
+
+def _open(pipe: Connection) -> None:
+    resource.setrlimit(resource.RLIMIT_AS, (MOST_MEMORY, MOST_MEMORY))  # Ghostscript inherits this
+    try:
+        answer = _read(pipe.recv_bytes())
+    except BadJob as error:
+        answer = str(error)
+    except MemoryError:
+        answer = "The print job needs too much memory"
+    pipe.send(answer)
+
+
+def _read(data: bytes) -> Page:
     start = data.lstrip(b"\x04\r\n\t \x00")
     if start.startswith(b"\x1b%-12345X"):  # a driver may wrap the job in printer commands
         found = re.search(rb"%PDF-|%!PS", start)
@@ -48,7 +94,7 @@ def page_from_job(data: bytes) -> Page:
             page = from_pdf(_postscript_to_pdf(start))
         else:
             page = from_text(data)
-    except BadJob:
+    except (BadJob, MemoryError):
         raise
     except Exception as error:  # a PDF parser meets every kind of broken input here
         raise BadJob(f"The print job is damaged: {error}") from error
