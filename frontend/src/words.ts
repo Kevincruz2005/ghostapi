@@ -11,7 +11,7 @@ export const STATUS: Record<Status, string> = {
   skipped: "Not filed",
 };
 
-export const PROGRAM: Record<string, string> = { medibill: "MediBill", gnucash: "GnuCash", printer: "Network printer" };
+const PROGRAM: Record<string, string> = { medibill: "MediBill", gnucash: "GnuCash", printer: "Network printer" };
 
 export const programName = (id: string) => PROGRAM[id] ?? id;
 
