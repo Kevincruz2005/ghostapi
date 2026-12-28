@@ -188,3 +188,14 @@ def test_a_label_may_shift_a_little_but_not_move():
     assert faults == []
     assert apply(fitted, page("           Total  3.00")).problems == []
     assert [p.kind for p in apply(fitted, page("               Total  3.00")).problems] == ["moved"]
+
+
+def test_letters_that_only_look_right_hold_the_page():
+    for customer in ("\u0410sha Menon", "\u202easha Menon", "\u0391sha Menon"):
+        problems = apply(reader(), invoice("B-9", customer)).problems
+        assert [p.kind for p in problems] == ["hidden text"], customer
+
+
+def test_other_alphabets_are_fine_where_they_belong():
+    for note in ("Оплата получена, спасибо", "Paid in full, 5 μg", "Ευχαριστούμε πολύ", "நன்றி"):
+        assert apply(reader(), invoice("B-9", note=note)).problems == [], note

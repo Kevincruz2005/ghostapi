@@ -20,6 +20,11 @@ def test_bold_by_printing_twice_is_read_once():
     assert [w.text for w in page_from_job(b"TOTAL 9.00\rTOTAL 9.00\n").words] == ["TOTAL", "9.00"]
 
 
+def test_a_character_nobody_can_see_is_not_read():
+    words = page_from_job("INV-\u200b42 \u200e \x1a".encode()).words
+    assert [w.text for w in words] == ["INV-42"]
+
+
 def test_dos_letters_are_decoded():
     assert page_from_job("Müller 5.00 £".encode("cp437")).words[0].text == "Müller"
 

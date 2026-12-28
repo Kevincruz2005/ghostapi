@@ -14,7 +14,7 @@ from functools import partial
 
 from pydantic import BaseModel
 
-from .page import PHRASE_GAP, SAME_LINE, Page, Word, join, phrases
+from .page import PHRASE_GAP, SAME_LINE, Page, Word, disguised, join, phrases
 from .values import (
     NUMERIC,
     Ambiguous,
@@ -228,6 +228,11 @@ class _Run:
         hidden = [w for w in self.page.words if w.hidden]
         if hidden:
             self.problem("hidden text", f"Text a person cannot see: '{join(hidden)}'", hidden)
+        for word in disguised(self.page.words):
+            message = (
+                f"'{word.text}' is not what it looks like: some letters are from another alphabet or printed backwards"
+            )
+            self.problem("hidden text", message, [word])
             self.claim(hidden)
         self.headings()
         labels = {f.label: f.optional for f in self.layout.fields if f.label}

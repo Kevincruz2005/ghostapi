@@ -10,6 +10,9 @@ import pdfplumber
 SAME_LINE = 3.0  # points between baselines that still count as one line
 PHRASE_GAP = 0.6  # gap between words of one phrase, as a share of the font size
 TOO_SMALL = 4.0  # points; smaller print is not meant for a person
+TURNING = set("\u202a\u202b\u202d\u202e\u2066\u2067\u2068")  # print what follows in another direction
+# Letters of other alphabets that look like Latin ones in print.
+ALIKE = {"CYRILLIC": set("АВЕЅІЈКМНОРСТХУаеѕіјорсухԁԛԝ"), "GREEK": set("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧονικ")}  # noqa: RUF001
 
 
 @dataclass(frozen=True)
@@ -54,8 +57,27 @@ class Page:
 
 
 def plain(text: str) -> str:
-    """One spelling for characters that look the same: ligatures, special hyphens and wide spaces."""
-    return unicodedata.normalize("NFKC", text).translate({0x2010: "-", 0x2011: "-", 0x2212: "-"})
+    """What a person sees: one spelling for ligatures, hyphens and spaces, and nothing invisible."""
+    text = unicodedata.normalize("NFKC", text).translate({0x00AD: "-", 0x2010: "-", 0x2011: "-", 0x2212: "-"})
+    return "".join(c for c in text if c in TURNING or unicodedata.category(c) not in ("Cc", "Cf"))
+
+
+def disguised(words: list[Word]) -> list[Word]:
+    """Words that are not what they seem: printed backwards, or with letters borrowed from another alphabet.
+
+    Nobody types these by accident, and they make two different values look the same to a person.
+    """
+    strange = {c for w in words for c in w.text if c.isalpha() and c not in "μΩ"}
+    at_home = {
+        name for name, alike in ALIKE.items() if any(unicodedata.name(c, "").startswith(name) for c in strange - alike)
+    }
+    odd = []
+    for word in words:
+        latin = any(unicodedata.name(c, "").startswith("LATIN") for c in word.text)
+        borrowed = any(set(word.text) & alike and (latin or name not in at_home) for name, alike in ALIKE.items())
+        if borrowed or set(word.text) & TURNING:
+            odd.append(word)
+    return odd
 
 
 def phrases(line: list[Word]) -> list[list[Word]]:
@@ -86,6 +108,8 @@ def from_pdf(data: bytes) -> Page:
         for sheet in pdf.pages:
             found = sheet.extract_words(x_tolerance=1.5, extra_attrs=["size", "non_stroking_color"])
             for item in found:
+                if not plain(item["text"]):
+                    continue
                 words.append(
                     Word(
                         id=len(words),

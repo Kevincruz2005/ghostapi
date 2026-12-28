@@ -129,6 +129,8 @@ def from_text(data: bytes) -> Page:
     for row, cells in sorted(lines.items()):
         line = "".join(cells.get(c, " ") for c in range(max(cells) + 1))
         for match in re.finditer(r"\S+", line):
+            if not plain(match[0]):
+                continue
             if not set(match[0]) <= set("-=_|+*─═│║┌┐└┘├┤┬┴┼╔╗╚╝╠╣╦╩╬░▒▓"):  # rules and boxes are not text
                 x0, x1 = round(match.start() * CELL_WIDTH, 1), round(match.end() * CELL_WIDTH, 1)
                 words.append(Word(len(words), plain(match[0]), x0, x1, (row + 1) * CELL_HEIGHT, 2 * CELL_WIDTH))
