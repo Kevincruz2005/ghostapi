@@ -27,6 +27,13 @@ class Refused(ModelError):
     """The service will not read this text or will not show its answer to it."""
 
 
+class Silent(ModelError):
+    """The service does not answer or no longer takes the key. The log says more than a visitor needs to know."""
+
+    def __init__(self) -> None:
+        super().__init__("The language model does not answer at the moment")
+
+
 class Asks(Protocol):
     """Anything that answers like a language model."""
 
@@ -111,7 +118,7 @@ class Model(Asks):
             "response_format": {"type": "json_schema", "json_schema": {
                 "name": shape.__name__, "strict": True, "schema": strict(shape.model_json_schema())}},
         }  # fmt: skip
-        reason, refusals = "", 0
+        reason, refusals, silent = "", 0, False
         for attempt in range(5):
             if reason:
                 log.warning("asking for %s again: %s", shape.__name__, reason)
@@ -119,11 +126,11 @@ class Model(Asks):
             try:
                 response = self._http.post("chat/completions", json=body)
             except httpx.HTTPError as error:
-                reason = f"no connection ({type(error).__name__})"
+                reason, silent = f"no connection ({type(error).__name__})", True
                 time.sleep(2**attempt)
                 continue
             if response.status_code == 429 or response.status_code >= 500:
-                reason = f"service answered {response.status_code}"
+                reason, silent = f"service answered {response.status_code}", True
                 time.sleep(min(30.0, float(response.headers.get("retry-after", 2**attempt))))
                 continue
             if response.status_code == 400 and "content_filter" in response.text:
@@ -136,6 +143,9 @@ class Model(Asks):
                 with ThreadPoolExecutor(count) as pool:
                     asked = [pool.submit(self.ask, shape, messages, effort, temperature) for _ in range(count)]
                 return [one.result() for one in asked]
+            if response.status_code in (401, 403):
+                log.error("the service no longer takes the key: %s", response.text[:300])
+                raise Silent
             if response.is_error:
                 raise ModelError(f"service answered {response.status_code}: {response.text[:300]}")
             data = response.json()
@@ -145,7 +155,7 @@ class Model(Asks):
                 self.usage.tokens_in += used.get("prompt_tokens", 0)
                 self.usage.tokens_out += used.get("completion_tokens", 0)
                 self.usage.seconds += time.monotonic() - started
-            fitting, reason = [], "no answer"
+            fitting, reason, silent = [], "no answer", False
             for choice in data.get("choices") or []:
                 try:
                     fitting.append(shape.model_validate(only_object(choice["message"]["content"])))
@@ -153,4 +163,7 @@ class Model(Asks):
                     reason = f"answer did not fit: {str(error)[:200]}"
             if fitting:
                 return fitting
+        if silent:
+            log.error("the service does not answer: %s", reason)
+            raise Silent
         raise ModelError(reason)

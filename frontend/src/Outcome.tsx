@@ -50,7 +50,9 @@ export function Outcome({ page, desk, act, busy }: Props) {
         <p className="hint">
           {desk.agents_off
             ? `The agents cannot learn this layout now. ${desk.agents_off}.`
-            : "Two agents are describing this layout, and a third checks it by eye. It takes about half a minute."}
+            : desk.learning.includes(page.program)
+              ? "Two agents are describing this layout, and a third checks it by eye. It takes about half a minute."
+              : "The agents could not agree on how to read these pages, so nothing was filed. One more page of the same kind lets them try again."}
         </p>
       )}
       {(page.status === "held" || page.status === "proposed") && !page.dates.length && (

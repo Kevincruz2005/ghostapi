@@ -171,6 +171,7 @@ export interface Desk {
   carried: Carried[];
   confirmations_needed: number;
   agent_tokens: number;
+  learning: string[]; // programs whose pages agents are describing right now
   agents_off: string; // why agents cannot work now, or nothing
 }
 

@@ -7,8 +7,8 @@ import pytest
 from clinic import CUSTOMERS
 
 from ghostapi.capture import page_from_job
-from ghostapi.learn import ByEye, Meaning, learn
-from ghostapi.llm import Asks, ModelError, Usage
+from ghostapi.learn import ByEye, CannotLearn, Meaning, learn
+from ghostapi.llm import Asks, ModelError, Silent, Usage
 from ghostapi.remarks import Judgements, RuleText
 from ghostapi.service import PRINTER_DESK, NotPossible, Service
 from ghostapi.store import Store
@@ -306,6 +306,39 @@ def test_all_desks_together_have_a_limit_for_the_day():
         service.agent("one").ask(RuleText, question)
     service.day._day = date(2026, 1, 1)
     assert service.agent("one").ask(RuleText, question)
+
+
+def test_every_desk_hears_that_the_model_is_silent_and_a_moment_later_it_is_asked_again(monkeypatch):
+    agents = Agents()
+    service = Service(Store(), agents, patience=0)  # type: ignore[arg-type]
+    for desk in ("one", "two"):
+        service.open(desk, [])
+
+    def silent(*_):
+        raise Silent
+
+    with monkeypatch.context() as broken:
+        broken.setattr(agents, "answers", silent)
+        with pytest.raises(Silent):
+            service.agent("one").ask(RuleText, [{"content": ""}])
+    assert "does not answer" in service.agent("two").why_not()
+    service.day.silent_until = 0.0
+    assert service.agent("two").why_not() == ""
+    assert service.agent("two").ask(RuleText, [{"content": ""}])
+
+
+def test_a_desk_can_see_whether_agents_are_still_at_work(clinic, monkeypatch):
+    seen = []
+
+    def give_up(*_):
+        seen.append(clinic.learning("w"))
+        raise CannotLearn("no two agents agree")
+
+    monkeypatch.setattr("ghostapi.service.learn", give_up)
+    pages = show(clinic, *SAMPLES)
+    assert seen == [[pages[0]["program"]]]
+    assert clinic.learning("w") == []
+    assert {p["status"] for p in pages} == {"learning"}
 
 
 def test_a_complaint_that_no_layout_can_settle_is_not_made_again_and_again(monkeypatch):

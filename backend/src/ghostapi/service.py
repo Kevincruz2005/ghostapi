@@ -23,7 +23,7 @@ from .decide import Decision, decide
 from .enter import REFERENCE
 from .laws import Law, mine
 from .learn import MIN_PAGES, CannotLearn, learn, unguarded
-from .llm import Answer, Asks, Model, ModelError
+from .llm import Answer, Asks, Model, ModelError, Silent
 from .page import Page, Word
 from .reader import Problem, Reader, apply, refine
 from .remarks import Action, Judged, RemarkReader, Rule, free_texts, propose_rule, where_and_what
@@ -45,11 +45,15 @@ class NotPossible(Exception):
     """A request that does not fit the state of the page or rule. The message is for the person who asked."""
 
 
+SILENCE = 60.0  # seconds
+
+
 class DailyLimit:
     """Tokens that all desks together may use in a day, so that a crowd cannot run up a bill."""
 
     def __init__(self, most: int):
         self.most, self._used, self._day = most, 0, date.min
+        self.silent_until = 0.0  # after a failure nobody asks for a moment, and every desk says why
         self._lock = threading.Lock()
 
     def left(self) -> bool:
@@ -77,6 +81,8 @@ class Metered(Asks):
         visitor = self.workspace != PRINTER_DESK
         if visitor and used and used["tokens"] >= self.allowance:
             return "This workspace has used up its allowance for agent work"
+        if time.monotonic() < self.day.silent_until:
+            return str(Silent())
         return "" if self.day.left() else "The agents have done all the work they may do today"
 
     def answers(self, shape: type[Answer], messages: list[dict[str, str]], effort: str, temperature: float,
@@ -86,6 +92,9 @@ class Metered(Asks):
         own = self.model.copy()
         try:
             return own.answers(shape, messages, effort, temperature, count)
+        except Silent:
+            self.day.silent_until = time.monotonic() + SILENCE
+            raise
         finally:
             self.store.spend(self.workspace, own.usage.tokens)
             self.day.add(own.usage.tokens)
@@ -245,6 +254,10 @@ class Service:
                 return
             self._busy.add(job)
         self.start(self._learn, workspace, program, page)
+
+    def learning(self, workspace: str) -> list[str]:
+        """The programs whose pages agents are describing right now."""
+        return sorted(program for desk, program in list(self._busy) if desk == workspace)
 
     def _alike(self, workspace: str, program: str, page: Page) -> list[dict[str, Any]]:
         """Pages that nobody could read yet and that look like this one."""

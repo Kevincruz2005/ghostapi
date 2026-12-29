@@ -3,7 +3,7 @@ import pytest
 from pydantic import BaseModel
 
 from ghostapi import llm
-from ghostapi.llm import Model, ModelError, Refused
+from ghostapi.llm import Model, Refused, Silent
 
 
 class Answer(BaseModel):
@@ -63,5 +63,11 @@ def test_a_text_the_service_will_not_read_is_told_apart_from_an_outage(monkeypat
     refusal = httpx.Response(400, json={"error": {"code": "content_filter"}})
     with pytest.raises(Refused):
         model(refusal, refusal, monkeypatch=monkeypatch).ask(Answer, [])
-    with pytest.raises(ModelError, match="503"):
+    with pytest.raises(Silent):
         model(*[httpx.Response(503)] * 5, monkeypatch=monkeypatch).ask(Answer, [])
+
+
+def test_a_key_that_is_no_longer_taken_is_not_tried_again_and_not_told_to_visitors(monkeypatch):
+    with pytest.raises(Silent) as told:
+        model(httpx.Response(401, text="Invalid bearer token"), monkeypatch=monkeypatch).ask(Answer, [])
+    assert str(told.value) == "The language model does not answer at the moment"

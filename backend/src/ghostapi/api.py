@@ -237,6 +237,7 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
             "events": [e for e in store.find("event", "id DESC", 80, workspace=workspace) if e["id"] > after],
             "confirmations_needed": service.trust_after,
             "agent_tokens": used.get("tokens", 0),
+            "learning": service.learning(workspace),
             "agents_off": service.agent(workspace).why_not(),
         }
 
