@@ -3,6 +3,7 @@ import * as api from "./api.ts";
 import { ApiView } from "./ApiView.tsx";
 import { DeskView, type Program } from "./DeskView.tsx";
 import { DocsView } from "./DocsView.tsx";
+import { EnterView } from "./EnterView.tsx";
 import { HomeView } from "./HomeView.tsx";
 import { LayoutsView } from "./LayoutsView.tsx";
 import type { Version } from "./old/medibill.ts";
@@ -77,6 +78,11 @@ export function App() {
           </a>
           {!reading && (
             <>
+              {desk?.way && (
+                <a href="#/enter" aria-current={view === "enter" ? "page" : undefined}>
+                  Enter
+                </a>
+              )}
               <a href="#/waiting" aria-current={view === "waiting" ? "page" : undefined}>
                 Waiting{waiting > 0 && <span className="badge">{waiting}</span>}
               </a>
@@ -110,6 +116,8 @@ export function App() {
           <DocsView part={part} />
         ) : !desk ? (
           <p className="loading">{error ? "Trying again in a moment." : "Setting up a desk for you."}</p>
+        ) : view === "enter" ? (
+          <EnterView desk={desk} act={act} busy={busy} onOpen={show} />
         ) : view === "waiting" ? (
           <WaitingView desk={desk} onOpen={show} act={act} busy={busy} />
         ) : view === "layouts" ? (

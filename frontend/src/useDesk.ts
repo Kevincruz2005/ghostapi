@@ -22,6 +22,8 @@ export function useDesk(wanted: boolean) {
       const next = await api.desk();
       const newest = next.events[0];
       busy ||= next.pages.some((p) => p.status === "new");
+      busy ||=
+        !!next.way?.practising || next.requests.some((r) => ["saved", "typing", "final", "doubt"].includes(r.state));
       busy ||= !!newest && Date.now() - Date.parse(newest.at) < 20_000;
       setDesk(next);
       setError("");

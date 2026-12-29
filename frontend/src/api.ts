@@ -85,6 +85,41 @@ export interface Rule {
   trial: { page: number; remark: string; before: Status; after: Status; origin: boolean; against_person: boolean }[];
 }
 
+export type Fault = "none" | "typing" | "saving" | "printer";
+
+/** One line of a document, or the whole document, as it is sent to be entered. */
+export type Wanted = Record<string, string | number>;
+export type Invoice = Record<string, string | number | Wanted[]>;
+
+/** Something that has to be entered into the old program. */
+export interface Entry {
+  id: number;
+  key: string;
+  wanted: Invoice;
+  state: "saved" | "typing" | "final" | "doubt" | "done" | "person";
+  number: string;
+  tries: number;
+  message: string;
+  page: number | null;
+}
+
+/** How something is entered into the program at the terminal, if there is one. */
+export interface Way {
+  program: string;
+  practising: boolean;
+  can_practise: boolean;
+  document?: string;
+  approved?: 0 | 1;
+  accounts?: Record<string, string> | null; // only in the demo
+  links?: { page: Record<string, string[]>; line: Record<string, string[]> };
+  always_typed?: Record<string, string>;
+  most_lines?: number;
+  steps?: number;
+}
+
+/** What the program showed, or a word about what happened between two screens. */
+export type Frame = { at: number; note: string } | { at: number; lines: string[]; row: number; column: number };
+
 export interface Desk {
   pages: PageSummary[];
   layouts: LayoutSummary[];
@@ -99,6 +134,8 @@ export interface Desk {
     record: Record<string, RecordValue>;
   }[];
   events: DeskEvent[];
+  requests: Entry[];
+  way: Way | null;
   confirmations_needed: number;
   agent_tokens: number;
 }
@@ -136,10 +173,10 @@ async function call<T>(path: string, options: RequestInit = {}): Promise<T> {
   throw new Refused(typeof body.detail === "string" ? body.detail : `The request failed (${response.status}).`);
 }
 
-const send = <T>(path: string, body?: unknown) =>
+const send = <T>(path: string, body?: unknown, headers = {}) =>
   call<T>(path, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...headers },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 
@@ -188,6 +225,14 @@ export const suggestRule = (id: number, action: Action) => send<Rule>(`/api/page
 export const approveRule = (id: number) => send<undefined>(`/api/rules/${id}/approve`);
 export const dropRule = (id: number) => call<undefined>(`/api/rules/${id}`, { method: "DELETE" });
 export const runTests = () => send<{ failed: number; tests: number }>("/api/tests/run");
+export const enterInvoice = (key: string, invoice: Invoice) =>
+  send<{ request: number }>("/v1/invoice", invoice, { "idempotency-key": key });
+export const armFault = (fault: Fault) => send<undefined>("/api/fault", { fault });
+export const screens = (request: number, after: number) =>
+  call<Frame[]>(`/api/requests/${request}/screens?after=${after}`);
+export const lookAgain = (request: number) => send<undefined>(`/api/requests/${request}/again`);
+export const practise = () => send<undefined>("/api/way/practise");
+export const approveWay = () => send<undefined>("/api/way/approve");
 export const get = (path: string) => call<unknown>(path);
 
 export const print = (program: string, job: BodyInit) =>

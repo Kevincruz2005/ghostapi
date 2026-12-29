@@ -85,7 +85,8 @@ function Learned({ id, desk }: { id: number; desk: Desk }) {
         {programName(summary.program)} {summary.document}
       </h2>
       <p>
-        Learned from {count(summary.sources.length, "page")} and used for {count(read, "page")}.{" "}
+        Learned from {summary.sources.length ? count(summary.sources.length, "page") : "a practice copy"} and used for{" "}
+        {count(read, "page")}.{" "}
         {summary.retired
           ? "A newer layout took over after the program changed."
           : summary.trusted
@@ -102,7 +103,7 @@ function Learned({ id, desk }: { id: number; desk: Desk }) {
               ))}
             </ul>
           </div>
-          <div>
+          <div hidden={!detail.protection.length}>
             <h3>What it would notice</h3>
             <p>
               One digit of each value was changed again and again. The bar shows how often the page was held. A short

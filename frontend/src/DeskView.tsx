@@ -67,7 +67,9 @@ export function DeskView({ desk, open, onOpen, program, onProgram, version, onUp
     desk.pages.filter((p) => p.program === "gnucash").map((p) => String(p.record["invoice_number"] ?? "")),
   );
   // Only what the agents did since this page came out of the printer.
-  const agents = page ? desk.events.filter((e) => e.at >= page.received && e.page === null && e.who !== "person") : [];
+  const agents = page
+    ? desk.events.filter((e) => e.at >= page.received && e.page === null && !["person", "typist"].includes(e.who))
+    : [];
   const showAgents = agents.length > 0 && page?.status !== "filed";
 
   const printOne = (work: () => Promise<{ page: number }>) =>

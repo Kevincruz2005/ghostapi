@@ -15,6 +15,9 @@ const SETTINGS = [
     "GHOSTAPI_PRINTER_TOKEN",
     "Opens the desk of the network printer. Without it, the log shows a new one at every start",
   ],
+  ["GHOSTAPI_TERMINAL", "Host and port of the terminal of your program, such as 192.168.1.30:2323"],
+  ["GHOSTAPI_TASK", "The file that says what to learn to enter there"],
+  ["GHOSTAPI_PROGRAM", "The name of that program. terminal if not set"],
   ["GHOSTAPI_CUSTOMERS", "A text file with one known customer on each line"],
   ["GHOSTAPI_DELIVER_TO", "Address that gets every filed record of the network printer"],
   ["GHOSTAPI_DELIVER_SECRET", "Signs those records. Needed as soon as there is an address"],
@@ -148,8 +151,62 @@ curl localhost:8000/v1/openapi.json -H "Authorization: Bearer $TOKEN"`}</pre>
   --header "Authorization: Bearer $TOKEN"`}</pre>
         <p>
           The agent gets one search tool for each kind of document, such as <code>find_invoice</code>, and{" "}
-          <code>list_pages_that_wait_for_a_person</code>. The tools only read. Every answer says how many pages are held
-          and therefore missing.
+          <code>list_pages_that_wait_for_a_person</code>. Every answer says how many pages are held and therefore
+          missing. If GhostAPI has learned to enter something, there is also a tool such as <code>enter_invoice</code>.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "enter",
+    title: "Enter something",
+    body: (
+      <>
+        <p>
+          If your program runs at a terminal, GhostAPI can also type into it. It needs a small server that opens the
+          program for each connection, with 80 columns and 24 rows. The first line it gets says which books to open:{" "}
+          <code>practice</code> for a copy, or <code>books</code> for the real ones.
+        </p>
+        <pre>{`#!/bin/sh
+# door.sh, started by: socat TCP-LISTEN:2323,reuseaddr,fork EXEC:./door.sh,pty,setsid,ctty,rawer
+IFS= read -r books
+stty rows 24 cols 80
+case $books in
+  practice) cd /srv/practice-copy ;;
+  books) cd /srv/books ;;
+  *) exit 1 ;;
+esac
+export BOOKS=$books TERM=linux
+exec ./your-program`}</pre>
+        <p>
+          What the program prints goes to port 9100 as before. A job from the copy has to begin with{" "}
+          <code>{`<ESC>%-12345X@PJL JOB NAME="practice"`}</code> and a line break, so that it is never taken for a real
+          document.
+        </p>
+        <p>
+          A task file tells the agents what a colleague would tell a new one, and gives them some examples that the copy
+          accepts. Its <code>reference</code> has to be a field of the program that is printed. GhostAPI writes a word
+          there that no other entry has, and finds its own entries by it.
+        </p>
+        <pre>{`{
+  "document": "invoice",
+  "advice": "In the menu choose 1. Leave the discount as it is.",
+  "again": "In the menu choose 2 and type the number.",
+  "examples": [
+    {"customer": "C101", "reference": "TEST-1", "date": "2026-12-14",
+     "lines": [{"item": "Brake pads", "quantity": 2, "unit_price": "145.50"}]}
+  ]
+}`}</pre>
+        <p>
+          Five examples with different values and one to four lines work well. Open the desk of the printer, go to Enter
+          and let the agents practise. Then read what they learned and approve it. From then on code does the typing:
+        </p>
+        <pre>{`curl localhost:8000/v1/invoice -H "Authorization: Bearer $TOKEN" \\
+  -H "Idempotency-Key: order-70812" --json @invoice.json`}</pre>
+        <p>
+          Send the same key again to ask how it went, as often as you like. It is never entered twice. <code>done</code>{" "}
+          means that the printout shows every value. If <code>waits_for_a_person</code> is true, the{" "}
+          <code>message</code> says what to look at.
         </p>
       </>
     ),
@@ -204,6 +261,10 @@ def is_from_ghostapi(secret: str, body: bytes, header: str) -> bool:
         <li>
           Some values have nothing on the page to confirm them, such as an invoice number. If one is changed before it
           is printed, nobody can tell. <a href="#/layouts">What it learned</a> shows this for each value.
+        </li>
+        <li>
+          It types into programs with a text screen of 80 by 24, not into windows. A value that is never printed cannot
+          be proven, so a person looks at such an entry.
         </li>
         <li>Models judge remarks, and models can be wrong. What code has stopped, they cannot release.</li>
       </ul>
