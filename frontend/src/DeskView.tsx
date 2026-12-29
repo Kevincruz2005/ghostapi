@@ -137,7 +137,7 @@ export function DeskView({ desk, open, onOpen, program, onProgram, version, onUp
               </>
             ) : (
               <div className="empty-tray">
-                <p>The printer is waiting. Press Print in MediBill, or open one of the pages below.</p>
+                <p>The printer is waiting. Print something, or open one of the pages below.</p>
               </div>
             )}
           </div>

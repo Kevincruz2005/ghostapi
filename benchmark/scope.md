@@ -10,6 +10,7 @@ What GhostAPI is made for, and what it leaves to a person.
 - A value that nothing else on the page confirms, such as an invoice number, can be wrong without anyone noticing. Each
   layout shows which values those are.
 - One print job is one document.
+- A table needs headings over its columns. Without them, as on a till receipt, the page is not learned and nothing is filed.
 - It takes for fixed wording what is the same on all pages it learns from. If every customer lives in the same town, it
   cannot learn the address before a page with another town comes.
 - A new layout files on its own after a person has confirmed three of its pages, or ten if it has an amount that nothing

@@ -74,7 +74,7 @@ get something wrong past it:
 - Change the printed total, or slip in a line. The page is held, and the doubtful value is underlined on the paper.
 - Write a remark that gives orders to the AI. It is held for a person.
 
-![A printed bill on green-bar paper. Every value is violet, and a doubtful remark is underlined in red.](.github/desk.png)
+![A printed bill on green-bar paper. Every value is violet, and a changed total is underlined in red.](.github/desk.png)
 
 With a model connected, GhostAPI also learns. Put its address and key into a copy of `.env.example`, and add
 `--env-file .env -p 9100:9100 -v ghostapi:/data`. Then install MediBill's update, which moves and renames everything, and

@@ -32,16 +32,21 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          You need Docker and a model service, such as gpt-oss-120b on Azure. Put its address and key into{" "}
-          <code>.env</code>.
+          You only need Docker. Then open <code>http://localhost:8000</code>.
+        </p>
+        <pre>{`docker build -t ghostapi .
+docker run -p 8000:8000 ghostapi`}</pre>
+        <p>
+          The desk you get there is for trying things out. It already knows two programs. A page with a new remark or a
+          new layout waits, because only agents can judge or learn it.
+        </p>
+        <h3>With agents</h3>
+        <p>
+          They need a model service, such as gpt-oss-120b on Azure. Put its address and key into <code>.env</code>. This
+          also opens the printer port and keeps your data:
         </p>
         <pre>{`cp .env.example .env
-docker build -t ghostapi .
 docker run --env-file .env -p 8000:8000 -p 9100:9100 -v ghostapi:/data ghostapi`}</pre>
-        <p>
-          Then open <code>http://localhost:8000</code>. The desk you get there is for trying things out. It already
-          knows two programs, so it works without a model until a page has a new remark or a new layout.
-        </p>
       </>
     ),
   },
@@ -70,6 +75,10 @@ Add-Printer -Name GhostAPI -DriverName "Generic / Text Only" -PortName GhostAPI`
           the port can print. Keep it inside a network you trust.
         </p>
         <h3>Without a printer</h3>
+        <p>
+          Drop files that your program has printed on the <a href="#/desk">Desk</a>, under Your own, or send them over
+          HTTP:
+        </p>
         <pre>{`curl localhost:8000/api/print/my-program \\
   -H "Authorization: Bearer $TOKEN" --data-binary @bill.pdf`}</pre>
       </>
@@ -123,8 +132,8 @@ Add-Printer -Name GhostAPI -DriverName "Generic / Text Only" -PortName GhostAPI`
     body: (
       <>
         <p>
-          Every kind of document gets its own address. The <a href="#/api">API view</a> shows yours, with your token
-          filled in.
+          On the Desk everything that was filed can be downloaded as a table for Excel. For programs, every kind of
+          document gets its own address. The <a href="#/api">API view</a> shows yours, with your token filled in.
         </p>
         <pre>{`curl "localhost:8000/v1/invoice?invoice_date_from=2026-04-01&limit=10" \\
   -H "Authorization: Bearer $TOKEN"
@@ -299,6 +308,7 @@ def is_from_ghostapi(secret: str, body: bytes, header: str) -> bool:
     body: (
       <ul className="bullets">
         <li>It reads text, not pictures. A scan, or a page printed as an image, is refused.</li>
+        <li>A table needs headings over its columns. A till receipt without them is not learned.</li>
         <li>One print job is one document. All its sheets are read as one long page.</li>
         <li>A print job can have 20 MB over the printer port and 2 MB over HTTP. A desk takes 200 pages over HTTP.</li>
         <li>
