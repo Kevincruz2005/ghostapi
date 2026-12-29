@@ -20,10 +20,11 @@ GhostAPI gives such a program both halves of an API. Nothing in the program is c
 | A shop with a new web store and an old accounting program | Someone types every sale into the old program | The store sends the invoice, and it is entered exactly once |
 | A clinic whose billing program can only print | Someone reads the bills and types them into another system | Every printed bill becomes a checked record that other software can use |
 
-![An invoice from GnuCash, entered into the COBOL program ACAS by GhostAPI. The line dropped right after the key that saves, and the invoice that ACAS printed proves that it is there once.](.github/bridge.png)
+![GnuCash prints an invoice. GhostAPI types it into the green screen of the COBOL program ACAS. The line drops right after the key that saves, GhostAPI asks ACAS what it has, and the invoice that ACAS prints proves that it is there once.](.github/demo.gif)
 
-Here an invoice goes from GnuCash into ACAS, an accounting system in COBOL that goes back to 1976. The line was cut right
-after the key that saves. GhostAPI did not guess: it asked ACAS what it had, found the invoice, and typed nothing twice.
+A real run, played at one and a half times the speed. An invoice goes from GnuCash into ACAS, an accounting system in COBOL
+that goes back to 1976. The line was cut right after the key that saves. GhostAPI did not guess: it asked ACAS what it had,
+found the invoice, and typed nothing twice.
 
 ## Today a garage, next the mainframe
 
