@@ -202,6 +202,9 @@ async function call<T>(path: string, options: RequestInit = {}): Promise<T> {
   } catch {
     throw new Refused("GhostAPI cannot be reached. Check your connection and try again.");
   }
+  // Everything GhostAPI says is JSON, so this is a web host or a proxy with nothing behind it.
+  if (response.status !== 204 && !response.headers.get("content-type")?.includes("json"))
+    throw new Refused("The server behind this page does not answer. The rest of the site works without it.");
   if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;
   const body = (await response.json().catch(() => ({}))) as { detail?: unknown };
   throw new Refused(typeof body.detail === "string" ? body.detail : `The request failed (${response.status}).`);
