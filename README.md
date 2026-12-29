@@ -34,9 +34,10 @@ changed after printing: a total, a line amount, an added line, an unknown custom
 five of every six something went wrong on the way: a key was lost, a key arrived twice, the line dropped while typing or
 at the key that saves, or the printer lost the page. ACAS's own file was the judge, value by value.
 
-| | In the books exactly once, every value right | Tokens an invoice |
-| --- | --- | --- |
-| **GhostAPI** | **48 of 48** | **0** |
+| | In the books once, every value right | Called done, but wrong or missing | Tokens an invoice | Seconds an invoice |
+| --- | --- | --- | --- | --- |
+| **GhostAPI** | **48 of 48** | **0** | **0** | **10** |
+| The same model types alone | 16 of 48 | 14 | 197,864 | 178 |
 
 The model is always gpt-oss-120b, and the rules were committed before each run. [How reading was
 measured](benchmark), [how entering was measured](benchmark/acas).
