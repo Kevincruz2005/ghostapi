@@ -13,6 +13,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 LONGEST = 8000  # tokens in one answer, including the reasoning before it
+SHORT = 2000  # the same for questions that need little thought; an agent that goes on longer has lost its way
 TEMPERATURE = 0.2  # at the default of 1 some answers never end
 log = logging.getLogger(__name__)
 Answer = TypeVar("Answer", bound=BaseModel)
@@ -104,7 +105,8 @@ class Model(Asks):
         Several answers to one question cost the question only once. A service that cannot do that is asked again.
         """
         body = {
-            "model": self.name, "messages": messages, "reasoning_effort": effort, "max_completion_tokens": LONGEST,
+            "model": self.name, "messages": messages, "reasoning_effort": effort,
+            "max_completion_tokens": SHORT if effort == "low" else LONGEST,
             "temperature": temperature, "n": count,
             "response_format": {"type": "json_schema", "json_schema": {
                 "name": shape.__name__, "strict": True, "schema": strict(shape.model_json_schema())}},
