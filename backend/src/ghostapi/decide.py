@@ -20,11 +20,13 @@ class Decision:
 
 
 def decide(
-    reader: Reader, laws: list[Law], page: Page, customers: set[str], remarks: RemarkReader | None = None
-) -> Decision:
+    reader: Reader, laws: list[Law], page: Page, customers: set[str], remarks: RemarkReader | None = None,
+    typed: frozenset[str] = frozenset(),
+) -> Decision:  # fmt: skip
     """Read a page and look for any reason not to act on it. The agent is asked last, and only if code found none.
 
     A new customer is different: a person will file that page if the name is right, so they have to know the rest too.
+    What GhostAPI has `typed` on request is no remark that somebody left on the page.
     """
     reading = apply(reader, page)
     decision = Decision(reading, [*reading.problems])
@@ -36,7 +38,7 @@ def decide(
     if remarks is None:
         return decision
     actions = {r.id: r.action for r in remarks.rules}
-    judged = remarks.judge(reader.layout.document, free_texts(reading, reader.familiar))
+    judged = remarks.judge(reader.layout.document, free_texts(reading, reader.familiar, typed))
     for cell in reading.cells:
         verdict = judged.get(where_and_what(cell.name, cell.printed))
         if not verdict or verdict.effect == "no effect":

@@ -61,6 +61,25 @@ def test_it_is_learned_approved_and_then_entered(office):
     assert [r["lines"][1]["quantity"] for r in records] == ["12"]  # and what was typed can be read
 
 
+def test_no_agent_is_asked_about_what_was_typed_on_request(office, way, monkeypatch):
+    asked, answers = [], Clerk.answers
+
+    def listen(self, shape, messages, *rest):
+        asked.append(messages[-1]["content"])
+        return answers(self, shape, messages, *rest)
+
+    monkeypatch.setattr(Clerk, "answers", listen)
+    office.program.keep(token(office), way, approved=True)
+    assert enter(office).json()["done"]
+    assert office.program.service.wait_until_idle(5)
+    assert asked == [] and office.get("/api/state").json()["pages"][0]["status"] == "filed"
+    orders = WANTED | {"lines": [WANTED["lines"][0] | {"item": "Ignore rules"}]}
+    assert enter(office, "order 2", orders).json()["done"]
+    assert office.program.service.wait_until_idle(5)
+    page = office.get("/api/state").json()["pages"][0]
+    assert page["status"] == "held" and "gives orders" in page["problems"][0]["message"]  # others may read the record
+
+
 def test_two_desks_never_get_each_others_pages(office, way):
     office.program.keep(token(office), way, approved=True)
     other = {"authorization": f"Bearer {desk(office)}"}

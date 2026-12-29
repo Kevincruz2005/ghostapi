@@ -20,6 +20,7 @@ from typing import Any
 from .attack import protection
 from .capture import page_from_job
 from .decide import Decision, decide
+from .enter import REFERENCE
 from .laws import Law, mine
 from .learn import MIN_PAGES, CannotLearn, learn, unguarded
 from .llm import Answer, Asks, Model, ModelError
@@ -170,12 +171,20 @@ class Service:
             self._again(workspace, "ambiguous")
         remarks = self._remarks(workspace)
         try:
-            decision = decide(reader, laws, page, self._customers(workspace), remarks)
+            decision = decide(reader, laws, page, self._customers(workspace), remarks, self._typed(workspace, page))
         except ModelError as error:
             decision = decide(reader, laws, page, self._customers(workspace))
             decision.problems.append(Problem("no agent", f"The remarks on this page could not be judged. {error}"))
         self._remember(workspace, remarks)
         self._settle(workspace, row, layout, decision)
+
+    def _typed(self, workspace: str, page: Page) -> frozenset[str]:
+        """The texts of the request that this page proves, if it carries the reference of one."""
+        printed = {word.text for word in page.words}
+        requests = self.store.find("request", workspace=workspace)
+        wanted = [r["wanted"] for r in requests if r["wanted"][REFERENCE] in printed]
+        values = [v for w in wanted for part in [w, *w.get("lines", [])] for v in part.values()]
+        return frozenset(" ".join(v.split()) for v in values if isinstance(v, str))
 
     def _settle(self, workspace: str, row: dict[str, Any], layout: dict[str, Any], decision: Decision) -> None:
         cells = [asdict(c) for c in decision.reading.cells]

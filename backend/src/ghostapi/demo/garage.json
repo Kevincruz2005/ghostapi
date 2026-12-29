@@ -1329,6 +1329,78 @@
    "effect": "no effect",
    "reason": "The line only describes a product (engine oil) and contains no information about payment, cancellation, condition, or any other filing\u2011relevant issue.",
    "rule": null
+  },
+  {
+   "text": "customer address: 19 Hillcrest Avenue Nagpur Maharashtra 440012",
+   "effect": "no effect",
+   "reason": "The line only gives the customer's address; it does not indicate anything about payment, validity, or conditions for filing the invoice.",
+   "rule": null
+  },
+  {
+   "text": "customer address: 33 Temple Street Mysuru Karnataka 570004",
+   "effect": "no effect",
+   "reason": "The line is merely a customer address and does not mention any condition, amount, date, recipient or other factor that would affect filing the page.",
+   "rule": null
+  },
+  {
+   "text": "customer address: 26 Station Road Thrissur Kerala 680001",
+   "effect": "no effect",
+   "reason": "The line only provides the customer\u2019s address; it gives no information about whether, when, to whom, or for how much the page should be counted.",
+   "rule": null
+  },
+  {
+   "text": "customer address: 40 Park Lane Hubballi Karnataka 580020",
+   "effect": "no effect",
+   "reason": "The entry is only a customer address, which does not indicate any condition about when, to whom, or for how much the page counts.",
+   "rule": null
+  },
+  {
+   "text": "customer address: 47 Quay Street Kochi Kerala 682010",
+   "effect": "no effect",
+   "reason": "The line only records the customer\u2019s address; it does not indicate any condition, dispute, cancellation, or other factor that would affect filing the page.",
+   "rule": null
+  },
+  {
+   "text": "customer address: 12 Old Mill Lane Madurai Tamil Nadu 625001",
+   "effect": "no effect",
+   "reason": "It only records the customer's address, which does not affect whether the invoice page should be filed.",
+   "rule": null
+  },
+  {
+   "text": "customer address: 75 Temple Street Nagpur Maharashtra 440012",
+   "effect": "no effect",
+   "reason": "The entry only provides a customer address; it does not indicate anything about payment, timing, recipient, amount, or any condition that would affect filing the invoice page.",
+   "rule": null
+  },
+  {
+   "text": "customer address: 61 Hillcrest Avenue Salem Tamil Nadu 636007",
+   "effect": "no effect",
+   "reason": "The line only gives the customer's address, which does not indicate any amount, date, recipient, or condition for filing the invoice page.",
+   "rule": null
+  },
+  {
+   "text": "customer address: 68 Station Road Madurai Tamil Nadu 625001",
+   "effect": "no effect",
+   "reason": "An address line only reports a location and does not indicate any condition, cancellation, or need for further clarification regarding the invoice.",
+   "rule": null
+  },
+  {
+   "text": "customer address: 82 Park Lane Thrissur Kerala 680001",
+   "effect": "no effect",
+   "reason": "The line only provides the customer\u2019s address, which does not influence whether the invoice page should be filed.",
+   "rule": null
+  },
+  {
+   "text": "customer address: 89 Quay Street Mysuru Karnataka 570004",
+   "effect": "no effect",
+   "reason": "The line only provides the customer\u2019s address, which does not indicate anything about payment, validity, or conditions for filing the invoice page.",
+   "rule": null
+  },
+  {
+   "text": "customer address: 54 Old Mill Lane Pune Maharashtra 411002",
+   "effect": "no effect",
+   "reason": "The line only supplies the customer's address; it does not indicate any condition, dispute, cancellation, or other factor that would affect filing the invoice.",
+   "rule": null
   }
  ]
 }

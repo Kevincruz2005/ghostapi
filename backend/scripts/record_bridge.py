@@ -7,6 +7,7 @@ TERMINAL is host:port of ACAS, and PRINTER is where it sends its pages, as in be
 import json
 import sys
 import threading
+import time
 from pathlib import Path
 
 from record_demo import keep
@@ -14,6 +15,7 @@ from record_demo import keep
 from ghostapi import demo
 from ghostapi.bridge import Between, Bridge
 from ghostapi.capture import PrinterServer, page_from_job
+from ghostapi.enter import OPEN, REFERENCE
 from ghostapi.llm import Model
 from ghostapi.program import Program
 from ghostapi.reader import Reader, apply
@@ -28,7 +30,7 @@ OFFERED = 6
 def main(corpus: Path, terminal: str, printer: str) -> None:
     (host, port), (printer_host, printer_port) = (a.rsplit(":", 1) for a in (terminal, printer))
     service = Service(Store(), Model.from_env())
-    program = Program(service, "acas", (host, int(port)), shared=True)
+    program = Program(service, "acas", (host, int(port)), demo.task(), shared=True)
     bridge = Bridge(service, program, Between(source=demo.GARAGE, tables=demo.tables()))
     server = PrinterServer(program.printed, printer_host, int(printer_port))
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -53,6 +55,13 @@ def main(corpus: Path, terminal: str, printer: str) -> None:
     for sample in demo.samples(garage=True):  # so that every text on them has been judged once
         service.receive("garage", demo.GARAGE, demo.sample(sample["name"]) or b"")
     assert service.wait_until_idle(60)
+    for number, account in enumerate(demo.accounts()):  # and what ACAS prints about each customer
+        wanted = program.task.examples[0] if program.task else {}
+        wanted = {k: v for k, v in wanted.items() if k != REFERENCE} | {"account_number": account}
+        program.enter("garage", f"customer {number}", wanted)
+    while any(r["state"] in OPEN for r in service.store.find("request", workspace="garage")):
+        time.sleep(1)
+    assert service.wait_until_idle(120)
     remarks = [
         {k: v for k, v in r.items() if k != "workspace"} for r in service.store.find("remark", workspace="garage")
     ]

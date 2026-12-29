@@ -50,6 +50,8 @@ def tables() -> dict[str, dict[str, str]]:
 def teach(program: Program, workspace: str) -> None:
     """Give a new desk what was learned before on a practice copy, so that a visitor can enter something at once."""
     program.service.open(workspace, [*accounts().values()])
+    for remark in json.loads(HERE.joinpath("garage.json").read_text())["remark"]:  # judged once by an agent
+        program.service.store.add("remark", workspace=workspace, **remark)
     program.keep(workspace, Way.model_validate_json(HERE.joinpath("way.json").read_text()), approved=True)
 
 
@@ -57,8 +59,6 @@ def connect(bridge: Bridge, workspace: str) -> None:
     """The same for the way from GnuCash into the accounting program."""
     learned = json.loads(HERE.joinpath("garage.json").read_text())
     bridge.service.store.add("layout", workspace=workspace, created=now(), **learned["layout"])
-    for remark in learned["remark"]:
-        bridge.service.store.add("remark", workspace=workspace, **remark)
     bridge.keep(workspace, Plan.model_validate(learned["plan"]), approved=True)
 
 
