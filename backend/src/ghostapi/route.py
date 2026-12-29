@@ -16,6 +16,7 @@ from .terminal import Field, LineDropped, Screen, Terminal
 from .values import candidates, show
 
 ENTER, TAB, ESCAPE = "\r", "\t", "\x1b"
+ECHO = 0.03  # seconds without a sign after which a program has shown what was typed
 MESSAGES = 40  # a program can complain once for every record that it writes
 Wanted = dict[str, Any]  # what someone wants entered: plain values, and `lines` with one dictionary for each line
 
@@ -130,13 +131,20 @@ def take(terminal: Terminal, step: Step, value: Any = None) -> None:
 
 
 def _shows(terminal: Terminal, step: Step, text: str) -> str:
-    """What stands in the field once the program has shown what was typed."""
-    seen = ""
+    """What stands in the field once the program has shown everything that was typed.
+
+    Half a date in front of the end of an older one can look right for a moment. So the text has to stay, and longer if
+    the cursor has not come to the end of it, as in a field that is shorter than it looks.
+    """
+    seen, before, same = "", None, 0
     for _ in range(20):
-        line = terminal.look(quiet=0.03).lines[step.row]
-        seen = line[step.column : step.column + len(text)]
-        if seen == text or terminal.closed:
+        screen = terminal.look(quiet=ECHO)
+        seen = screen.lines[step.row][step.column : step.column + len(text)]
+        same = same + 1 if screen == before else 0
+        at_end = len(text) > 1 and screen.column >= step.column + len(text) - 1
+        if terminal.closed or (seen == text and same >= (1 if at_end else 4)):
             break
+        before = screen
     return seen
 
 

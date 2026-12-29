@@ -4,8 +4,8 @@ import pytest
 from clerk import EXAMPLES, CarelessClerk
 from conftest import learn
 
-from ghostapi.route import DoesNotFit, typed
-from ghostapi.terminal import Field
+from ghostapi.route import DoesNotFit, OffRoute, Step, take, typed
+from ghostapi.terminal import Field, Screen
 
 
 def test_the_way_is_learned_on_a_practice_copy(way):
@@ -44,3 +44,26 @@ def test_a_value_takes_the_form_that_the_field_shows(value, width, shown, expect
 def test_what_does_not_fit_is_never_changed_to_fit(value, width, shown):
     with pytest.raises(DoesNotFit):
         typed(value, Field(0, 0, width, shown))
+
+
+def test_half_a_date_before_the_end_of_an_older_one_is_not_taken_for_the_new_one():
+    class Slow:
+        """Shows key after key, and one of them arrived twice."""
+
+        closed = False
+        shown = iter(["29/12/2026", "07/12/2026", "07/12/2026", "07/12/2006", "07/12/2006"])
+        column = iter([0, 8, 8, 9, 9])
+        last = ("", 0)
+
+        def look(self, quiet=None, until=None):
+            self.last = next(self.shown, self.last[0]), next(self.column, self.last[1])
+            return Screen(lines=(f"Date: [{self.last[0]}]",), row=0, column=7 + self.last[1])
+
+        screen = look
+
+        def send(self, keys):
+            pass
+
+    step = Step(title="Date:", label="Date:", row=0, column=7, width=10, shown="29/12/2026", value="date", key="\r")
+    with pytest.raises(OffRoute, match="07/12/2006"):
+        take(Slow(), step, "2026-12-07")  # type: ignore[arg-type]
