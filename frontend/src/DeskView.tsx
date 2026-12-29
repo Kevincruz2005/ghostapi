@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import * as api from "./api.ts";
 import type { Desk, PageDetail } from "./api.ts";
 import { Banner } from "./Banner.tsx";
+import { csvOf, download } from "./csv.ts";
 import { GnuCash } from "./old/GnuCash.tsx";
 import type { Version } from "./old/medibill.ts";
 import { OldProgram } from "./old/OldProgram.tsx";
 import { Outcome, Record } from "./Outcome.tsx";
 import { OwnFile } from "./OwnFile.tsx";
 import { Legend, Sheet } from "./Sheet.tsx";
-import { STATUS, title, who } from "./words.ts";
+import { count, STATUS, title, who } from "./words.ts";
 
 export type Program = "medibill" | "gnucash" | "own";
 
@@ -160,7 +161,14 @@ export function DeskView({ desk, open, onOpen, program, onProgram, version, onUp
       </div>
 
       <nav className="stack" aria-label="Pages printed so far">
-        <h2>Printed so far</h2>
+        <div className="stack-head">
+          <h2>Printed so far</h2>
+          {desk.filed.length > 0 && (
+            <button onClick={() => download("records.csv", csvOf(desk.filed))}>
+              Download {count(desk.filed.length, "record")} for Excel
+            </button>
+          )}
+        </div>
         <ul>
           {desk.pages.map((p) => (
             <li key={p.id}>
