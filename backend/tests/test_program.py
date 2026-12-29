@@ -9,7 +9,7 @@ from test_mcp import HEADERS
 
 from ghostapi import api, demo
 from ghostapi.program import Program, Task
-from ghostapi.service import Service
+from ghostapi.service import PRINTER_DESK, Service
 from ghostapi.store import Store
 from ghostapi.terminal import Screen
 
@@ -78,17 +78,26 @@ def test_a_job_for_a_company_that_nobody_knows_is_dropped(office):
     assert office.program.service.store.count("page") == 0
 
 
-def test_the_plug_can_be_pulled_and_every_screen_is_kept(office, way):
+@pytest.mark.parametrize(
+    ("fault", "note"),
+    [
+        ("typing", "The last key was not pressed"),
+        ("saving", "Not sure whether"),
+        ("printer", "The printer gave nothing out"),
+    ],
+)
+def test_a_visitor_can_let_something_go_wrong(office, way, monkeypatch, fault, note):
+    office.program.typist.patience = 0.5
     office.program.keep(token(office), way, approved=True)
-    office.post("/v1/invoice", json=WANTED, headers={"idempotency-key": "order 1"})
-    end = time.monotonic() + 5
-    while not office.post("/api/line/drop").json()["dropped"] and time.monotonic() < end:
-        time.sleep(0.02)
+    assert enter(office, "before").json()["done"]
+    office.post("/api/fault", json={"fault": fault})
     row = enter(office).json()
     assert row["done"]
     assert [e["reference"] for e in office.old.books.values()].count(row["reference"]) == 1
-    screens = office.get("/api/requests/1/screens").json()
-    assert any("NEW INVOICE" in s["lines"][0] for s in screens)
+    seen = office.get(f"/api/requests/{row['request']}/screens").json()
+    assert any("NEW INVOICE" in s["lines"][0] for s in seen if "lines" in s)
+    notes = [s["note"] for s in seen if "note" in s]
+    assert any(note in n for n in notes), notes
 
 
 def test_an_agent_can_enter_a_document_with_one_call(office, way):
@@ -129,6 +138,21 @@ def test_many_calls_with_one_key_are_one_entry(office, way):
 def test_another_program_is_never_used_before_a_person_approved_it(office):
     assert enter(office).status_code == 404
     assert "document" not in office.get("/api/state").json()["way"]
+
+
+def test_only_the_desk_of_the_printer_may_use_a_real_program(hurry, way, monkeypatch):
+    monkeypatch.setattr(demo, "customers", list)
+    old = OldProgram(lambda job: program.printed(job), shared=True)
+    program = Program(Service(Store(), Clerk(), patience=0), "billing", old.address)  # type: ignore[arg-type]
+    with TestClient(api.create_app(program.service, program=program, printer_token="secret")) as client:
+        program.service.open(PRINTER_DESK, [])
+        program.keep(PRINTER_DESK, way, approved=True)
+        client.headers["authorization"] = f"Bearer {desk(client)}"
+        assert client.get("/api/state").json()["way"] is None
+        assert enter(client).status_code == client.post("/api/way/approve").status_code == 404
+        client.headers["authorization"] = "Bearer secret"
+        assert enter(client).json()["done"]
+    old.stop()
 
 
 def test_a_page_on_another_address_may_send_entries(office):

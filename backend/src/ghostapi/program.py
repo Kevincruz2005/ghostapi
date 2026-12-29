@@ -1,7 +1,8 @@
 """The old program that GhostAPI may use at a terminal, with its practice copy and its printer.
 
-One terminal server can serve many companies. Then the first line that is sent names the company, and each print job
-says at its top for which company it is, as printer drivers do.
+The terminal server is told on the first line whose books to open: `books`, `practice` for a copy of them, or, if every
+workspace has a company of its own, that company. A print job says at its top from whose books it comes, as printer
+drivers do.
 """
 
 import hashlib
@@ -11,7 +12,7 @@ import re
 import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -31,7 +32,8 @@ log = logging.getLogger(__name__)
 
 AT_ONCE = 6  # terminals in use side by side
 JOB_NAME = re.compile(rb'\A\s*\x1b%-12345X@PJL JOB NAME="([\w-]{1,80})"\r?\n')
-PRACTICE = "practice"
+BOOKS, PRACTICE = "books", "practice"
+Fault = Literal["none", "typing", "saving", "printer"]  # when the line drops, or that a page is lost
 
 
 class Task(BaseModel):
@@ -56,15 +58,28 @@ class Program:
         self._given: set[int] = set()  # requests that a worker has been given
         self._asking = threading.Lock()
         self._lines: dict[str, Terminal] = {}
+        self._faults: dict[str, Fault] = {}
+        self.typist.after_final = lambda workspace: self._cut(workspace, "saving")
 
     # The program and its printer
 
     def _company(self, workspace: str) -> str:
         """The token of a workspace is a secret, so its company has another name."""
-        return hashlib.sha256(workspace.encode()).hexdigest()[:24] if self.shared else ""
+        return hashlib.sha256(workspace.encode()).hexdigest()[:24] if self.shared else BOOKS
+
+    def serves(self, workspace: str) -> bool:
+        """Anybody can open a desk, but only the desk of the printer may use the real program."""
+        return self.shared or workspace == PRINTER_DESK
 
     def _terminal(self, workspace: str, watch: Any) -> Terminal:
-        self._lines[workspace] = Terminal(self.address, watch, self._company(workspace))
+        def seen(screen: Screen) -> None:
+            watch(screen)
+            row = self.service.store.one("request", workspace=workspace, state="typing")
+            if row and str(next(iter(row["wanted"]["lines"][0].values()))) in screen.text():
+                self._cut(workspace, "typing")
+
+        armed = self._faults.get(workspace) == "typing"
+        self._lines[workspace] = Terminal(self.address, seen if armed else watch, self._company(workspace))
         return self._lines[workspace]
 
     def printed(self, job: bytes) -> None:
@@ -73,12 +88,17 @@ class Program:
         name = named[1].decode() if named else ""
         if name.startswith(PRACTICE):
             return self._practice[name.removeprefix(PRACTICE)].put(job[named.end() :] if named else job)
-        desks = self.service.store.find("workspace") if name else []
-        workspace = next((d["id"] for d in desks if self._company(d["id"]) == name), None if name else PRINTER_DESK)
+        workspace = PRINTER_DESK if name in ("", BOOKS) else None
+        if self.shared and name:
+            desks = [d["id"] for d in self.service.store.find("workspace")]
+            workspace = next((desk for desk in desks if self._company(desk) == name), None)
         if workspace is None:
             log.warning("a print job names a company that nobody uses")
             return
         job = job[named.end() :] if named else job
+        if self._faults.get(workspace) == "printer":
+            self._faults[workspace] = "none"
+            return
         if not self.typist.takes_paper(workspace, job):
             self.service.receive(workspace, self.name if name else "printer", job)
 
@@ -118,13 +138,16 @@ class Program:
         except Exception:
             log.exception("request %s stopped", number)
 
-    def cut(self, workspace: str) -> bool:
-        """Drop the line in the middle of the work, to see what happens then."""
-        terminal = self._lines.get(workspace)
-        if terminal is None or terminal.closed:
-            return False
-        terminal.hang_up()
-        return True
+    # What can go wrong, on request
+
+    def arm(self, workspace: str, fault: Fault) -> None:
+        self._faults[workspace] = fault
+
+    def _cut(self, workspace: str, fault: Fault) -> None:
+        """Drop the line now if that was asked for. It happens once."""
+        if self._faults.get(workspace) == fault:
+            self._faults[workspace] = "none"
+            self._lines[workspace].hang_up()
 
     # Learning
 
@@ -135,6 +158,7 @@ class Program:
         if workspace in self._learning:
             raise Refused("It is practising already")
         self._learning.add(workspace)
+        self.typist.screens[workspace].clear()
         self._workers.submit(self._learn, workspace, self.task)
 
     def learning(self, workspace: str) -> bool:
@@ -151,18 +175,22 @@ class Program:
 
         def tell(screen: Screen, what: str) -> None:
             self.typist.saw(workspace, 0, screen)
+            say(what)
+
+        def say(what: str) -> None:
             self._tell(workspace, what)
+            self.typist.saw(workspace, 0, what)
 
         try:
             way = practise(self.service.agent(workspace), lambda: Terminal(self.address, greeting=PRACTICE + company),
                            paper, task.document, task.advice, task.again, task.examples, tell)  # fmt: skip
             self.keep(workspace, way)
-            self._tell(workspace, f"Learned how to enter one {task.document}. A person has to approve it")
+            say(f"Learned how to enter one {task.document}. A person has to approve it")
         except (CannotFind, CannotLearn, ModelError, LineDropped, OffRoute, DoesNotFit, OSError) as error:
-            self._tell(workspace, f"Could not learn it. {error}")
+            say(f"Could not learn it. {error}")
         except Exception:
             log.exception("practising failed")
-            self._tell(workspace, "Practising stopped because of an error")
+            say("Practising stopped because of an error")
         finally:
             self._learning.discard(workspace)
 

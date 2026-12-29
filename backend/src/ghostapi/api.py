@@ -28,7 +28,7 @@ from .llm import Model, ModelError
 from .mcp import PrintedRecords
 from .page import join
 from .practice import Way, approved_ways
-from .program import Program, Task
+from .program import Fault, Program, Task
 from .reader import apply
 from .records import MOST, public, search
 from .remarks import Action
@@ -45,6 +45,10 @@ log = logging.getLogger(__name__)
 
 class DecisionBody(BaseModel):
     action: Action
+
+
+class FaultBody(BaseModel):
+    fault: Fault
 
 
 class DateBody(BaseModel):
@@ -229,7 +233,7 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
 
     def way_of(workspace: str) -> dict[str, Any] | None:
         """What a person has to know before they approve how something is entered."""
-        if program is None:
+        if program is None or not program.serves(workspace):
             return None
         row = store.one("way", workspace=workspace, program=program.name)
         shown = {"program": program.name, "practising": program.learning(workspace), "can_practise": bool(program.task)}
@@ -238,42 +242,42 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
         way = Way.model_validate(row["learned"])
         return shown | {
             "document": way.document, "approved": row["approved"], "example": way.example,
-            "accounts": demo.accounts(), "links": way.links.model_dump(),
+            "accounts": demo.accounts() if program.demo else None, "links": way.links.model_dump(),
             "always_typed": way.always_typed(), "most_lines": way.enter.most_lines,
             "steps": len(way.enter.before) + len(way.enter.line) + len(way.enter.after) + len(way.enter.leaving),
         }  # fmt: skip
 
-    def connected() -> Program:
-        if program is None:
+    def connected(workspace: str) -> Program:
+        if program is None or not program.serves(workspace):
             raise HTTPException(404, "No program is connected to a terminal")
         return program
 
     @app.post("/api/way/practise", status_code=202)
     def practise_now(workspace: Workspace) -> None:
         """Let the agents find out how to enter something, on the practice copy."""
-        connected().learn(workspace)
+        connected(workspace).learn(workspace)
 
     @app.post("/api/way/approve", status_code=204)
     def approve_way(workspace: Workspace) -> None:
-        connected().approve(workspace)
+        connected(workspace).approve(workspace)
 
     @app.get("/api/requests/{number}/screens")
     def screens(number: int, workspace: Workspace, after: int = 0) -> list[dict[str, Any]]:
         """What the program showed while this request was entered, or while practising if the number is 0."""
         return [
-            {"at": at, "lines": s.lines, "row": s.row, "column": s.column}
-            for at, request, s in list(connected().typist.screens[workspace])
+            {"at": at, "note": s} if isinstance(s, str) else {"at": at, **asdict(s)}
+            for at, request, s in list(connected(workspace).typist.screens[workspace])
             if request == number and at > after
         ]
 
     @app.post("/api/requests/{number}/again", status_code=202)
     def look_again(number: int, workspace: Workspace) -> None:
-        connected().look_again(workspace, number)
+        connected(workspace).look_again(workspace, number)
 
-    @app.post("/api/line/drop")
-    def drop_line(workspace: Workspace) -> dict[str, bool]:
-        """Pull the plug while something is typed, to see that nothing is lost or entered twice."""
-        return {"dropped": connected().cut(workspace)}
+    @app.post("/api/fault", status_code=204)
+    def arm_fault(body: FaultBody, workspace: Workspace) -> None:
+        """Let something go wrong during the next entry, to see that nothing is lost or entered twice."""
+        connected(workspace).arm(workspace, body.fault)
 
     @app.get("/api/pages/{number}")
     def page(number: int, workspace: Workspace) -> dict[str, Any]:
@@ -363,7 +367,7 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
         way = way_of(workspace) or {}
         if way.get("document") != document.replace("-", " "):
             raise HTTPException(404, f"Nobody has learned how to enter one {document}")
-        return shown_request(connected().enter(workspace, idempotency_key, wanted))
+        return shown_request(connected(workspace).enter(workspace, idempotency_key, wanted))
 
     @app.get("/v1/{document}/{key:path}")
     def record(document: str, key: str, workspace: Workspace) -> dict[str, Any]:
@@ -403,7 +407,7 @@ def program_from_env(service: Service) -> Program | None:
         return None
     host, _, port = address.rpartition(":")
     file = os.environ.get("GHOSTAPI_TASK")
-    task = Task.model_validate_json(Path(file).read_text()) if file else demo.task()
-    shared = os.environ.get("GHOSTAPI_TERMINAL_SHARED") == "1"
+    shared = os.environ.get("GHOSTAPI_TERMINAL_SHARED") == "1"  # as in the demo: one company for each desk
+    task = Task.model_validate_json(Path(file).read_text()) if file else demo.task() if shared else None
     name = os.environ.get("GHOSTAPI_PROGRAM", "terminal")
-    return Program(service, name, (host, int(port)), task, shared, demo=not file)
+    return Program(service, name, (host, int(port)), task, shared, demo=shared and not file)

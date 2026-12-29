@@ -35,6 +35,7 @@ TRIES = 3  # times that one request is typed, or looked up in vain
 MOST_WAITING = 20  # requests of one workspace that are not finished
 PAPER = 8.0  # seconds that a page may take to come out
 PAUSE = 0.5  # seconds before another try
+SCREEN = ". The screen says: "
 OPEN = ("saved", "typing", "final", "doubt")
 
 Connect = Callable[[str, Callable[[Screen], None]], Terminal]  # a terminal for this workspace
@@ -51,10 +52,11 @@ class Typist:
     def __init__(self, store: Store, connect: Connect, file: Callable[[str, str, bytes], int],
                  tell: Tell = lambda workspace, what: None, paper: float = PAPER):  # fmt: skip
         self.store, self.connect, self.file, self.tell, self.patience = store, connect, file, tell, paper
-        self.screens: defaultdict[str, deque[tuple[int, int, Screen]]] = defaultdict(lambda: deque(maxlen=400))
+        self.screens: defaultdict[str, deque[tuple[int, int, Screen | str]]] = defaultdict(lambda: deque(maxlen=400))
         self._paper: defaultdict[str, queue.Queue[bytes]] = defaultdict(queue.Queue)
         self._busy: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
         self._at_work: set[str] = set()
+        self.after_final: Callable[[str], None] = lambda workspace: None  # the demo pulls the plug here
 
     def ask(self, workspace: str, program: str, key: str, wanted: Wanted) -> dict[str, Any]:
         """Take a request. The same key is the same request, however often it is sent."""
@@ -124,6 +126,7 @@ class Typist:
         try:
             with self._terminal(row) as terminal:
                 follow(terminal, way.enter, wanted, final)
+                self.after_final(row["workspace"])
                 settle(terminal, way.enter)
                 job, reading = self._printed(row, way)
                 leave(terminal, way.enter)
@@ -134,7 +137,7 @@ class Typist:
             if self._row(number)["state"] == "final":
                 return self._change(number, "doubt", message)
             time.sleep(PAUSE)
-            return self._change(number, "saved", message)
+            return self._change(number, "saved", f"{message}. The last key was not pressed, so nothing was entered")
         self._judge(row, way, job, reading, "The printer gave nothing out")
 
     def _look_up(self, row: dict[str, Any], way: Way) -> None:
@@ -143,7 +146,7 @@ class Typist:
         if row["looks"] >= TRIES:
             return self._change(number, "person", f"Looked it up {TRIES} times in vain. {row['message']}")
         self._change(number, "doubt", looks=row["looks"] + 1)
-        self.tell(row["workspace"], f"Not sure whether {row['number']} was saved, so it is printed again")
+        self._say(row["workspace"], number, f"Not sure whether {row['number']} was saved, so the program is asked")
         try:
             with self._terminal(row) as terminal:
                 follow(terminal, way.look_up, {NUMBER: row["number"]})
@@ -172,13 +175,18 @@ class Typist:
         page = self.file(row["workspace"], row["program"], job)
         self._change(number, "done", "The printout shows everything that was asked for", page=page)
 
+    def _say(self, workspace: str, number: int, what: str) -> None:
+        self.tell(workspace, what)
+        self.saw(workspace, number, what)
+
     def _terminal(self, row: dict[str, Any]) -> Terminal:
         workspace = row["workspace"]
         while not self._paper[workspace].empty():
             self._paper[workspace].get()  # left over from before
         return self.connect(workspace, lambda screen: self.saw(workspace, row["id"], screen))
 
-    def saw(self, workspace: str, number: int, screen: Screen) -> None:
+    def saw(self, workspace: str, number: int, screen: Screen | str) -> None:
+        """Keep a screen, or a word about what happens between two screens."""
         seen = self.screens[workspace]
         if not seen or seen[-1][1:] != (number, screen):
             seen.append((seen[-1][0] + 1 if seen else 1, number, screen))
@@ -198,14 +206,14 @@ class Typist:
     def _change(self, request: int, state: str, message: str | None = None, **values: Any) -> None:
         if message is not None:
             values["message"] = message
-            self.tell(self._row(request)["workspace"], message)
+            self._say(self._row(request)["workspace"], request, message.partition(SCREEN)[0])
         self.store.change("request", {"id": request}, state=state, changed=now(), **values)
 
 
 def _said(error: Exception) -> str:
     """What the program shows instead, for the person who has to look."""
     lines = [" ".join(x.split()) for x in error.screen.lines if x.strip()] if isinstance(error, OffRoute) else []
-    return f". The screen says: {' / '.join(lines[-4:])}" if lines else ""
+    return f"{SCREEN}{' / '.join(lines[-4:])}" if lines else ""
 
 
 def shown_request(row: dict[str, Any]) -> dict[str, Any]:
