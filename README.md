@@ -14,6 +14,15 @@ GhostAPI gives such a program both halves of an API. Nothing in the program is c
   value on the paper is the one that was sent.
 - **Both in one go**: what one old program prints is entered into another one, and the papers of both have to agree.
 
+| Where it helps | Today | With GhostAPI |
+| --- | --- | --- |
+| A garage with one program for invoices and another for its accounts | Someone types every invoice a second time | Printing the invoice is enough. It is entered into the accounts and proven on paper |
+| A shop with a new web store and an old accounting program | Someone types every sale into the old program | The store sends the invoice, and it is entered exactly once |
+| A clinic whose billing program can only print | Someone reads the bills and types them into another system | Every printed bill becomes a checked record that other software can use |
+
+Large offices have the same gap. Banks, insurers and public offices still work on IBM mainframes, with the same kind of
+text screens and printouts, and that is where GhostAPI goes [next](#next).
+
 ![An invoice from GnuCash, entered into the COBOL program ACAS by GhostAPI. The line dropped right after the key that saves, and the invoice that ACAS printed proves that it is there once.](.github/bridge.png)
 
 Here an invoice goes from GnuCash into ACAS, an accounting system in COBOL that goes back to 1976. The line was cut right
