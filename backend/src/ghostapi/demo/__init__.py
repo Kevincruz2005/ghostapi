@@ -4,6 +4,8 @@ import json
 from importlib import resources
 from typing import Any
 
+from ..practice import Way
+from ..program import Program, Task
 from ..store import Store, now
 
 HERE = resources.files(__name__)
@@ -22,6 +24,22 @@ def sample(name: str) -> bytes | None:
     if name not in {s["name"] for s in samples()}:
         return None
     return HERE.joinpath("jobs", f"{name}.pdf").read_bytes()
+
+
+def task() -> Task:
+    """What a visitor can have entered into the old accounting program, as a colleague would explain it."""
+    return Task.model_validate_json(HERE.joinpath("task.json").read_text())
+
+
+def accounts() -> dict[str, str]:
+    """The customers of the garage in the accounting program, by account number."""
+    return json.loads(HERE.joinpath("accounts.json").read_text())
+
+
+def teach(program: Program, workspace: str) -> None:
+    """Give a new desk what was learned before on a practice copy, so that a visitor can enter something at once."""
+    program.service.open(workspace, [*accounts().values()])
+    program.keep(workspace, Way.model_validate_json(HERE.joinpath("way.json").read_text()), approved=True)
 
 
 def furnish(store: Store, workspace: str) -> None:

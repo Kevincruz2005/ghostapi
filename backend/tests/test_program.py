@@ -1,0 +1,114 @@
+import time
+
+import pytest
+from clerk import EXAMPLES, WANTED, Clerk
+from fastapi.testclient import TestClient
+from old_program import OldProgram
+from test_mcp import HEADERS
+
+from ghostapi import api, demo
+from ghostapi.program import Program, Task
+from ghostapi.service import Service
+from ghostapi.store import Store
+
+
+@pytest.fixture
+def office(hurry, way, monkeypatch):
+    monkeypatch.setattr(demo, "customers", list)
+    old = OldProgram(lambda job: program.printed(job), shared=True)
+    service = Service(Store(), Clerk(), patience=0)  # type: ignore[arg-type]
+    task = Task(document="invoice", advice="", again="", examples=EXAMPLES)
+    program = Program(service, "billing", old.address, task, shared=True)
+    with TestClient(api.create_app(service, program=program)) as client:
+        client.old, client.program = old, program  # type: ignore[attr-defined]
+        client.headers["authorization"] = f"Bearer {desk(client)}"
+        yield client
+    old.stop()
+
+
+def desk(client):
+    return client.post("/api/workspaces?empty=true").json()["token"]
+
+
+def token(client):
+    return client.headers["authorization"].removeprefix("Bearer ")
+
+
+def enter(client, key="order 1", wanted=WANTED, seconds=8):
+    end = time.monotonic() + seconds
+    while True:
+        answer = client.post("/v1/invoice", json=wanted, headers={"idempotency-key": key})
+        if answer.is_error or answer.json()["state"] in ("done", "person") or time.monotonic() > end:
+            return answer
+        time.sleep(0.05)
+
+
+def test_it_is_learned_approved_and_then_entered(office):
+    assert enter(office).status_code == 404  # nobody has learned it
+    office.post("/api/way/practise")
+    end = time.monotonic() + 20
+    while (way := office.get("/api/state").json()["way"])["practising"] and time.monotonic() < end:
+        time.sleep(0.1)
+    assert way["always_typed"] == {"Choice": "1", "Print and file (Y/N)": "Y"}
+    refused = enter(office)
+    assert refused.status_code == 409 and "approved" in refused.json()["detail"]
+    office.post("/api/way/approve")
+    assert enter(office).json()["done"]
+    assert office.program.service.wait_until_idle(5)
+    records = office.get("/v1/invoice", params={"customer_id": "C107"}).json()["records"]
+    assert [r["lines"][1]["quantity"] for r in records] == ["12"]  # and what was typed can be read
+
+
+def test_two_desks_never_get_each_others_pages(office, way):
+    office.program.keep(token(office), way, approved=True)
+    other = {"authorization": f"Bearer {desk(office)}"}
+    assert enter(office).json()["done"]
+    assert office.program.service.wait_until_idle(5)
+    state = office.get("/api/state").json()
+    assert [p["problems"] for p in state["pages"]] == [[]]
+    assert len(state["filed"]) == 1
+    assert office.get("/api/state", headers=other).json()["pages"] == []
+    assert office.get("/api/requests/1/screens", headers=other).json() == []
+
+
+def test_a_job_for_a_company_that_nobody_knows_is_dropped(office):
+    office.program.printed(b'\x1b%-12345X@PJL JOB NAME="stranger"\r\nINVOICE')
+    assert office.program.service.store.count("page") == 0
+
+
+def test_the_plug_can_be_pulled_and_every_screen_is_kept(office, way):
+    office.program.keep(token(office), way, approved=True)
+    office.post("/v1/invoice", json=WANTED, headers={"idempotency-key": "order 1"})
+    end = time.monotonic() + 5
+    while not office.post("/api/line/drop").json()["dropped"] and time.monotonic() < end:
+        time.sleep(0.02)
+    row = enter(office).json()
+    assert row["done"]
+    assert [e["reference"] for e in office.old.books.values()].count(row["reference"]) == 1
+    screens = office.get("/api/requests/1/screens").json()
+    assert any("NEW INVOICE" in s["lines"][0] for s in screens)
+
+
+def test_an_agent_can_enter_a_document_with_one_call(office, way):
+    office.program.keep(token(office), way, approved=True)
+
+    def ask(method, **params):
+        body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+        return office.post("/mcp/", json=body, headers=HEADERS).json()["result"]
+
+    tool = next(t for t in ask("tools/list")["tools"] if t["name"] == "enter_invoice")
+    assert tool["inputSchema"]["properties"]["lines"]["maxItems"] == 3
+    assert "reference" not in tool["inputSchema"]["properties"]
+    for _ in range(2):  # an agent that is not sure asks again
+        call = ask("tools/call", name="enter_invoice", arguments=WANTED | {"request_key": "a"})
+        assert call["structuredContent"]["done"]
+    assert len(office.old.books) == 1
+    assert ask("tools/call", name="enter_invoice", arguments=dict(WANTED))["isError"]
+
+
+def test_the_api_says_what_it_needs_to_enter_a_document(office, way):
+    office.program.keep(token(office), way, approved=True)
+    post = office.get("/v1/openapi.json").json()["paths"]["/v1/invoice"]["post"]
+    schema = post["requestBody"]["content"]["application/json"]["schema"]
+    assert schema["required"] == ["customer", "date", "lines"]
+    assert schema["properties"]["date"]["format"] == "date"

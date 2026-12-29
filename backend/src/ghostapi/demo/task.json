@@ -1,0 +1,136 @@
+{
+ "document": "invoice",
+ "advice": "Go to the invoice sub-system and enter the invoice for immediate printing. The type is always 2 (account). On every line the code after the product is a1 and the VAT code is 1.",
+ "again": "In the first menu choose T, the invoice sub-system, and there 7, Print Invoices. Answer R for a re-print, give the invoice number, and answer Y when it asks to print it.",
+ "examples": [
+  {
+   "account_number": "C103003",
+   "reference": "G-TEST-001",
+   "order": "55871",
+   "date": "2026-12-14",
+   "lines": [
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": 2,
+     "unit_price": "1450.50",
+     "discount": "5"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": 3,
+     "unit_price": "600.00",
+     "discount": "10"
+    }
+   ],
+   "shipping": "120.00"
+  },
+  {
+   "account_number": "C105006",
+   "reference": "G-TEST-002",
+   "order": "60412",
+   "date": "2026-12-15",
+   "lines": [
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": 1,
+     "unit_price": "2380.00",
+     "discount": "0"
+    }
+   ],
+   "shipping": "0"
+  },
+  {
+   "account_number": "C109001",
+   "reference": "G-TEST-003",
+   "order": "71190",
+   "date": "2026-12-17",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": 4,
+     "unit_price": "415.25",
+     "discount": "0"
+    },
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": 4,
+     "unit_price": "5210.00",
+     "discount": "12.5"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": 3,
+     "unit_price": "600.00",
+     "discount": "10"
+    }
+   ],
+   "shipping": "85.50"
+  },
+  {
+   "account_number": "C112002",
+   "reference": "G-TEST-004",
+   "order": "48233",
+   "date": "2026-12-19",
+   "lines": [
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": 1,
+     "unit_price": "750.00",
+     "discount": "0"
+    },
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": 4,
+     "unit_price": "5210.00",
+     "discount": "12.5"
+    },
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": 1,
+     "unit_price": "2380.00",
+     "discount": "0"
+    },
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": 4,
+     "unit_price": "415.25",
+     "discount": "0"
+    }
+   ],
+   "shipping": "60.00"
+  },
+  {
+   "account_number": "C101001",
+   "reference": "G-TEST-005",
+   "order": "39008",
+   "date": "2026-12-21",
+   "lines": [
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": 4,
+     "unit_price": "5210.00",
+     "discount": "12.5"
+    },
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": 2,
+     "unit_price": "1450.50",
+     "discount": "5"
+    }
+   ],
+   "shipping": "45.25"
+  }
+ ]
+}

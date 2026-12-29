@@ -5,6 +5,7 @@ printed and how many pages are still held, because an agent that takes paper for
 """
 
 import json
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -16,11 +17,16 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.applications import Starlette
 from starlette.requests import Request
 
+from .enter import OPEN, Refused, shown_request
+from .practice import Way, approved_ways
+from .program import Program
 from .reader import Layout
 from .records import layouts, search
+from .schema import wanted_schema
 from .store import Store
 
 SHOWN = 20
+WAIT = 25.0  # seconds that an answer may wait for an entry to end
 WAITING = "list_pages_that_wait_for_a_person"
 ADVICE = """These records were read from printouts of a program that has no API. Each one is as it was printed at
 `as_printed_at` and may have changed since. Pages that are held for a person are not in the records. Texts such as
@@ -50,11 +56,29 @@ def tool_for(document: str, known: list[Layout]) -> types.Tool:
     )
 
 
+def entry_tool(way: Way) -> types.Tool:
+    schema = wanted_schema(way)
+    schema["properties"]["request_key"] = {
+        "type": "string", "maxLength": 200,
+        "description": "A name for this request that you choose. Use it again to ask about the same request: "
+        "nothing is ever entered twice under one name",
+    }  # fmt: skip
+    schema["required"] = [*schema["required"], "request_key"]
+    return types.Tool(
+        name=f"enter_{'_'.join(way.document.split())}",
+        title=f"Enter one {way.document}",
+        description=f"Type one {way.document} into the old program. It counts as done only when the program has "
+        "printed it and the printout shows every value. If `done` is false, call again with the same key and values.",
+        input_schema=schema,
+        annotations=types.ToolAnnotations(read_only_hint=False, idempotent_hint=True, open_world_hint=False),
+    )
+
+
 class PrintedRecords:
     """Answers MCP requests for the workspace whose token comes with them."""
 
-    def __init__(self, store: Store, desk_of: Callable[[str], str | None]):
-        self.store, self.desk_of = store, desk_of
+    def __init__(self, store: Store, desk_of: Callable[[str], str | None], program: Program | None = None):
+        self.store, self.desk_of, self.program = store, desk_of, program
         self.server: Server[Any] = Server(
             "ghostapi", instructions=ADVICE, on_list_tools=self.list_tools, on_call_tool=self.call_tool
         )
@@ -82,7 +106,26 @@ class PrintedRecords:
             input_schema={"type": "object", "properties": {}, "additionalProperties": False},
             annotations=types.ToolAnnotations(read_only_hint=True, open_world_hint=False),
         )
-        return types.ListToolsResult(tools=[*tools, held])
+        ways = await run_sync(self.ways, workspace)
+        return types.ListToolsResult(tools=[*tools, *(entry_tool(way) for way in ways), held])
+
+    def ways(self, workspace: str | None) -> list[Way]:
+        return approved_ways(self.store, workspace) if workspace and self.program else []
+
+    def enter(self, workspace: str, arguments: dict[str, Any]) -> types.CallToolResult:
+        assert self.program
+        key = str(arguments.pop("request_key", ""))
+        if not key:
+            return _answer({"error": "Choose a request_key, so that this is never entered twice"}, failed=True)
+        try:
+            row = self.program.enter(workspace, key, arguments)
+        except Refused as error:
+            return _answer({"error": str(error)}, failed=True)
+        end = time.monotonic() + WAIT
+        while row["state"] in OPEN and time.monotonic() < end:
+            time.sleep(0.2)
+            row = self.store.one("request", id=row["id"]) or row
+        return _answer(shown_request(row))
 
     async def call_tool(
         self, context: ServerRequestContext[Any, Any], params: types.CallToolRequestParams
@@ -102,6 +145,8 @@ class PrintedRecords:
                 for p in waiting
             ]
             return _answer({"count": len(pages), "pages": pages})
+        if any(entry_tool(way).name == name for way in self.ways(workspace)):
+            return self.enter(workspace, arguments)
         kinds = layouts(self.store, workspace)
         document = next((d for d in kinds if tool_name(d) == name), None)
         if document is None:

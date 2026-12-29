@@ -1,9 +1,14 @@
 """An API description written from learned layouts: the interface the old program never had."""
 
+import contextlib
+from collections.abc import Iterable
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from .enter import REFERENCE
+from .practice import Way
 from .reader import Column, Layout, PrintedField
-from .values import Kind
+from .values import Kind, candidates
 
 TYPES: dict[Kind, dict[str, Any]] = {
     "text": {"type": "string"},
@@ -15,8 +20,28 @@ TYPES: dict[Kind, dict[str, Any]] = {
 }
 
 
-def openapi_for(layouts: list[Layout], server: str) -> dict[str, Any]:
-    """One pair of endpoints for each kind of document. Newer layouts add to what older ones had."""
+def wanted_schema(way: Way) -> dict[str, Any]:
+    """What has to be sent to have a document entered. The types come from the example it was learned with."""
+    top = {name: _like(value) for name, value in way.example.items() if name not in (REFERENCE, "lines")}
+    if lines := way.example.get("lines"):
+        line = {name: _like(value) for name, value in lines[0].items()}
+        items = {"type": "object", "properties": line, "required": [*line], "additionalProperties": False}
+        top["lines"] = {"type": "array", "items": items, "minItems": 1, "maxItems": way.enter.most_lines}
+    return {"type": "object", "properties": top, "required": [*top], "additionalProperties": False}
+
+
+def _like(value: Any) -> dict[str, Any]:
+    kind = "date" if candidates("date", str(value)) else "number" if isinstance(value, int | float) else "text"
+    with contextlib.suppress(InvalidOperation):
+        kind = "money" if kind == "text" and "." in str(value) and Decimal(str(value)) >= 0 else kind
+    return TYPES[kind] | {"examples": [str(value)]}
+
+
+def openapi_for(layouts: list[Layout], server: str, ways: Iterable[Way] = ()) -> dict[str, Any]:
+    """One pair of endpoints for each kind of document. Newer layouts add to what older ones had.
+
+    What GhostAPI has also learned to enter gets a third one.
+    """
     paths: dict[str, Any] = {}
     schemas: dict[str, Any] = {}
     for layout in layouts:
@@ -36,6 +61,15 @@ def openapi_for(layouts: list[Layout], server: str) -> dict[str, Any]:
         paths[f"/v1/{name}/{{key}}"] = {"get": _operation(
             f"One {layout.document} by its number", {"$ref": f"#/components/schemas/{name}"},
             [{"name": "key", "in": "path", "required": True, "schema": {"type": "string"}}])}  # fmt: skip
+    for way in ways:
+        name = way.document.replace(" ", "-")
+        key = {"name": "idempotency-key", "in": "header", "required": True, "schema": {"type": "string"},
+               "description": "The same key is the same request, however often it is sent"}  # fmt: skip
+        answer = {"type": "object", "properties": {"state": {"type": "string"}, "done": {"type": "boolean"}}}
+        operation = _operation(f"Have one {way.document} entered into the program", answer, [key])
+        operation["responses"] = {"202": operation["responses"]["200"]}
+        body = {"required": True, "content": {"application/json": {"schema": wanted_schema(way)}}}
+        paths.setdefault(f"/v1/{name}", {})["post"] = operation | {"requestBody": body}
     return {
         "openapi": "3.1.0",
         "info": {

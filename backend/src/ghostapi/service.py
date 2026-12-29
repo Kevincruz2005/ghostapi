@@ -250,7 +250,7 @@ class Service:
             needs = INVOICE_NEEDS if all("invoice" in p.text().lower() for p in pages) else ()
             printed_on = date.fromisoformat(rows[-1]["received"][:10])
             tell = partial(self._tell, workspace)
-            lesson = learn(self._agent(workspace), pages, printed_on, needs, tell)
+            lesson = learn(self.agent(workspace), pages, printed_on, needs, tell)
             weak = protection(lesson.reader, lesson.laws, pages, self._customers(workspace))
             added = self.store.add(
                 "layout",
@@ -368,7 +368,7 @@ class Service:
         layout = self.store.one("layout", id=row["layout"]) if row["layout"] else None
         if not remark or not layout:
             raise NotPossible("Only a page that was held for a remark can lead to a rule")
-        model = self._agent(workspace)
+        model = self.agent(workspace)
         statement = propose_rule(model, layout["document"], remark, action)
         rule = self.store.add("rule", workspace=workspace, statement=statement, action=action, page=number)
         self.store.change("rule", {"id": rule}, trial=self._try(workspace, Rule(rule, statement, action), number))
@@ -379,7 +379,7 @@ class Service:
         """What the rule would have changed. It contradicts a person if they decided such a page the other way."""
         judged = {r["text"]: r for r in self.store.find("remark", workspace=workspace)}
         remarks = [t for t, r in judged.items() if r["effect"] != "no effect"]
-        model = self._agent(workspace)
+        model = self.agent(workspace)
         reader = RemarkReader(model, [*self._rules(workspace), rule])
         after = reader.judge("printed", remarks)
         self._trials[workspace, rule.id] = reader.known
@@ -410,7 +410,7 @@ class Service:
                 raise NotPossible("This rule does not cover the page it came from, so it would not help")
             tried = Rule(rule_id, rule["statement"], rule["action"])
             remarks = RemarkReader(
-                self._agent(workspace),
+                self.agent(workspace),
                 [*self._rules(workspace), tried],
                 self._trials.pop((workspace, rule_id), {}),  # judged with this rule when it was suggested
             )
@@ -483,7 +483,7 @@ class Service:
             raise NotPossible(f"There is no page {number}")
         return row
 
-    def _agent(self, workspace: str) -> Metered:
+    def agent(self, workspace: str) -> Metered:
         return Metered(self.model, self.store, workspace, self.allowance, self.day)
 
     def _welcome(self, workspace: str, row: dict[str, Any]) -> None:
@@ -504,7 +504,7 @@ class Service:
     def _remarks(self, workspace: str) -> RemarkReader:
         judged = self.store.find("remark", workspace=workspace)
         known = {r["text"]: Judged(r["effect"], r["reason"], r["rule"]) for r in judged}
-        return RemarkReader(self._agent(workspace), self._rules(workspace), known)
+        return RemarkReader(self.agent(workspace), self._rules(workspace), known)
 
     def _remember(self, workspace: str, remarks: RemarkReader) -> None:
         with self.store.together():

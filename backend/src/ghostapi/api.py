@@ -23,9 +23,12 @@ from pydantic import BaseModel
 from . import demo
 from .capture import BadJob, PrinterServer
 from .deliver import Delivery
+from .enter import Refused, shown_request
 from .llm import Model, ModelError
 from .mcp import PrintedRecords
 from .page import join
+from .practice import Way, approved_ways
+from .program import Program, Task
 from .reader import apply
 from .records import MOST, public, search
 from .remarks import Action
@@ -77,7 +80,8 @@ def workspace_of(request: Request, authorization: Annotated[str, Header()] = "")
 Workspace = Annotated[str, Depends(workspace_of)]
 
 
-def create_app(service: Service, printer_port: int | None = None, printer_token: str = "") -> FastAPI:
+def create_app(service: Service, printer_port: int | None = None, printer_token: str = "",
+               program: Program | None = None) -> FastAPI:  # fmt: skip
     printer_token = printer_token or secrets.token_urlsafe(24)
 
     def desk_of(authorization: str) -> str | None:
@@ -95,7 +99,8 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
             names = Path(listed).read_text().splitlines() if listed else []
             service.open(PRINTER_DESK, [name.strip() for name in names if name.strip()])
             host = os.environ.get("GHOSTAPI_PRINTER_HOST", "127.0.0.1")  # a printer asks nobody for a password
-            printer = PrinterServer(lambda job: service.receive(PRINTER_DESK, "printer", job), host, printer_port)
+            receive = program.printed if program else lambda job: service.receive(PRINTER_DESK, "printer", job)
+            printer = PrinterServer(receive, host, printer_port)
             threading.Thread(target=printer.serve_forever, name="printer", daemon=True).start()
             log.info("printer is listening on port %s", printer_port)
             log.info("what it receives is at /#/open/%s", printer_token)
@@ -103,6 +108,8 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
         if url := os.environ.get("GHOSTAPI_DELIVER_TO"):
             delivery = Delivery(service.store, PRINTER_DESK, url, os.environ["GHOSTAPI_DELIVER_SECRET"])
             delivery.start()
+        if program:
+            program.resume()
         async with for_agents.server.session_manager.run():
             yield
         if delivery:
@@ -111,7 +118,7 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
             printer.shutdown()
             printer.server_close()
 
-    for_agents = PrintedRecords(service.store, desk_of)
+    for_agents = PrintedRecords(service.store, desk_of, program)
     mcp_app = for_agents.app()
     app = FastAPI(title="GhostAPI", version="1.0.0", lifespan=lifespan, docs_url="/docs", redoc_url=None)
     app.add_middleware(
@@ -125,6 +132,10 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
 
     @app.exception_handler(NotPossible)
     async def not_possible(_: Request, error: NotPossible) -> JSONResponse:
+        return JSONResponse({"detail": str(error)}, 409)
+
+    @app.exception_handler(Refused)
+    async def refused(_: Request, error: Refused) -> JSONResponse:
         return JSONResponse({"detail": str(error)}, 409)
 
     @app.exception_handler(BadJob)
@@ -154,6 +165,8 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
         service.open(token, demo.customers())
         if not empty:
             demo.furnish(store, token)
+            if program:
+                demo.teach(program, token)
         return {"token": token}
 
     @app.get("/api/samples")
@@ -207,10 +220,60 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
                 for t in store.find("saved_test", "id DESC", workspace=workspace)
             ],
             "filed": store.find("entry", "id DESC", workspace=workspace),
+            "requests": store.find("request", "id DESC", workspace=workspace),
+            "way": way_of(workspace),
             "events": [e for e in store.find("event", "id DESC", 80, workspace=workspace) if e["id"] > after],
             "confirmations_needed": service.trust_after,
             "agent_tokens": used.get("tokens", 0),
         }
+
+    def way_of(workspace: str) -> dict[str, Any] | None:
+        """What a person has to know before they approve how something is entered."""
+        if program is None:
+            return None
+        row = store.one("way", workspace=workspace, program=program.name)
+        shown = {"program": program.name, "practising": program.learning(workspace), "can_practise": bool(program.task)}
+        if row is None:
+            return shown
+        way = Way.model_validate(row["learned"])
+        return shown | {
+            "document": way.document, "approved": row["approved"], "example": way.example,
+            "accounts": demo.accounts(), "links": way.links.model_dump(),
+            "always_typed": way.always_typed(), "most_lines": way.enter.most_lines,
+            "steps": len(way.enter.before) + len(way.enter.line) + len(way.enter.after) + len(way.enter.leaving),
+        }  # fmt: skip
+
+    def connected() -> Program:
+        if program is None:
+            raise HTTPException(404, "No program is connected to a terminal")
+        return program
+
+    @app.post("/api/way/practise", status_code=202)
+    def practise_now(workspace: Workspace) -> None:
+        """Let the agents find out how to enter something, on the practice copy."""
+        connected().learn(workspace)
+
+    @app.post("/api/way/approve", status_code=204)
+    def approve_way(workspace: Workspace) -> None:
+        connected().approve(workspace)
+
+    @app.get("/api/requests/{number}/screens")
+    def screens(number: int, workspace: Workspace, after: int = 0) -> list[dict[str, Any]]:
+        """What the program showed while this request was entered, or while practising if the number is 0."""
+        seen = list(connected().typist.screens[workspace])
+        return [
+            {"at": i, "lines": s.lines, "row": s.row, "column": s.column}
+            for i, (request, s) in enumerate(seen, 1) if request == number and i > after
+        ]  # fmt: skip
+
+    @app.post("/api/requests/{number}/again", status_code=202)
+    def look_again(number: int, workspace: Workspace) -> None:
+        connected().look_again(workspace, number)
+
+    @app.post("/api/line/drop")
+    def drop_line(workspace: Workspace) -> dict[str, bool]:
+        """Pull the plug while something is typed, to see that nothing is lost or entered twice."""
+        return {"dropped": connected().cut(workspace)}
 
     @app.get("/api/pages/{number}")
     def page(number: int, workspace: Workspace) -> dict[str, Any]:
@@ -281,7 +344,7 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
     @app.get("/v1/openapi.json", include_in_schema=False)
     def typed(workspace: Workspace, request: Request) -> dict[str, Any]:
         layouts = [reader_of(x).layout for x in store.find("layout", workspace=workspace)]
-        return openapi_for(layouts, str(request.base_url))
+        return openapi_for(layouts, str(request.base_url), approved_ways(store, workspace))
 
     @app.get("/v1/{document}")
     def records(document: str, request: Request, workspace: Workspace, limit: int = 50) -> dict[str, Any]:
@@ -292,6 +355,15 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
         wanted = {k: v for k, v in request.query_params.items() if k != "limit"}
         found = search(store, workspace, document.replace("-", " "), wanted)
         return {"document": document, "count": len(found), "records": found[: max(1, min(limit, MOST))]}
+
+    @app.post("/v1/{document}", status_code=202)
+    def enter(document: str, wanted: dict[str, Any], workspace: Workspace,
+              idempotency_key: Annotated[str, Header(min_length=1, max_length=200)]) -> dict[str, Any]:  # fmt: skip
+        """Have a document entered into the program. Send the same key again to ask how it went."""
+        way = way_of(workspace) or {}
+        if way.get("document") != document.replace("-", " "):
+            raise HTTPException(404, f"Nobody has learned how to enter one {document}")
+        return shown_request(connected().enter(workspace, idempotency_key, wanted))
 
     @app.get("/v1/{document}/{key:path}")
     def record(document: str, key: str, workspace: Workspace) -> dict[str, Any]:
@@ -320,4 +392,17 @@ def from_env() -> FastAPI:
     port = os.environ.get("GHOSTAPI_PRINTER_PORT")
     store = Store(os.environ.get("GHOSTAPI_DATA", "data/ghostapi.db"))
     service = Service(store, model, daily=int(os.environ.get("GHOSTAPI_TOKENS_PER_DAY", 5_000_000)))
-    return create_app(service, int(port) if port else None, os.environ.get("GHOSTAPI_PRINTER_TOKEN", ""))
+    program = program_from_env(service)
+    return create_app(service, int(port) if port else None, os.environ.get("GHOSTAPI_PRINTER_TOKEN", ""), program)
+
+
+def program_from_env(service: Service) -> Program | None:
+    """GHOSTAPI_TERMINAL is host:port of the program. GHOSTAPI_TASK is a file that says what to learn to enter."""
+    address = os.environ.get("GHOSTAPI_TERMINAL")
+    if not address:
+        return None
+    host, _, port = address.rpartition(":")
+    file = os.environ.get("GHOSTAPI_TASK")
+    task = Task.model_validate_json(Path(file).read_text()) if file else demo.task()
+    shared = os.environ.get("GHOSTAPI_TERMINAL_SHARED") == "1"
+    return Program(service, os.environ.get("GHOSTAPI_PROGRAM", "terminal"), (host, int(port)), task, shared)

@@ -247,9 +247,9 @@ def test_the_allowance_of_a_visitor_does_not_limit_the_network_printer():
     service = Service(Store(), Agents(), allowance=0)  # type: ignore[arg-type]
     for desk in ("visitor", PRINTER_DESK):
         service.open(desk, [])
-    assert service._agent(PRINTER_DESK).ask(RuleText, [{"content": ""}])
+    assert service.agent(PRINTER_DESK).ask(RuleText, [{"content": ""}])
     with pytest.raises(ModelError, match="allowance"):
-        service._agent("visitor").ask(RuleText, [{"content": ""}])
+        service.agent("visitor").ask(RuleText, [{"content": ""}])
 
 
 def test_an_empty_allowance_stops_agent_work_but_loses_nothing(clinic):
@@ -299,13 +299,13 @@ def test_all_desks_together_have_a_limit_for_the_day():
     service.open("one", [])
     service.open("two", [])
     question = [{"content": ""}]
-    service._agent("one").ask(RuleText, question)
+    service.agent("one").ask(RuleText, question)
     for _ in range(2):
-        service._agent("two").ask(RuleText, question)
+        service.agent("two").ask(RuleText, question)
     with pytest.raises(ModelError, match="today"):
-        service._agent("one").ask(RuleText, question)
+        service.agent("one").ask(RuleText, question)
     service.day._day = date(2026, 1, 1)
-    assert service._agent("one").ask(RuleText, question)
+    assert service.agent("one").ask(RuleText, question)
 
 
 def test_a_complaint_that_no_layout_can_settle_is_not_made_again_and_again(monkeypatch):
