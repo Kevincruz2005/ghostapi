@@ -36,13 +36,33 @@ CREATE TABLE IF NOT EXISTS entry (
   id INTEGER PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspace, document TEXT NOT NULL, key TEXT NOT NULL,
   page INTEGER NOT NULL, printed TEXT NOT NULL, filed TEXT NOT NULL, record TEXT NOT NULL,
   delivered TEXT, UNIQUE (workspace, document, key));
+CREATE TABLE IF NOT EXISTS way (
+  id INTEGER PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspace, program TEXT NOT NULL, document TEXT NOT NULL,
+  learned TEXT NOT NULL, created TEXT NOT NULL, approved INTEGER NOT NULL DEFAULT 0, UNIQUE (workspace, program));
+CREATE TABLE IF NOT EXISTS request (
+  id INTEGER PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspace, program TEXT NOT NULL, key TEXT NOT NULL,
+  wanted TEXT NOT NULL, state TEXT NOT NULL, number TEXT NOT NULL DEFAULT '', tries INTEGER NOT NULL DEFAULT 0,
+  looks INTEGER NOT NULL DEFAULT 0, message TEXT NOT NULL DEFAULT '', page INTEGER, created TEXT NOT NULL,
+  changed TEXT NOT NULL, UNIQUE (workspace, program, key));
 CREATE TABLE IF NOT EXISTS event (
   id INTEGER PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspace, at TEXT NOT NULL, who TEXT NOT NULL,
   what TEXT NOT NULL, page INTEGER);
 CREATE INDEX IF NOT EXISTS event_by_workspace ON event (workspace, id);
 """
-JSON_COLUMNS = {"words", "cells", "record", "problems", "reader", "laws", "protection", "sources", "trial"}
-TABLES = {"workspace", "page", "layout", "remark", "rule", "saved_test", "customer", "entry", "event"}
+JSON_COLUMNS = {
+    "words",
+    "cells",
+    "record",
+    "problems",
+    "reader",
+    "laws",
+    "protection",
+    "sources",
+    "trial",
+    "learned",
+    "wanted",
+}
+TABLES = {"workspace", "page", "layout", "remark", "rule", "saved_test", "customer", "entry", "event", "way", "request"}
 
 
 def now() -> str:

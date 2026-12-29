@@ -4,7 +4,7 @@ import pytest
 from clerk import EXAMPLES, Clerk
 from old_program import OldProgram
 
-from ghostapi import terminal
+from ghostapi import enter, terminal
 from ghostapi.capture import page_from_job
 from ghostapi.practice import Way, practise
 from ghostapi.terminal import Terminal
@@ -17,6 +17,7 @@ def hurry():
         patch.setattr(terminal, "QUIET", 0.08)
         patch.setattr(terminal, "ARRIVED", 0.01)
         patch.setattr(terminal, "MOST", 0.6)
+        patch.setattr(enter, "PAUSE", 0)
         yield
 
 
