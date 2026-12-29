@@ -3,12 +3,13 @@ import socket
 import subprocess
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
 from ghostapi import capture
 from ghostapi.capture import BadJob, PrinterServer, page_from_job
-from ghostapi.page import phrases
+from ghostapi.page import from_pdf, phrases
 
 SLIP = b"\x1b@\x1bE  CITY CLINIC\x1bF\r\n\r\nNo. 118   Total:   42.50\r\n----------------\r\n\x0c"
 
@@ -83,3 +84,13 @@ def test_the_printer_takes_one_job_per_connection():
 def test_one_space_joins_words_and_two_separate_columns():
     line = page_from_job(b"See you in May  Total\n").lines[0]
     assert [[w.text for w in group] for group in phrases(line)] == [["See", "you", "in", "May"], ["Total"]]
+
+
+def test_a_currency_sign_from_another_font_stays_with_its_amount():
+    """GnuCash prints the rupee sign in a font of its own, a little lower and with another 14th digit in its size."""
+    # The fonts themselves are cut out of the file, because only their measures matter here.
+    page = from_pdf(Path(__file__).with_name("rupees.pdf").read_bytes())
+    lines = [" ".join(w.text for w in line) for line in page.lines]
+    assert "Net Price ₹1,928.66" in lines
+    assert "Tax ₹347.16" in lines
+    assert not any(w.text == "₹" for w in page.words)

@@ -4,6 +4,8 @@ import io
 import unicodedata
 from dataclasses import dataclass, field
 from itertools import pairwise
+from statistics import mode
+from typing import Any
 
 import pdfplumber
 
@@ -107,7 +109,9 @@ def from_pdf(data: bytes) -> Page:
     top, width = 0.0, 0.0
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         for sheet in pdf.pages:
-            found = sheet.extract_words(x_tolerance=1.5, extra_attrs=["size", "non_stroking_color"])
+            for char in sheet.chars:  # a sign from another font can differ in the 14th digit, which would split a word
+                char["size"] = round(char["size"], 3)
+            found = sheet.extract_words(x_tolerance=1.5, extra_attrs=["size", "non_stroking_color"], return_chars=True)
             for item in found:
                 if not plain(item["text"]):
                     continue
@@ -117,7 +121,7 @@ def from_pdf(data: bytes) -> Page:
                         text=plain(item["text"]),
                         x0=round(item["x0"], 1),
                         x1=round(item["x1"], 1),
-                        y=round(top + item["bottom"], 1),
+                        y=round(top + _foot(item["chars"]), 1),
                         size=round(item["size"], 1),
                         hidden=item["size"] < TOO_SMALL or _is_white(item["non_stroking_color"]),
                     )
@@ -125,6 +129,12 @@ def from_pdf(data: bytes) -> Page:
             top += float(sheet.height)
             width = max(width, float(sheet.width))
     return Page(words, width, top)
+
+
+def _foot(chars: list[dict[str, Any]]) -> float:
+    """Where a word stands. A currency sign from another font can reach lower than the figures after it."""
+    usual = mode(round(c["bottom"], 1) for c in chars)
+    return max(c["bottom"] for c in chars if round(c["bottom"], 1) == usual)
 
 
 def _is_white(colour: object) -> bool:
