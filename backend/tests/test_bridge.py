@@ -47,14 +47,19 @@ class Office:
         """Print, wait until everything has come to rest, and return what the screen would show."""
         for job in jobs:
             self.client.post("/api/print/clinic", content=job.encode())
-        end = time.monotonic() + 20
+        end = time.monotonic() + 60
         while time.monotonic() < end:
-            assert self.service.wait_until_idle(5)
+            assert self.service.wait_until_idle(30)
+            carried = self.all_carried()  # before looking at the requests, because it makes new ones
             state = self.state()
-            if not any(r["state"] in enter.OPEN for r in state["requests"]) and self.service.wait_until_idle(1):
-                return self.state()
+            if carried and not any(r["state"] in enter.OPEN for r in state["requests"]):
+                return state
             time.sleep(0.05)
         raise AssertionError(state["requests"])
+
+    def all_carried(self):
+        row, entries = self.bridge.row(self.token), self.service.store.find("entry", "id DESC", 1, workspace=self.token)
+        return not row or not row["approved"] or not entries or row["since"] >= entries[0]["id"]
 
     def state(self):
         return self.client.get("/api/state").json()
