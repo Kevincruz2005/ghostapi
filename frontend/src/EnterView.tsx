@@ -11,6 +11,7 @@ import { count, longDate, plainName, programName } from "./words.ts";
 
 interface Props {
   desk: Desk;
+  part: string; // "now" enters an invoice at once, and "cut" also drops the line
   act: (work: () => Promise<unknown>) => Promise<void>;
   busy: boolean;
   onOpen: (page: number) => void;
@@ -41,7 +42,7 @@ const OPEN = ["saved", "typing", "final", "doubt"];
 /** The day where the visitor is, as 2027-01-05. */
 const today = () => new Date().toLocaleDateString("en-CA");
 
-export function EnterView({ desk, act, busy, onOpen }: Props) {
+export function EnterView({ desk, part, act, busy, onOpen }: Props) {
   const [chosen, setChosen] = useState<number | null>(null);
   const [printed, setPrinted] = useState<number | null>(null); // the page of the other program
   const [byHand, setByHand] = useState(false);
@@ -84,6 +85,21 @@ export function EnterView({ desk, act, busy, onOpen }: Props) {
     setChosen(id);
     stage.current?.scrollIntoView();
   };
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !["now", "cut"].includes(part) || !bridge || !way?.accounts || !way.approved) return;
+    started.current = true;
+    history.replaceState(null, "", "#/enter"); // loading the page again does not enter another one
+    const wrong: Fault = part === "cut" ? "saving" : "none";
+    void act(async () => {
+      setFault(wrong);
+      const next = (await api.samples(true)).find((s) => !s.change && !alreadyPrinted.has(s.number));
+      if (!next) return; // all of them are entered, and the list shows it
+      await api.armFault(wrong);
+      begin((await api.printSample(next.name, bridge.source)).page, null);
+    });
+  });
+
   if (!way)
     return (
       <div className="plain">

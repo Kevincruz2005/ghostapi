@@ -93,7 +93,7 @@ export function App() {
         ) : !desk ? (
           <p className="loading">{error ? "Trying again in a moment." : "Setting up a desk for you."}</p>
         ) : view === "enter" ? (
-          <EnterView desk={desk} act={act} busy={busy} onOpen={show} />
+          <EnterView desk={desk} part={part} act={act} busy={busy} onOpen={show} />
         ) : view === "waiting" ? (
           <WaitingView desk={desk} onOpen={show} act={act} busy={busy} />
         ) : view === "layouts" ? (

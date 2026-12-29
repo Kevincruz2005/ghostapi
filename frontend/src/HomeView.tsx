@@ -24,9 +24,9 @@ const TRIES = [
   ],
   [
     "Cut the line at the worst moment",
-    "Let the line drop right after the key that saves, and click an invoice. GhostAPI asks ACAS what it has, and types nothing twice.",
-    "#/enter",
-    "Enter an invoice",
+    "One click enters a real invoice, and the line drops right after the key that saves. GhostAPI asks ACAS what it has, and types nothing twice.",
+    "#/enter/cut",
+    "Enter one and cut the line",
   ],
   [
     "Use the API that nobody wrote",
@@ -92,7 +92,7 @@ export function HomeView() {
           before the program’s own paper proves it.
         </p>
         <p className="buttons">
-          <a className="go go-first" href="#/enter">
+          <a className="go go-first" href="#/enter/now">
             Watch it type into a program from 1976
           </a>
           <a className="go" href="#/desk">
@@ -116,7 +116,7 @@ export function HomeView() {
           <h2>It types</h2>
           <p>
             GnuCash printed an invoice. GhostAPI enters it into ACAS, an accounting system in COBOL that goes back to
-            1976. No AI model presses the keys.
+            1976. No AI model presses the keys. This one was saved from an earlier run.
           </p>
           <Terminal screen={ENTERED.screen} program="ACAS" />
         </div>
