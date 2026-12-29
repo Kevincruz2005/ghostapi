@@ -162,7 +162,8 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
 
     @app.get("/health")
     def health() -> dict[str, Any]:
-        return {"ok": True, "agents": service.model.name if service.model else None}
+        agents, types_into = service.model.name if service.model else None, program.name if program else None
+        return {"ok": True, "agents": agents, "types_into": types_into}
 
     @app.post("/api/workspaces", status_code=201)
     def new_workspace(request: Request, empty: bool = False) -> dict[str, str]:

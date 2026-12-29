@@ -213,6 +213,9 @@ const send = <T>(path: string, body?: unknown, headers = {}) =>
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 
+/** The program that is connected to be typed into, if there is one. Asking does not open a desk. */
+export const typesInto = async () => (await call<{ types_into: string | null }>("/health")).types_into;
+
 export async function openDesk(empty = false): Promise<void> {
   token = (await send<{ token: string }>(`/api/workspaces?empty=${empty}`)).token;
   localStorage.setItem(KEY, token);

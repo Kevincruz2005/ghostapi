@@ -1291,6 +1291,38 @@ main:focus {
   justify-content: center;
 }
 
+/* Keeps its place until the server has said that the program is connected */
+.live {
+  visibility: hidden;
+  font-family: "VT323", monospace;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.live-on {
+  visibility: visible;
+}
+
+.live i {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.85em;
+  margin-left: 0.25em;
+  background: var(--ink);
+  vertical-align: -0.1em;
+}
+
+.live-on i {
+  animation: blink 1s step-end 5;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
 .example {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);

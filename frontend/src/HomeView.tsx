@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { PageDetail } from "./api.ts";
+import { useEffect, useState } from "react";
+import { type PageDetail, typesInto } from "./api.ts";
 import { Banner } from "./Banner.tsx";
 import entered from "./entered.json";
 import recorded from "./example.json";
@@ -72,6 +72,13 @@ function Rows({ of }: { of: readonly (readonly string[])[] }) {
 /** What GhostAPI is, for people who have not seen it before. */
 export function HomeView() {
   const [lit, setLit] = useState<ReadonlySet<number>>(new Set());
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    typesInto().then(
+      (program) => setLive(program === "acas"),
+      () => undefined, // without a backend this page still tells what GhostAPI is
+    );
+  }, []);
   const light = (words: number[]) => setLit(new Set(words));
 
   return (
@@ -94,6 +101,10 @@ export function HomeView() {
           <a className="go" href="#/docs">
             Read the docs
           </a>
+        </p>
+        <p className={`live ${live ? "live-on" : ""}`}>
+          GhostAPI and the 1976 program are running live right now. Try them.
+          <i aria-hidden="true" />
         </p>
       </Banner>
 

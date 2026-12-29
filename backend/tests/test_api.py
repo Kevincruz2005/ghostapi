@@ -97,7 +97,7 @@ def test_the_container_serves_the_frontend_next_to_the_api(tmp_path, monkeypatch
     monkeypatch.setenv("GHOSTAPI_FRONTEND", str(tmp_path))
     with TestClient(api.create_app(Service(Store(), None))) as client:
         assert "GhostAPI" in client.get("/").text
-        assert client.get("/health").json() == {"ok": True, "agents": None}
+        assert client.get("/health").json() == {"ok": True, "agents": None, "types_into": None}
 
 
 def test_a_job_sent_to_the_printer_port_arrives_on_a_desk_that_needs_its_token():
