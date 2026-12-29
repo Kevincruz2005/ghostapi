@@ -19,24 +19,25 @@ from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Literal
 
 from books import invoices, same
 from pydantic import BaseModel
 
-from ghostapi.capture import PrinterServer, page_from_job
+from ghostapi.capture import BadJob, PrinterServer, page_from_job
 from ghostapi.demo import accounts, task
 from ghostapi.enter import REFERENCE, Typist
 from ghostapi.explore import KEYS
-from ghostapi.llm import Model, ModelError
+from ghostapi.llm import Model
 from ghostapi.page import join
 from ghostapi.program import JOB_NAME
 from ghostapi.route import DoesNotFit, typed
 from ghostapi.store import Store, now
 from ghostapi.terminal import LineDropped, Screen, Terminal
 
-SEED = 31052027  # not used while anything was being developed
+SEED = 60493817  # not used while anything was being developed
 FAULTS = ["nothing", "a key is lost", "a key arrives twice", "the line drops while typing",
           "the line drops at the key that saves", "the printer loses the page"]  # fmt: skip
 GOODS = [("BRK-PAD", "Front brake pads", "1450.50"), ("LAB-HR", "Labour, fitting", "600.00"),
@@ -53,8 +54,10 @@ What a colleague says about entering: {advice}
 What they say about printing an invoice again: {again}
 What else is known about this program:
 - Type one value for the field where the cursor is, then enter. The value is brought into the form and the width of its
-  field for you, also a date such as 2026-12-31. An empty text with enter keeps what the field shows.
-- Each line of goods is entered field by field. An empty product ends the lines.
+  field for you, also a date such as 2026-12-31. An empty text with enter keeps what the field shows, and
+  one space empties the field.
+- What a field shows already is left over or a guess, such as today's date. Compare it with what is wanted.
+- Each line of goods is entered field by field. After the last line, empty the product field with one space and enter.
 - After the key that saves, the program prints the invoice. The number of the next invoice is written to disk only when
   the program is left through its menus, so always leave it that way: 9 in the invoice menu, X in the first menu.
 - "22 Key Exists" means that the number was taken, nothing was saved, and an older invoice is printed. Leaving through
@@ -169,6 +172,7 @@ class ModelAlone:
         system = ALONE.format(wanted=json.dumps(wanted, indent=1), advice=told.advice, again=told.again)
         moves: list[str] = []
         pages: list[str] = []
+        forms: dict[tuple[str, int, int], str] = {}  # how each field wrote its value before anybody typed there
         line = self.company.line()
         try:
             for _ in range(MOVES):
@@ -179,7 +183,11 @@ class ModelAlone:
                     line = self.company.line()
                     screen = line.look()
                 while not self.company.pages.empty():
-                    page = page_from_job(self.company.pages.get())
+                    try:
+                        page = page_from_job(self.company.pages.get())
+                    except BadJob:
+                        pages.append("(an empty page)")
+                        continue
                     rows: dict[int, list[Any]] = {}
                     for word in page.words:
                         rows.setdefault(round(word.y), []).append(word)
@@ -194,11 +202,16 @@ class ModelAlone:
                 text, field = move.text, screen.field()
                 if text and field:
                     with suppress(DoesNotFit):  # then it is typed as it is
-                        text = typed(text, field)
+                        first = forms.setdefault((screen.title, field.row, field.column), field.shown)
+                        text = typed(text, replace(field, shown=first))
                 moves.append(f"typed {move.text!r}, key {move.key} ({move.think[:120]})")
                 with suppress(LineDropped, OSError):  # it sees the end of the session with the next look
                     line.send(text)
-                    line.send(KEYS[move.key])
+                    now = line.look() if text else screen
+                    if now.title == screen.title and now.row == screen.row:
+                        line.send(KEYS[move.key])
+                    else:  # a menu takes one letter at once, and the key would end up in the next field
+                        moves.append("(The program went on at once, so the key was not sent.)")
                 if "Ok to Print" in screen.text():
                     time.sleep(2)  # so that the page is there with the next look
             return "person", wanted[REFERENCE], f"Not finished after {MOVES} moves"
@@ -271,10 +284,7 @@ def main() -> None:
             wanted = invoice(rng, f"R{number:02}{n:03}")
             company.fault = Fault(kind, wanted, rng)
             before, begun = clerk.tokens, time.monotonic()
-            try:
-                state, reference, said = clerk.enter(n, wanted)
-            except ModelError as error:
-                state, reference, said = "person", wanted[REFERENCE], f"No answer from the model: {error}"
+            state, reference, said = clerk.enter(n, wanted)  # without an answer from the model there is no score
             wanted[REFERENCE] = reference
             done.append({"arm": arm, "company": number, "fault": kind, "happened": company.fault.over, "state": state,
                          "said": said, "seconds": round(time.monotonic() - begun, 1), "tokens": clerk.tokens - before,

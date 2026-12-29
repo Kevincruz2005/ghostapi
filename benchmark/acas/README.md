@@ -15,10 +15,11 @@ and its `lpr` sent every print job to the port of the benchmark.
 - **GhostAPI** types the way that agents had learned on a practice copy (`backend/src/ghostapi/demo/way.json`). While
   it enters, no model is asked.
 - **The model alone** is gpt-oss-120b, which GhostAPI learns with too. It sees every screen, every page that is printed
-  and its last 25 moves, and decides every key. It gets what makes GhostAPI strong as far as that can be given away: the
-  same advice, a description of the field where the cursor waits, code that brings each value into the form and width of
-  its field, the traps of ACAS that were found while GhostAPI was built, new sessions whenever it wants one, and the
-  order to check the books before it enters anything again.
+  and its last 25 moves, and decides every key. It gets what can be given away of GhostAPI: the same advice, a
+  description of the field where the cursor waits, code that brings each value into the form and width of its field and
+  drops a key that the program no longer waits for, the traps of ACAS that were found while GhostAPI was built, new
+  sessions whenever it wants one, and the order to check the books before it enters anything again. In trials it was
+  helped until it entered every invoice right when nothing went wrong.
 
 ## The faults
 
@@ -33,4 +34,5 @@ is compared, also the two codes that the colleague names. An invoice is `right`,
 next to that stands what the one who typed said about it: `done`, or `person` if they asked for one.
 
 The seed, the faults, the prompts and the number of invoices were fixed in a commit before the run whose results are
-published.
+published. A first run on other invoices did not count: GhostAPI had all 48 right, but the login to the model service ran
+out halfway through the other half, and a look at what was there showed that the model alone needed more help.
