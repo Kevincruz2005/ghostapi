@@ -69,8 +69,8 @@ With a model connected, GhostAPI also learns. Put its address and key into a cop
 `--env-file .env -p 9100:9100 -v ghostapi:/data`. Then install MediBill's update, which moves and renames everything, and
 print three bills: the agents learn the new layout in about half a minute, and nobody writes a mapping.
 
-Your own program prints to `localhost:9100`. If it runs at a terminal, GhostAPI can learn to type into it, and the Enter view
-appears. The docs at `localhost:8000/#/docs` show both, step by step.
+Your own program prints to `localhost:9100`. If it runs at a terminal, GhostAPI can learn to type into it, and you use it in
+the Enter view. The docs at `localhost:8000/#/docs` show both, step by step.
 
 ## What is new here
 

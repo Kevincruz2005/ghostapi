@@ -232,6 +232,7 @@ button.quiet:hover:not(:disabled) {
 }
 
 .top nav {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 0.15rem;
@@ -241,15 +242,34 @@ button.quiet:hover:not(:disabled) {
   padding: 0.45rem 0.95rem;
   border-radius: 999px;
   font-weight: 520;
+  transition:
+    color 0.25s,
+    scale 0.15s;
 }
 
 .top nav a:hover {
   background: var(--tint);
 }
 
+.top nav a:active {
+  scale: 0.94;
+}
+
 .top nav a[aria-current="page"] {
-  background: var(--ink);
+  background: none;
   color: var(--paper);
+}
+
+.pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--ink);
+  transition:
+    translate 0.45s cubic-bezier(0.3, 1.25, 0.5, 1),
+    width 0.45s cubic-bezier(0.3, 1.25, 0.5, 1);
 }
 
 .badge {
@@ -1695,6 +1715,7 @@ meter::-moz-meter-bar {
   .top nav {
     justify-content: center;
     gap: 0;
+    max-width: 15rem; /* two rows of three */
   }
 
   .top nav a {
@@ -1778,6 +1799,7 @@ meter::-moz-meter-bar {
   *,
   *::before,
   *::after {
+    transition: none !important;
     animation: none !important;
   }
 }

@@ -6,6 +6,7 @@ import { DocsView } from "./DocsView.tsx";
 import { EnterView } from "./EnterView.tsx";
 import { HomeView } from "./HomeView.tsx";
 import { LayoutsView } from "./LayoutsView.tsx";
+import { Nav } from "./Nav.tsx";
 import type { Version } from "./old/medibill.ts";
 import { placeIn } from "./place.ts";
 import { useDesk } from "./useDesk.ts";
@@ -72,32 +73,7 @@ export function App() {
         <a className="name" href="#/">
           <img src="/icon.svg" alt="" width="26" height="26" /> GhostAPI
         </a>
-        <nav aria-label="Main">
-          <a href="#/desk" aria-current={view === "desk" ? "page" : undefined}>
-            Desk
-          </a>
-          {!reading && (
-            <>
-              {desk?.way && (
-                <a href="#/enter" aria-current={view === "enter" ? "page" : undefined}>
-                  Enter
-                </a>
-              )}
-              <a href="#/waiting" aria-current={view === "waiting" ? "page" : undefined}>
-                Waiting{waiting > 0 && <span className="badge">{waiting}</span>}
-              </a>
-              <a href="#/layouts" aria-current={view === "layouts" ? "page" : undefined}>
-                What it learned
-              </a>
-              <a href="#/api" aria-current={view === "api" ? "page" : undefined}>
-                API
-              </a>
-            </>
-          )}
-          <a href="#/docs" aria-current={view === "docs" ? "page" : undefined}>
-            Docs
-          </a>
-        </nav>
+        <Nav view={view} waiting={waiting} />
       </header>
       {!reading && (refusal || error) && (
         <p className="refusal" role="alert">
