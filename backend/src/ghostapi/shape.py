@@ -4,6 +4,7 @@ Agents are good at saying what a value means and poor at saying where it is. So 
 examples. Finding the fixed text, the table and the area that holds every quoted example is done here.
 """
 
+import re
 from collections import Counter
 from collections.abc import Callable, Iterator
 from itertools import product
@@ -26,6 +27,7 @@ from .reader import (
 )
 from .values import Kind, candidates
 
+CLOCK = re.compile(r"\d\d?:\d\d(:\d\d)?")
 Example = tuple[Page, str]  # a page and the text the field has on it, empty if it is not there
 
 
@@ -56,7 +58,7 @@ def fixed_text(pages: list[Page], layout: Layout, *, digits: bool = False) -> li
     """Text that stands on every page and is not already explained by the layout.
 
     Text with digits, such as an address in a letterhead, only counts once everything else has been explained. Until
-    then it could still turn out to be a value that happened not to change. A date never counts.
+    then it could still turn out to be a value that happened not to change. A date or a time never counts.
     """
     taken = [_prepared(layout, page)[1] for page in pages]
     texts = {
@@ -64,7 +66,7 @@ def fixed_text(pages: list[Page], layout: Layout, *, digits: bool = False) -> li
         for page, used in zip(pages[:5], taken, strict=False)
         for line in page.lines
         for group in phrases([w for w in line if w.id not in used])
-        for run in _runs(group, _is_date if digits else _has_digit)
+        for run in _runs(group, is_moment if digits else _has_digit)
     }
     whole = [t for t in texts if all(find(p, t, used) for p, used in zip(pages, taken, strict=True))]
     return sorted(t for t in whole if not any(t != other and f" {t} " in f" {other} " for other in whole))
@@ -88,8 +90,9 @@ def _has_digit(text: str) -> bool:
     return any(c.isdigit() for c in text)
 
 
-def _is_date(text: str) -> bool:
-    return bool(candidates("date", text))
+def is_moment(text: str) -> bool:
+    """A date or a time of day. Samples printed in the same minute share it, and later pages do not."""
+    return bool(CLOCK.fullmatch(text) or candidates("date", text))
 
 
 def _runs(group: list[Word], stops: Callable[[str], bool]) -> Iterator[list[Word]]:

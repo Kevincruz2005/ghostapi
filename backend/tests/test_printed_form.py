@@ -4,9 +4,9 @@ from decimal import Decimal
 
 from ghostapi.capture import from_text
 from ghostapi.laws import check, mine
-from ghostapi.learn import Meaning, build
+from ghostapi.learn import Meaning, NamedLabel, build, with_only_date
 from ghostapi.page import Page
-from ghostapi.reader import apply, fit
+from ghostapi.reader import Cell, Column, Layout, Reading, Table, always_filled, apply, fit
 
 ROWS = {
     1001: [("Brake pads", 2, "450.50", "10.00%", "810.90")],
@@ -41,7 +41,7 @@ def meaning() -> Meaning:
     columns = [("Item", "description", "text"), ("Qty", "quantity", "number"), ("Cost", "unit_price", "money")]
     columns += [("Disc", "discount", "percent"), ("Net", "amount", "money")]
     labels = [("Inv:", "invoice_number", "code"), ("Terms:", "terms", "number"), ("Total Due:", "total", "money")]
-    dates = [{"page": n, "text": f"{n + 10}/12/2026 {c}"} for n, c in ((1, "09:15"), (2, "09:47"), (3, "11:02"))]
+    dates = [{"page": n, "text": f"1 of 1 {n + 10}/12/2026 {c}"} for n, c in ((1, "09:15"), (2, "09:47"), (3, "11:02"))]
     return Meaning.model_validate({
         "document": "invoice",
         "columns": [{"heading": h, "name": n, "kind": k, "free_text": False} for h, n, k in columns],
@@ -53,9 +53,9 @@ def meaning() -> Meaning:
     })  # fmt: skip
 
 
-def learned():
-    layout, faults, _ = build(meaning(), PAGES, len(PAGES))
-    reader, unread = fit(layout, PAGES)
+def learned(pages=PAGES):
+    layout, faults, _ = build(meaning(), pages, len(pages))
+    reader, unread = fit(layout, pages)
     assert not faults and not unread
     return reader
 
@@ -79,7 +79,35 @@ def test_the_time_behind_a_date_is_a_value_of_its_own():
     assert (str(record["invoice_date"]), record["invoice_date_time"]) == ("2026-12-13", "11:02")
 
 
+def test_the_only_date_of_a_page_is_found_without_the_agent():
+    given = meaning()
+    given.blocks = []
+    given.labels.append(
+        NamedLabel(label="Date:", column=None, prefix="", name="invoice_date", kind="date", free_text=False)
+    )
+    with_only_date(given, PAGES, ("invoice_date",))
+    assert [item.label for item in given.labels] == ["Inv:", "Terms:", "Total Due:"]
+    assert [q.text for q in given.blocks[0].quotes] == ["11/12/2026", "12/12/2026", "13/12/2026"]
+
+
 def test_a_value_is_read_under_a_heading_that_was_left_out():
     reading = apply(learned(), form(1003, "12:00", disc_heading=False))
     assert reading.explained
     assert reading.record()["lines"][0]["discount"] == Decimal("5.00")
+
+
+def test_a_row_may_leave_a_zero_empty_but_a_subtotal_is_no_row():
+    columns = [Column(name=n, kind="money", heading=n) for n in ("cost", "discount", "net")]
+    layout = Layout(document="invoice", fields=[], table=Table(columns=columns, row_start="cost"))
+
+    def rows(*names):
+        return Reading([Cell(n, "money", "1.00", [], row) for row, filled in enumerate(names) for n in filled])
+
+    full = ("cost", "discount", "net")
+    assert always_filled(layout, [rows(full, full, ("cost", "net"))]) == (["cost", "net"], [])
+    assert always_filled(layout, [rows(full, full, ("net",))])[1]
+
+
+def test_a_time_that_all_samples_share_is_still_a_value():
+    pages = [form(n, "09:15") for n in (1001, 1002, 1003)]
+    assert apply(learned(pages), form(1004, "17:20")).explained

@@ -548,12 +548,16 @@ def always_filled(layout: Layout, readings: list[Reading]) -> tuple[list[str], l
     """Columns with a value in every row, and rows that are probably something else, such as a subtotal."""
     rows = [row for reading in readings for row in _rows(reading)]
     filled, faults = [], []
-    for column in layout.table.columns if layout.table and rows else []:
+    columns = layout.table.columns if layout.table and rows else []
+    for column in columns:
         present = [row for row in rows if column.name in row]
         if len(present) == len(rows):
             filled.append(column.name)
         elif not column.optional and column.kind in (*NUMERIC, "date") and len(present) > len(rows) / 2:
-            odd = next(row for row in rows if column.name not in row)
+            # A row that has everything else is a row. Some programs print nothing for zero.
+            odd = next((r for r in rows if column.name not in r and len(r) < len(columns) - 1), None)
+            if odd is None:
+                continue
             text = " ".join(c.printed for c in odd.values())
             faults.append(
                 f"The line '{text}' was read as a table row but has no {column.name}. If it starts with fixed text, "

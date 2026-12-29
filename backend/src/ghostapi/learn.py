@@ -21,22 +21,23 @@ from .llm import Asks, ModelError
 from .page import Page, join, phrases, plain
 from .reader import SLACK, Cell, Column, Layout, PrintedField, Reader, Table, apply, find, fit, key, lay
 from .shape import (
+    CLOCK,
     closing,
     columns_beside,
     fixed_text,
     footings,
     headings,
+    is_moment,
     leftovers,
     locate,
     placed_quotes,
     settle_columns,
     widen,
 )
-from .values import NUMERIC, Kind
+from .values import NUMERIC, Kind, candidates
 
 log = logging.getLogger(__name__)
 
-CLOCK = re.compile(r"(.*\S)\s+(\d\d?:\d\d(?::\d\d)?)")
 MIN_PAGES = 3
 SHOWN = 5  # pages the writer sees; it is tested on all of them
 ROUNDS = 5
@@ -210,7 +211,9 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
     layout = Layout(document=meaning.document, fields=fields, table=table, wording=closing(pages, titles))
     layout.wording += fixed_text(pages, layout)
     lost: list[tuple[PrintedField, str]] = []
-    for block, quotes in merged([part for given in meaning.blocks for part in without_clock(given)], layout.wording):
+    for block, quotes in merged(
+        [part for given in meaning.blocks for part in dates_only(given, pages[:shown])], layout.wording
+    ):
         item = PrintedField(name=block.name, kind=block.kind, free_text=block.free_text)
         examples, unsure = placed_quotes(pages[:shown], quotes)
         placed = locate(layout, item, examples, unsure + pages[shown:])
@@ -236,6 +239,10 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
     for item in layout.fields:
         if item.kind == "number" and item.name.endswith(("_number", "_no", "_id")):
             item.kind = "code"  # nobody adds up invoice numbers, and 00481 is not 481
+    for column in table.columns if table else []:
+        printed = [c.printed for page in pages for c in lay(layout, page).cells if key(c) == f"lines.{column.name}"]
+        if column.kind in ("text", "code") and printed and all(re.fullmatch(r"\d+([.,]\d+)? ?%", p) for p in printed):
+            column.kind = "percent"  # agents call it text now and then, and then no sum could use it
     used: set[str] = set()
     for item in layout.fields:
         if item.name in used:  # two values were given one name, so the later one is called after its label
@@ -248,14 +255,39 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
     return layout, faults, unplaced
 
 
-def without_clock(block: NamedBlock) -> list[NamedBlock]:
-    """A program that prints the time right behind the date gives two values, which writers quote as one."""
-    parts = [(q.page, CLOCK.fullmatch(plain(q.text).strip())) for q in block.quotes if q.text.strip()]
-    if block.kind != "date" or not parts or not all(match for _, match in parts):
+def with_only_date(meaning: Meaning, shown: list[Page], needs: tuple[str, ...]) -> None:
+    """If a date is needed and every page has exactly one, it is that one, even if the writer looked past it."""
+    wanted = next((n for n in needs if n.endswith("_date")), None)
+    entries = [*meaning.blocks, *(item for item in meaning.labels if standing(item.label, shown, set())[1])]
+    if not wanted or any(e.name == wanted for e in [*entries, *meaning.columns]):
+        return
+    dates = [[w.text for w in page.words if candidates("date", w.text)] for page in shown]
+    if all(len(found) == 1 for found in dates):
+        meaning.labels = [item for item in meaning.labels if item.kind != "date"]
+        meaning.blocks = [block for block in meaning.blocks if block.kind != "date"]
+        quotes = [Quote(page=n, text=found[0]) for n, found in enumerate(dates, 1)]
+        meaning.blocks.append(NamedBlock(name=wanted, kind="date", free_text=False, quotes=quotes))
+
+
+def dates_only(block: NamedBlock, shown: list[Page]) -> list[NamedBlock]:
+    """Writers quote a date together with what stands around it, such as "Page 1 of 1  14/12/2026 09:15"."""
+    found = []
+    for quote in block.quotes if block.kind == "date" else []:
+        words = plain(quote.text).split()
+        spans = [(i, j) for i in range(len(words)) for j in range(i + 1, min(i + 4, len(words) + 1))]
+        dates = [" ".join(words[i:j]) for i, j in spans if candidates("date", " ".join(words[i:j]))]
+        if len(dates) == 1 and 0 < quote.page <= len(shown):
+            behind = re.search(
+                re.escape(dates[0]) + r" +(\S+)", "\n".join(join(x) for x in shown[quote.page - 1].lines)
+            )
+            found.append((quote.page, dates[0], behind[1] if behind else ""))
+    if not found or len(found) < sum(bool(q.text.strip()) for q in block.quotes):
         return [block]
-    days, times = ([Quote(page=page, text=m[n]) for page, m in parts if m] for n in (1, 2))
-    clock = NamedBlock(name=f"{block.name}_time", kind="code", free_text=False, quotes=times)
-    return [block.model_copy(update={"quotes": days}), clock]
+    days = block.model_copy(update={"quotes": [Quote(page=page, text=day) for page, day, _ in found]})
+    if not all(CLOCK.fullmatch(time) for _, _, time in found):
+        return [days]
+    times = [Quote(page=page, text=time) for page, _, time in found]
+    return [days, NamedBlock(name=f"{block.name}_time", kind="code", free_text=False, quotes=times)]
 
 
 def share_columns(fields: list[PrintedField], table: Table, pages: list[Page]) -> None:
@@ -305,7 +337,8 @@ def standing(label: str, pages: list[Page], whole: set[str]) -> tuple[str, int]:
 def never_changes(layout: Layout, item: PrintedField, pages: list[Page]) -> bool:
     """A text that is the same on every page, such as payment terms, is part of the form and nobody typed it."""
     texts = [{c.printed for c in lay(layout, page).cells if c.name == item.name} for page in pages]
-    return item.kind in ("text", "code") and all(texts) and len(set().union(*texts)) == 1
+    values = set().union(*texts)
+    return item.kind in ("text", "code") and all(texts) and len(values) == 1 and not is_moment(*values)
 
 
 def merged(blocks: list[NamedBlock], wording: list[str]) -> list[tuple[NamedBlock, dict[int, str]]]:
@@ -412,6 +445,7 @@ def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, .
             break
         tell(name, "Describing the layout" if attempt == 1 else "Correcting the layout")
         meaning = model.ask(Meaning, messages, temperature=temperature)
+        with_only_date(meaning, shown, needs)
         layout, faults, unplaced = build(meaning, ordered, len(shown))
         reader, unread = fit(layout, ordered, printed_on)
         if unread:
