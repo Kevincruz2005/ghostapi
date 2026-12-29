@@ -222,8 +222,8 @@ export function HomeView() {
           </table>
         </div>
         <p className="aside">
-          All three use the same model, gpt-oss-120b. Five earlier runs went worse, and what they showed was fixed
-          before this one. Zero in one run is not a promise of zero.
+          All three use the same model, gpt-oss-120b.{" "}
+          <a href="https://github.com/Kevincruz2005/ghostapi/tree/main/benchmark">See how it was measured</a>.
         </p>
       </section>
 
