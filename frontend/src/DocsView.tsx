@@ -17,6 +17,7 @@ const SETTINGS = [
   ],
   ["GHOSTAPI_TERMINAL", "Host and port of the terminal of your program, such as 192.168.1.30:2323"],
   ["GHOSTAPI_TASK", "The file that says what to learn to enter there"],
+  ["GHOSTAPI_BRIDGE", "The file that says which program prints what is entered there"],
   ["GHOSTAPI_PROGRAM", "The name of that program. terminal if not set"],
   ["GHOSTAPI_CUSTOMERS", "A text file with one known customer on each line"],
   ["GHOSTAPI_DELIVER_TO", "Address that gets every filed record of the network printer"],
@@ -214,6 +215,41 @@ exec ./your-program`}</pre>
           Send the same key again to ask how it went, as often as you like. It is never entered twice. <code>done</code>{" "}
           means that the printout shows every value. If <code>waits_for_a_person</code> is true, the{" "}
           <code>message</code> says what to look at.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "connect",
+    title: "Connect two programs",
+    body: (
+      <>
+        <p>
+          When GhostAPI can read what one program prints and can enter it into another one, it can do both in one go. A
+          file in <code>GHOSTAPI_BRIDGE</code> names the program that prints, and gives lists for what the two programs
+          call differently:
+        </p>
+        <pre>{`{
+  "source": "printer",
+  "document": "invoice",
+  "tables": {
+    "customers": {"Leena Novak": "C102007", "Asha Menon": "C106002"},
+    "goods": {"Air filter": "FLT-AIR", "Wheel alignment": "WHL-ALN"}
+  }
+}`}</pre>
+        <p>
+          <code>printer</code> stands for everything that arrives at port 9100 without a name. Both programs may use
+          that port, so what the second one prints has to begin with <code>{`<ESC>%-12345X@PJL JOB NAME="books"`}</code>{" "}
+          and a line break.
+        </p>
+        <p>
+          File three pages of the first program, go to Enter, and let an agent find out what goes where. Code enters
+          some of them on the practice copy and compares the papers. You see what is carried, what is compared and what
+          is left out, and approve it. It only counts for pages that are filed after that.
+        </p>
+        <p>
+          A page is entered when it was filed, so a page that waits for a person is not. An invoice is done when both
+          papers agree. Amounts may be off by one cent for each time that a program had to round.
         </p>
       </>
     ),

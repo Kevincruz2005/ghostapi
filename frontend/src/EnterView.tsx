@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import * as api from "./api.ts";
 import type { Desk, Entry, Fault, Invoice, PageDetail, Wanted, Way } from "./api.ts";
 import { Banner } from "./Banner.tsx";
+import { BothPapers, Connected } from "./Bridge.tsx";
+import { GnuCash } from "./old/GnuCash.tsx";
 import { Sheet } from "./Sheet.tsx";
 import { useReplay, type Shown } from "./useReplay.ts";
 import { count, longDate, plainName, programName } from "./words.ts";
@@ -31,23 +33,45 @@ const FAULTS: { id: Fault; label: string }[] = [
   { id: "printer", label: "The printer loses the page" },
 ];
 
+const LOOK = 2200; // milliseconds for the paper of the first program
+
 const OPEN = ["saved", "typing", "final", "doubt"];
 
 /** The day where the visitor is, as 2027-01-05. */
 const today = () => new Date().toLocaleDateString("en-CA");
 
 export function EnterView({ desk, act, busy, onOpen }: Props) {
-  const [request, setRequest] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [printed, setPrinted] = useState<number | null>(null); // the page of the other program
+  const [byHand, setByHand] = useState(false);
+  const [fault, setFault] = useState<Fault>("none");
+  const [flipped, setFlipped] = useState(false);
   const [practice, setPractice] = useState(false);
   const [turn, setTurn] = useState(0);
   const way = desk.way;
+  const bridge = desk.bridge?.approved ? desk.bridge : null;
+  const filed = desk.filed.find((f) => f.page === printed);
+  const carried = desk.carried.find((c) => c.entry === filed?.id);
+  const request = printed === null ? chosen : (carried?.request ?? null);
   const entry = desk.requests.find((r) => r.id === request);
   const over = practice ? !way?.practising : !!entry && !OPEN.includes(entry.state);
-  const { screen, notes, caughtUp } = useReplay(practice ? 0 : request, turn, over);
-  const proof = usePage(!practice && caughtUp ? (entry?.page ?? null) : null);
+  const first = usePage(printed);
+  const [seen, setSeen] = useState<number | null>(null); // the first paper, once there was time to look at it
+  useEffect(() => {
+    if (!first) return;
+    const timer = window.setTimeout(() => setSeen(first.id), LOOK);
+    return () => window.clearTimeout(timer);
+  }, [first]);
+  const looking = printed !== null && seen !== printed;
+  const { screen, notes, caughtUp } = useReplay(practice ? 0 : looking ? null : request, turn, over);
+  const proof = usePage(!practice && caughtUp && !looking && request !== null ? (entry?.page ?? null) : null);
   const [lit, setLit] = useState<ReadonlySet<number>>(new Set());
   const stage = useRef<HTMLDivElement>(null);
-  const running = (request !== null || practice) && !caughtUp;
+  const stopped = first && (first.status === "filed" ? carried && carried.request === null : true);
+  const onTheWay = printed !== null && (request === null || looking) && !stopped;
+  const running = onTheWay || ((request !== null || practice) && !caughtUp);
+  const fromPaper = !!bridge && !byHand;
+  const shown = printed !== null && !practice && (request === null || looking || flipped) ? first : proof;
 
   if (!way)
     return (
@@ -62,50 +86,105 @@ export function EnterView({ desk, act, busy, onOpen }: Props) {
       </div>
     );
   const program = programName(way.program);
+  const alreadyPrinted = new Set(
+    desk.pages.filter((p) => p.program === bridge?.source).map((p) => String(p.record["invoice_number"] ?? "")),
+  );
+  const begin = (page: number | null, id: number | null) => {
+    setPractice(false);
+    setFlipped(false);
+    setPrinted(page);
+    setChosen(id);
+    stage.current?.scrollIntoView();
+  };
 
   return (
     <div className="desk enter">
       <Banner colour="canary">
         <h1>Enter something</h1>
         <p className="lead">
-          {program} is an accounting program without an API. GhostAPI types at its terminal, and an invoice counts as
-          entered only when the program has printed it and the paper shows every value.
+          {program} is an accounting program without an API. GhostAPI types at its terminal
+          {bridge ? `, also what ${programName(bridge.source)} has printed` : ""}. An invoice counts as entered only
+          when {program} has printed it and the paper shows every value.
         </p>
       </Banner>
 
       <div className="window" ref={stage}>
         <section className="machine" aria-label="The invoice to enter">
+          {bridge && way.accounts && (
+            <div className="switch" role="tablist" aria-label="Where the invoice comes from">
+              <button role="tab" aria-selected={!byHand} onClick={() => setByHand(false)}>
+                From {programName(bridge.source)}
+              </button>
+              <button role="tab" aria-selected={byHand} onClick={() => setByHand(true)}>
+                From a form
+              </button>
+            </div>
+          )}
           {way.accounts && way.approved ? (
-            <InvoiceForm
-              accounts={way.accounts}
-              mostLines={way.most_lines ?? 1}
-              busy={busy || running}
-              onSend={(invoice, fault) =>
-                act(async () => {
-                  await api.armFault(fault);
-                  const { request: id } = await api.enterInvoice(`screen ${Date.now()}`, invoice);
-                  setPractice(false);
-                  setRequest(id);
-                  stage.current?.scrollIntoView();
-                })
-              }
-            />
+            <>
+              {fromPaper ? (
+                <GnuCash
+                  program="gnucash-garage"
+                  printed={alreadyPrinted}
+                  busy={busy || running}
+                  onPrint={(work) =>
+                    act(async () => {
+                      await api.armFault(fault);
+                      const { page: id } = await work();
+                      begin(id, null);
+                    })
+                  }
+                />
+              ) : (
+                <InvoiceForm
+                  accounts={way.accounts}
+                  mostLines={way.most_lines ?? 1}
+                  busy={busy || running}
+                  onSend={(invoice) =>
+                    act(async () => {
+                      await api.armFault(fault);
+                      const { request: id } = await api.enterInvoice(`screen ${Date.now()}`, invoice);
+                      begin(null, id);
+                    })
+                  }
+                />
+              )}
+              <fieldset className="tricks">
+                <legend>What should go wrong on the way?</legend>
+                {FAULTS.map((f) => (
+                  <label key={f.id}>
+                    <input type="radio" name="fault" checked={fault === f.id} onChange={() => setFault(f.id)} />
+                    {f.label}
+                  </label>
+                ))}
+              </fieldset>
+            </>
           ) : (
             <Approval way={way} busy={busy || running} onApprove={() => void act(api.approveWay)} />
           )}
         </section>
 
         <section className="paper-tray" aria-label={`The screen of ${program}`}>
-          {proof ? (
+          {bridge && first && proof && (
+            <div className="switch" role="tablist" aria-label="Choose a paper">
+              <button role="tab" aria-selected={flipped} onClick={() => setFlipped(true)}>
+                Printed by {programName(bridge.source)}
+              </button>
+              <button role="tab" aria-selected={!flipped} onClick={() => setFlipped(false)}>
+                Printed by {program}
+              </button>
+            </div>
+          )}
+          {shown ? (
             <div className="mat">
-              <div className="feed" key={proof.id}>
-                <Sheet page={proof} lit={lit} onLight={(words) => setLit(new Set(words))} />
+              <div className="feed" key={shown.id}>
+                <Sheet page={shown} lit={lit} onLight={(words) => setLit(new Set(words))} />
               </div>
             </div>
           ) : (
             <Terminal screen={screen} program={program} />
           )}
-          {!practice && notes.length > 0 && (
+          {!practice && request !== null && notes.length > 0 && (
             <ol className="agents" aria-label="What happened" aria-live="polite">
               {notes.map((note, i) => (
                 <li key={i}>{note}</li>
@@ -124,18 +203,48 @@ export function EnterView({ desk, act, busy, onOpen }: Props) {
             </ol>
           </section>
         )}
-        {entry && (
+        {!practice && first && (onTheWay || stopped) && (
+          <section className="outcome" aria-label="What became of it" aria-live="polite">
+            <p className={`stamp stamp-${stopped ? "held" : "new"}`}>{stopped ? "Not entered" : "Reading"}</p>
+            {stopped && (
+              <>
+                <p className="reason">
+                  {carried?.problem ||
+                    first.problems[0]?.message ||
+                    `This invoice was filed before, so it is not entered into ${program} a second time.`}
+                </p>
+                <p>Nothing was typed into {program}.</p>
+                {carried ? (
+                  <button disabled={busy} onClick={() => void act(() => api.carryAgain(carried.entry))}>
+                    Try again
+                  </button>
+                ) : (
+                  <button onClick={() => onOpen(first.id)}>Open the page on the desk</button>
+                )}
+              </>
+            )}
+          </section>
+        )}
+        {entry && !looking && (
           <Result
             entry={entry}
             program={program}
             shown={caughtUp}
+            from={bridge && first ? programName(bridge.source) : null}
             busy={busy}
             onOpen={onOpen}
             onAgain={() => void act(() => api.lookAgain(entry.id))}
           />
         )}
-        {entry && proof && <Proof entry={entry} way={way} page={proof} onLight={(words) => setLit(new Set(words))} />}
+        {entry && proof && first && bridge && (
+          <BothPapers first={first} second={proof} bridge={bridge} way={way} onLight={(w) => setLit(new Set(w))} />
+        )}
+        {entry && proof && printed === null && (
+          <Proof entry={entry} way={way} page={proof} onLight={(words) => setLit(new Set(words))} />
+        )}
       </div>
+
+      <Connected desk={desk} busy={busy || running} act={(work) => void act(work)} />
 
       <Learned
         way={way}
@@ -143,7 +252,8 @@ export function EnterView({ desk, act, busy, onOpen }: Props) {
         onPractise={() =>
           void act(async () => {
             await api.practise();
-            setRequest(null);
+            setChosen(null);
+            setPrinted(null);
             setPractice(true);
             setTurn((n) => n + 1);
             stage.current?.scrollIntoView();
@@ -163,7 +273,7 @@ function InvoiceForm({
   accounts: Record<string, string>;
   mostLines: number;
   busy: boolean;
-  onSend: (invoice: Invoice, fault: Fault) => Promise<void>;
+  onSend: (invoice: Invoice) => Promise<void>;
 }) {
   const [account, setAccount] = useState(Object.keys(accounts)[0] ?? "");
   const [order, setOrder] = useState(() => 10_000 + Math.floor(Math.random() * 80_000));
@@ -173,13 +283,12 @@ function InvoiceForm({
     { goods: 1, quantity: 3 },
   ]);
   const [shipping, setShipping] = useState("60.00");
-  const [fault, setFault] = useState<Fault>("none");
   const change = (at: number, part: Partial<(typeof lines)[number]>) =>
     setLines(lines.map((line, i) => (i === at ? { ...line, ...part } : line)));
 
   async function send() {
     const goods = lines.map((line) => ({ ...GOODS[line.goods], quantity: line.quantity, discount: "0" }));
-    await onSend({ account_number: account, order: String(order), date: day, lines: goods, shipping }, fault);
+    await onSend({ account_number: account, order: String(order), date: day, lines: goods, shipping });
     setOrder(order + 1);
   }
 
@@ -261,15 +370,6 @@ function InvoiceForm({
           />
         </label>
       </div>
-      <fieldset className="tricks">
-        <legend>What should go wrong on the way?</legend>
-        {FAULTS.map((f) => (
-          <label key={f.id}>
-            <input type="radio" name="fault" checked={fault === f.id} onChange={() => setFault(f.id)} />
-            {f.label}
-          </label>
-        ))}
-      </fieldset>
       <button className="primary" disabled={busy}>
         Enter this invoice
       </button>
@@ -307,6 +407,7 @@ function Result({
   entry,
   program,
   shown,
+  from,
   busy,
   onOpen,
   onAgain,
@@ -314,6 +415,7 @@ function Result({
   entry: Entry;
   program: string;
   shown: boolean;
+  from: string | null; // the program that printed it first
   busy: boolean;
   onOpen: (page: number) => void;
   onAgain: () => void;
@@ -327,8 +429,9 @@ function Result({
       {shown && entry.state === "done" && (
         <>
           <p className="reason">
-            {program} printed invoice {entry.number.replace(/^0+/, "")}, and every value on the paper is the one that
-            was sent.
+            {from
+              ? `${from} printed it, GhostAPI typed it, and ${program} printed its own invoice. Neither program knows of the other, and the papers of both agree.`
+              : `${program} printed invoice ${entry.number.replace(/^0+/, "")}, and every value on the paper is the one that was sent.`}
           </p>
           <p>
             {entry.tries === 1

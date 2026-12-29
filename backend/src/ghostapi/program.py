@@ -11,18 +11,19 @@ import queue
 import re
 import threading
 from collections import defaultdict
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Literal
 
 from pydantic import BaseModel
 
 from .capture import BadJob, page_from_job
-from .enter import Refused, Typist
+from .enter import FROM_PAGE, Refused, Typist
 from .explore import CannotFind
 from .learn import CannotLearn
 from .llm import ModelError
 from .page import Page
-from .practice import Way, practise
+from .practice import Paper, Way, practise, rehearse
 from .route import DoesNotFit, OffRoute, Wanted
 from .service import PRINTER_DESK, Service
 from .store import now
@@ -51,6 +52,7 @@ class Program:
         """`shared` is a terminal server with one company for each workspace. A `demo` was learned before."""
         self.service, self.name, self.address, self.task, self.shared = service, name, address, task, shared
         self.demo = demo
+        self.alone = True  # at this printer
         self.typist = Typist(service.store, self._terminal, self._file, self._tell)
         self._workers = ThreadPoolExecutor(AT_ONCE, thread_name_prefix="typist")
         self._practice: defaultdict[str, queue.Queue[bytes]] = defaultdict(queue.Queue)
@@ -59,6 +61,7 @@ class Program:
         self._asking = threading.Lock()
         self._lines: dict[str, Terminal] = {}
         self._faults: dict[str, Fault] = {}
+        self.finished: Callable[[str], None] = lambda workspace: None
         self.typist.after_final = lambda workspace: self._cut(workspace, "saving")
 
     # The program and its printer
@@ -99,7 +102,8 @@ class Program:
         if self._faults.get(workspace) == "printer":
             self._faults[workspace] = "none"
             return
-        if not self.typist.takes_paper(workspace, job):
+        ours = name or self.alone  # a page without a name can be from another program at the same printer
+        if not (ours and self.typist.takes_paper(workspace, job)):
             self.service.receive(workspace, self.name if name else "printer", job)
 
     def _file(self, workspace: str, program: str, job: bytes) -> int:
@@ -115,7 +119,10 @@ class Program:
             self._given.add(number)
             self._workers.submit(self._work, workspace, number)
 
-    def enter(self, workspace: str, key: str, wanted: Wanted) -> dict[str, Any]:
+    def enter(self, workspace: str, key: str, wanted: Wanted, page: bool = False) -> dict[str, Any]:
+        """`page` says that this comes from a printed page. Nobody else may use the keys that stand for one."""
+        if key.startswith(FROM_PAGE) and not page:
+            raise Refused(f"A key cannot begin with {FROM_PAGE}")
         with self._asking:  # two calls with one key are one request
             row = self.typist.ask(workspace, self.name, key, wanted)
             if row["id"] not in self._given:
@@ -137,6 +144,7 @@ class Program:
             self.typist.work(workspace, number)
         except Exception:
             log.exception("request %s stopped", number)
+        self.finished(workspace)
 
     # What can go wrong, on request
 
@@ -164,14 +172,26 @@ class Program:
     def learning(self, workspace: str) -> bool:
         return workspace in self._learning
 
-    def _learn(self, workspace: str, task: Task) -> None:
-        company = self._company(workspace)
+    def rehearse(self, workspace: str, wanted: Wanted) -> dict[str, Any]:
+        """Enter something on the practice copy, and return what its printout says."""
+        if workspace in self._learning:
+            raise Refused("It is practising already")
+        copy = self._practice_copy(self._company(workspace))
+        return rehearse(*copy, self.typist.way(workspace, self.name), wanted)
+
+    def _practice_copy(self, company: str) -> tuple[Callable[[], Terminal], Paper]:
+        """Its terminal and its printer."""
 
         def paper(seconds: float) -> Page | None:
             try:
                 return page_from_job(self._practice[company].get(timeout=max(seconds, 0.01)))
             except (queue.Empty, BadJob):
                 return None
+
+        return lambda: Terminal(self.address, greeting=PRACTICE + company), paper
+
+    def _learn(self, workspace: str, task: Task) -> None:
+        company = self._company(workspace)
 
         def tell(screen: Screen, what: str) -> None:
             self.typist.saw(workspace, 0, screen)
@@ -182,8 +202,8 @@ class Program:
             self.typist.saw(workspace, 0, what)
 
         try:
-            way = practise(self.service.agent(workspace), lambda: Terminal(self.address, greeting=PRACTICE + company),
-                           paper, task.document, task.advice, task.again, task.examples, tell)  # fmt: skip
+            agent, copy = self.service.agent(workspace), self._practice_copy(company)
+            way = practise(agent, *copy, task.document, task.advice, task.again, task.examples, tell)
             self.keep(workspace, way)
             say(f"Learned how to enter one {task.document}. A person has to approve it")
         except (CannotFind, CannotLearn, ModelError, LineDropped, OffRoute, DoesNotFit, OSError) as error:

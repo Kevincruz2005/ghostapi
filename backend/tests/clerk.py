@@ -1,7 +1,9 @@
 """Stands in for the agent that learns to use the old program of the tests."""
 
 from copy import copy
+from typing import ClassVar
 
+from ghostapi.bridge import Answer
 from ghostapi.explore import FIXED, KEY, LIST_DONE
 from ghostapi.learn import ByEye, Meaning
 from ghostapi.llm import Asks, Usage
@@ -22,8 +24,18 @@ WANTED = {k: v for k, v in order("C107", "", "2026-12-20", ("Air filter", 3, "41
           if k != "reference"}  # fmt: skip
 
 
+def take(to, printed=None, table=None, always=None):
+    return {"to": to, "printed": printed, "table": table, "always": always}
+
+
 class Clerk(Asks):
     """Answers like an agent that reads the question under the screen."""
+
+    connects: ClassVar = {  # what an agent says about the program of the clinic and the old program
+        "page": [take("customer", "customer_name", "customers"), take("date", "invoice_date")],
+        "lines": [take("item", "lines.description"), take("quantity", "lines.quantity"),
+                  take("unit_price", "lines.unit_price")],
+    }  # fmt: skip
 
     def __init__(self):
         self.usage = Usage()
@@ -42,6 +54,8 @@ class Clerk(Asks):
             return [
                 Judgements.model_validate({"texts": [{"number": n, **entry} for n in range(1, len(texts) + 1)]})
             ] * count
+        if shape is Answer:
+            return [Answer.model_validate(self.connects)] * count
         return [self.layout() if shape is Meaning else shape(asks="", **self.move(messages))] * count
 
     def move(self, messages):

@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import demo
+from .bridge import Between, Bridge
 from .capture import BadJob, PrinterServer
 from .deliver import Delivery
 from .enter import Refused, shown_request
@@ -85,7 +86,7 @@ Workspace = Annotated[str, Depends(workspace_of)]
 
 
 def create_app(service: Service, printer_port: int | None = None, printer_token: str = "",
-               program: Program | None = None) -> FastAPI:  # fmt: skip
+               program: Program | None = None, bridge: Bridge | None = None) -> FastAPI:  # fmt: skip
     printer_token = printer_token or secrets.token_urlsafe(24)
 
     def desk_of(authorization: str) -> str | None:
@@ -114,6 +115,8 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
             delivery.start()
         if program:
             program.resume()
+        if bridge:
+            bridge.resume()
         async with for_agents.server.session_manager.run():
             yield
         if delivery:
@@ -171,11 +174,13 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
             demo.furnish(store, token)
             if program and program.demo:
                 demo.teach(program, token)
+                if bridge:
+                    demo.connect(bridge, token)
         return {"token": token}
 
     @app.get("/api/samples")
-    def samples() -> list[dict[str, str]]:
-        return demo.samples()
+    def samples(garage: bool = False) -> list[dict[str, str]]:
+        return demo.samples(garage)
 
     @app.get("/api/samples/{name}")
     def sample(name: str) -> Response:
@@ -226,6 +231,8 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
             "filed": store.find("entry", "id DESC", workspace=workspace),
             "requests": store.find("request", "id DESC", workspace=workspace),
             "way": way_of(workspace),
+            "bridge": bridge_of(workspace),
+            "carried": store.find("carried", "id DESC", workspace=workspace),
             "events": [e for e in store.find("event", "id DESC", 80, workspace=workspace) if e["id"] > after],
             "confirmations_needed": service.trust_after,
             "agent_tokens": used.get("tokens", 0),
@@ -247,6 +254,19 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
             "steps": len(way.enter.before) + len(way.enter.line) + len(way.enter.after) + len(way.enter.leaving),
         }  # fmt: skip
 
+    def bridge_of(workspace: str) -> dict[str, Any] | None:
+        """What a person has to know before they approve what goes from one program into the other."""
+        if bridge is None or program is None or not program.serves(workspace):
+            return None
+        row = bridge.row(workspace)
+        shown = {"source": bridge.between.source, "target": program.name, "learning": workspace in bridge.learning}
+        return shown | ({"plan": row["plan"], "approved": row["approved"]} if row else {})
+
+    def bridged(workspace: str) -> Bridge:
+        if bridge is None or not connected(workspace):
+            raise HTTPException(404, "No two programs are connected")
+        return bridge
+
     def connected(workspace: str) -> Program:
         if program is None or not program.serves(workspace):
             raise HTTPException(404, "No program is connected to a terminal")
@@ -260,6 +280,19 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
     @app.post("/api/way/approve", status_code=204)
     def approve_way(workspace: Workspace) -> None:
         connected(workspace).approve(workspace)
+
+    @app.post("/api/bridge/learn", status_code=202)
+    def learn_bridge(workspace: Workspace) -> None:
+        """Let an agent say what goes where, from pages of the first program that were filed already."""
+        bridged(workspace).learn(workspace)
+
+    @app.post("/api/bridge/approve", status_code=204)
+    def approve_bridge(workspace: Workspace) -> None:
+        bridged(workspace).approve(workspace)
+
+    @app.post("/api/carried/{entry}/again", status_code=204)
+    def carry_again(entry: int, workspace: Workspace) -> None:
+        bridged(workspace).again(workspace, entry)
 
     @app.get("/api/requests/{number}/screens")
     def screens(number: int, workspace: Workspace, after: int = 0) -> list[dict[str, Any]]:
@@ -397,7 +430,21 @@ def from_env() -> FastAPI:
     store = Store(os.environ.get("GHOSTAPI_DATA", "data/ghostapi.db"))
     service = Service(store, model, daily=int(os.environ.get("GHOSTAPI_TOKENS_PER_DAY", 5_000_000)))
     program = program_from_env(service)
-    return create_app(service, int(port) if port else None, os.environ.get("GHOSTAPI_PRINTER_TOKEN", ""), program)
+    token = os.environ.get("GHOSTAPI_PRINTER_TOKEN", "")
+    return create_app(service, int(port) if port else None, token, program, bridge_from_env(service, program))
+
+
+def bridge_from_env(service: Service, program: Program | None) -> Bridge | None:
+    """GHOSTAPI_BRIDGE is a file that says which program prints what should be entered into the one at the terminal."""
+    file = os.environ.get("GHOSTAPI_BRIDGE")
+    if program is None or not (file or program.demo):
+        return None
+    between = (
+        Between.model_validate_json(Path(file).read_text())
+        if file
+        else Between(source=demo.GARAGE, tables=demo.tables())
+    )
+    return Bridge(service, program, between)
 
 
 def program_from_env(service: Service) -> Program | None:

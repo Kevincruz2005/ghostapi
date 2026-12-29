@@ -14,7 +14,7 @@ interface Props {
 
 /** The printed page. Every word takes the colour of what explains it. */
 export function Sheet({ page, lit, onLight }: Props) {
-  const tractor = page.program !== "gnucash";
+  const tractor = !page.program.startsWith("gnucash");
   const side = tractor ? MARGIN : 0;
   const lift = TOP - (Math.min(...page.words.map((w) => w.y)) - 12);
   const bottom = Math.max(...page.words.map((w) => w.y)) + lift + 24;

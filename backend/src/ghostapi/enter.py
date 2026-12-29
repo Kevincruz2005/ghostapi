@@ -30,6 +30,7 @@ from .terminal import LineDropped, Screen, Terminal
 log = logging.getLogger(__name__)
 
 REFERENCE = "reference"  # the value that GhostAPI makes itself, so that an entry can be recognised among all others
+FROM_PAGE = "printed/"  # the key of a request that comes from a page, followed by the number of its entry
 LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # without the ones that are easily mixed up
 TRIES = 3  # times that one request is typed, or looked up in vain
 MOST_WAITING = 20  # requests of one workspace that are not finished
@@ -46,6 +47,10 @@ class Refused(Exception):
     """A request that cannot be entered as it is."""
 
 
+class Full(Refused):
+    """Too much is waiting. The same request can be entered later."""
+
+
 class Typist:
     """Works through the requests of each workspace one after the other, as one clerk at one terminal would."""
 
@@ -56,6 +61,7 @@ class Typist:
         self._paper: defaultdict[str, queue.Queue[bytes]] = defaultdict(queue.Queue)
         self._busy: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
         self._at_work: set[str] = set()
+        self.compare: Callable[[dict[str, Any], Reading], list[str]] = lambda request, reading: []  # with another paper
         self.after_final: Callable[[str], None] = lambda workspace: None  # the demo pulls the plug here
 
     def ask(self, workspace: str, program: str, key: str, wanted: Wanted) -> dict[str, Any]:
@@ -72,7 +78,7 @@ class Typist:
             if set(line) != set(way.links.line):
                 raise Refused(f"Every line needs exactly these values: {', '.join(sorted(way.links.line))}")
         if sum(self.store.count("request", workspace=workspace, state=s) for s in OPEN) >= MOST_WAITING:
-            raise Refused("Too many requests are waiting already")
+            raise Full("Too many requests are waiting already")
         wanted = wanted | {REFERENCE: "G" + "".join(secrets.choice(LETTERS) for _ in range(9))}
         number = self.store.add("request", workspace=workspace, program=program, key=key, wanted=wanted, state="saved",
                                 created=now(), changed=now())  # fmt: skip
@@ -172,7 +178,7 @@ class Typist:
             return self._change(number, "doubt", nothing)
         if not about(wanted, reading, way.links, REFERENCE):
             return self._change(number, "doubt", "The page that came out belongs to something else")
-        if wrong := differences(wanted, reading, way.links, way.laws):
+        if wrong := differences(wanted, reading, way.links, way.laws) + self.compare(row, reading):
             return self._change(number, "person", f"The printout is not what was asked for: {'; '.join(wrong[:3])}")
         if unproven := way.links.unproven(wanted):
             return self._change(

@@ -10,6 +10,7 @@ import type { Version } from "./old/medibill.ts";
 import { placeIn } from "./place.ts";
 import { useDesk } from "./useDesk.ts";
 import { WaitingView } from "./WaitingView.tsx";
+import { waitingFor } from "./words.ts";
 
 export function App() {
   const [{ view, part }, setPlace] = useState(() => placeIn(location.hash));
@@ -53,8 +54,7 @@ export function App() {
     setOpen(page);
     location.hash = "#/desk";
   };
-  const waiting =
-    desk?.pages.filter((p) => p.status === "held" || p.status === "proposed" || p.status === "learning").length ?? 0;
+  const waiting = desk ? waitingFor(desk).count : 0;
 
   return (
     <>

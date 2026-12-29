@@ -99,10 +99,11 @@ class Service:
         self._trials: dict[
             tuple[str, int], dict[str, Judged]
         ] = {}  # remarks judged with a rule that was only suggested
+        self.filed: Callable[[str], None] = lambda workspace: None
         self._running = 0
         self._idle = threading.Condition()
 
-    def _start(self, work: Callable[..., None], *args: Any) -> Future[None]:
+    def start(self, work: Callable[..., None], *args: Any) -> Future[None]:
         with self._idle:
             self._running += 1
         future = self._workers.submit(work, *args)
@@ -135,7 +136,7 @@ class Service:
         words = [[w.text, w.x0, w.x1, w.y, w.size, w.hidden] for w in page.words]
         number = self.store.add("page", workspace=workspace, program=program, received=now(), job=job, status="new",
                                 words={"width": page.width, "height": page.height, "words": words})  # fmt: skip
-        return number, self._start(self._safely, workspace, number)
+        return number, self.start(self._safely, workspace, number)
 
     def _safely(self, workspace: str, number: int) -> None:
         try:
@@ -209,6 +210,7 @@ class Service:
             self.store.add("entry", workspace=workspace, record=record, **entry)
             self.store.change("page", {"id": number}, status="filed", problems=[], decided_by=by)
             self._tell(workspace, "filing", f"Filed {document} {key}", number)
+            self.start(self.filed, workspace)
         elif without_print_date(earlier["record"]) == without_print_date(record):
             self.store.change("page", {"id": number}, status="repeat", problems=[], decided_by=by)
             self._tell(
@@ -229,7 +231,7 @@ class Service:
             if count < MIN_PAGES or count <= self._tried.get(job, 0) or job in self._busy:
                 return
             self._busy.add(job)
-        self._start(self._learn, workspace, program, page)
+        self.start(self._learn, workspace, program, page)
 
     def _alike(self, workspace: str, program: str, page: Page) -> list[dict[str, Any]]:
         """Pages that nobody could read yet and that look like this one."""
@@ -475,7 +477,7 @@ class Service:
         """Look again at pages held for a reason that may be gone."""
         for row in self.store.find("page", workspace=workspace, status="held"):
             if any(p["kind"].startswith(reason) for p in row["problems"]):
-                self._start(self._safely, workspace, row["id"])
+                self.start(self._safely, workspace, row["id"])
 
     def _page(self, workspace: str, number: int) -> dict[str, Any]:
         row = self.store.one("page", workspace=workspace, id=number)

@@ -1,0 +1,1334 @@
+{
+ "layout": {
+  "program": "gnucash-garage",
+  "document": "invoice",
+  "reader": {
+   "layout": {
+    "document": "invoice",
+    "fields": [
+     {
+      "name": "invoice_number",
+      "kind": "text",
+      "label": "Invoice",
+      "column": null,
+      "prefix": "#",
+      "area": null,
+      "first_line": 1,
+      "last_line": null,
+      "free_text": false,
+      "optional": false
+     },
+     {
+      "name": "invoice_date",
+      "kind": "date",
+      "label": "Date:",
+      "column": null,
+      "prefix": "",
+      "area": null,
+      "first_line": 1,
+      "last_line": null,
+      "free_text": false,
+      "optional": false
+     },
+     {
+      "name": "due_date",
+      "kind": "date",
+      "label": "Due Date:",
+      "column": null,
+      "prefix": "",
+      "area": null,
+      "first_line": 1,
+      "last_line": null,
+      "free_text": false,
+      "optional": false
+     },
+     {
+      "name": "reference",
+      "kind": "text",
+      "label": "Reference:",
+      "column": null,
+      "prefix": "",
+      "area": null,
+      "first_line": 1,
+      "last_line": null,
+      "free_text": false,
+      "optional": true
+     },
+     {
+      "name": "subtotal",
+      "kind": "money",
+      "label": "Net Price",
+      "column": null,
+      "prefix": "",
+      "area": null,
+      "first_line": 1,
+      "last_line": null,
+      "free_text": false,
+      "optional": false
+     },
+     {
+      "name": "tax",
+      "kind": "money",
+      "label": "Tax",
+      "column": null,
+      "prefix": "",
+      "area": null,
+      "first_line": 1,
+      "last_line": null,
+      "free_text": false,
+      "optional": false
+     },
+     {
+      "name": "total",
+      "kind": "money",
+      "label": "Total Price",
+      "column": "total",
+      "prefix": "",
+      "area": null,
+      "first_line": 1,
+      "last_line": null,
+      "free_text": false,
+      "optional": false
+     },
+     {
+      "name": "amount_due",
+      "kind": "money",
+      "label": "Amount Due",
+      "column": null,
+      "prefix": "",
+      "area": null,
+      "first_line": 1,
+      "last_line": null,
+      "free_text": false,
+      "optional": false
+     },
+     {
+      "name": "print_date",
+      "kind": "date",
+      "label": null,
+      "column": null,
+      "prefix": "",
+      "area": {
+       "x0": 519.8,
+       "x1": 595.0,
+       "after": null,
+       "before": null,
+       "drop": null
+      },
+      "first_line": 1,
+      "last_line": null,
+      "free_text": false,
+      "optional": false
+     },
+     {
+      "name": "customer_name",
+      "kind": "text",
+      "label": null,
+      "column": null,
+      "prefix": "",
+      "area": {
+       "x0": 0.0,
+       "x1": 595.0,
+       "after": null,
+       "before": null,
+       "drop": null
+      },
+      "first_line": 1,
+      "last_line": 1,
+      "free_text": false,
+      "optional": false
+     },
+     {
+      "name": "customer_address",
+      "kind": "text",
+      "label": null,
+      "column": null,
+      "prefix": "",
+      "area": {
+       "x0": 0.0,
+       "x1": 595.0,
+       "after": null,
+       "before": null,
+       "drop": null
+      },
+      "first_line": 1,
+      "last_line": null,
+      "free_text": false,
+      "optional": false
+     }
+    ],
+    "table": {
+     "columns": [
+      {
+       "name": "date",
+       "kind": "date",
+       "heading": "Date",
+       "free_text": false,
+       "optional": false,
+       "place": null
+      },
+      {
+       "name": "description",
+       "kind": "text",
+       "heading": "Description",
+       "free_text": false,
+       "optional": false,
+       "place": null
+      },
+      {
+       "name": "action",
+       "kind": "text",
+       "heading": "Action",
+       "free_text": false,
+       "optional": false,
+       "place": null
+      },
+      {
+       "name": "quantity",
+       "kind": "number",
+       "heading": "Quantity",
+       "free_text": false,
+       "optional": false,
+       "place": null
+      },
+      {
+       "name": "unit_price",
+       "kind": "money",
+       "heading": "Unit Price",
+       "free_text": false,
+       "optional": false,
+       "place": null
+      },
+      {
+       "name": "discount",
+       "kind": "percent",
+       "heading": "Discount",
+       "free_text": false,
+       "optional": false,
+       "place": null
+      },
+      {
+       "name": "taxable",
+       "kind": "text",
+       "heading": "Taxable",
+       "free_text": false,
+       "optional": false,
+       "place": null
+      },
+      {
+       "name": "total",
+       "kind": "money",
+       "heading": "Total",
+       "free_text": false,
+       "optional": false,
+       "place": null
+      }
+     ],
+     "row_start": "date"
+    },
+    "wording": [
+     "Thank you for your patronage!"
+    ]
+   },
+   "notations": {
+    "date": [
+     {
+      "date": "dd/mm/yy",
+      "before": "",
+      "after": "",
+      "group": "",
+      "indian": false,
+      "point": ".",
+      "places": 0,
+      "negative": "-x"
+     }
+    ],
+    "subtotal": [
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     }
+    ],
+    "tax": [
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     }
+    ],
+    "total": [
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     }
+    ],
+    "amount_due": [
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     }
+    ],
+    "lines.quantity": [
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": "",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": "",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": "",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": " ",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": " ",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": " ",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": "'",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": "'",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": "",
+      "group": "'",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     }
+    ],
+    "lines.unit_price": [
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     }
+    ],
+    "lines.discount": [
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": "",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": "",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": "",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": " ",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": " ",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": " ",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": "'",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": "'",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "",
+      "after": " %",
+      "group": "'",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     }
+    ],
+    "lines.total": [
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": false,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "-x"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "(x)"
+     },
+     {
+      "date": "",
+      "before": "\u20b9",
+      "after": "",
+      "group": ",",
+      "indian": true,
+      "point": ".",
+      "places": 2,
+      "negative": "x-"
+     }
+    ]
+   },
+   "blanks": {
+    "date": [],
+    "subtotal": [],
+    "tax": [],
+    "total": [],
+    "amount_due": [],
+    "lines.quantity": [],
+    "lines.unit_price": [],
+    "lines.discount": [],
+    "lines.total": []
+   },
+   "places": {
+    "Thank you for your patronage!": [
+     34.0,
+     34.0
+    ],
+    "Due Date:": [
+     456.0,
+     469.6
+    ],
+    "Net Price": [
+     38.0,
+     38.0
+    ],
+    "Total Price": [
+     38.0,
+     38.0
+    ],
+    "Amount Due": [
+     38.0,
+     38.0
+    ],
+    "Invoice": [
+     34.0,
+     34.0
+    ],
+    "Date:": [
+     456.0,
+     469.6
+    ],
+    "Tax": [
+     38.0,
+     38.0
+    ],
+    "Reference:": [
+     456.0,
+     456.0
+    ]
+   },
+   "filled": [
+    "date",
+    "description",
+    "action",
+    "quantity",
+    "unit_price",
+    "discount",
+    "taxable",
+    "total"
+   ],
+   "familiar": {
+    "action": [
+     "Hours",
+     "Material"
+    ],
+    "description": [
+     "Air filter",
+     "Battery 45 Ah",
+     "Labour, fitting",
+     "Tyre 195/65 R15",
+     "Wheel alignment",
+     "Wiper blade 22 inch"
+    ],
+    "invoice_number": [
+     "INV-#"
+    ],
+    "taxable": [
+     "T"
+    ]
+   }
+  },
+  "laws": [
+   {
+    "form": "same",
+    "parts": [
+     "amount_due"
+    ],
+    "result": "total",
+    "exact": true,
+    "gaps": false
+   },
+   {
+    "form": "plus",
+    "parts": [
+     "subtotal",
+     "tax"
+    ],
+    "result": "amount_due",
+    "exact": true,
+    "gaps": false
+   },
+   {
+    "form": "plus",
+    "parts": [
+     "subtotal",
+     "tax"
+    ],
+    "result": "total",
+    "exact": true,
+    "gaps": false
+   },
+   {
+    "form": "column sum",
+    "parts": [
+     "lines.total"
+    ],
+    "result": "subtotal",
+    "exact": false,
+    "gaps": false
+   },
+   {
+    "form": "discounted",
+    "parts": [
+     "lines.quantity",
+     "lines.unit_price",
+     "lines.discount"
+    ],
+    "result": "lines.total",
+    "exact": true,
+    "gaps": false
+   },
+   {
+    "form": "not after",
+    "parts": [
+     "invoice_date"
+    ],
+    "result": "due_date",
+    "exact": false,
+    "gaps": false
+   },
+   {
+    "form": "repeats",
+    "parts": [
+     "lines.date"
+    ],
+    "result": "invoice_date",
+    "exact": false,
+    "gaps": false
+   }
+  ],
+  "protection": [
+   {
+    "name": "invoice_date",
+    "tried": 40,
+    "caught": 40,
+    "how": [
+     "broken law",
+     "wrong form"
+    ]
+   },
+   {
+    "name": "due_date",
+    "tried": 40,
+    "caught": 21,
+    "how": [
+     "broken law",
+     "wrong form"
+    ]
+   },
+   {
+    "name": "subtotal",
+    "tried": 40,
+    "caught": 40,
+    "how": [
+     "broken law"
+    ]
+   },
+   {
+    "name": "tax",
+    "tried": 40,
+    "caught": 40,
+    "how": [
+     "broken law"
+    ]
+   },
+   {
+    "name": "total",
+    "tried": 40,
+    "caught": 40,
+    "how": [
+     "broken law",
+     "wrong form"
+    ]
+   },
+   {
+    "name": "amount_due",
+    "tried": 40,
+    "caught": 40,
+    "how": [
+     "broken law",
+     "wrong form"
+    ]
+   },
+   {
+    "name": "lines.date",
+    "tried": 108,
+    "caught": 108,
+    "how": [
+     "broken law",
+     "wrong form"
+    ]
+   },
+   {
+    "name": "lines.quantity",
+    "tried": 85,
+    "caught": 85,
+    "how": [
+     "broken law",
+     "wrong form"
+    ]
+   },
+   {
+    "name": "lines.unit_price",
+    "tried": 108,
+    "caught": 108,
+    "how": [
+     "broken law",
+     "wrong form"
+    ]
+   },
+   {
+    "name": "lines.discount",
+    "tried": 91,
+    "caught": 91,
+    "how": [
+     "broken law",
+     "wrong form"
+    ]
+   },
+   {
+    "name": "lines.total",
+    "tried": 108,
+    "caught": 108,
+    "how": [
+     "broken law",
+     "wrong form"
+    ]
+   },
+   {
+    "name": "print_date",
+    "tried": 40,
+    "caught": 22,
+    "how": [
+     "wrong form"
+    ]
+   }
+  ],
+  "approved": 3,
+  "trusted": 1
+ },
+ "plan": {
+  "page": [
+   {
+    "to": "account_number",
+    "printed": "customer_name",
+    "table": "customers",
+    "always": null
+   },
+   {
+    "to": "date",
+    "printed": "invoice_date",
+    "table": null,
+    "always": null
+   },
+   {
+    "to": "order",
+    "printed": "invoice_number",
+    "table": null,
+    "always": null
+   },
+   {
+    "to": "shipping",
+    "printed": null,
+    "table": null,
+    "always": "0"
+   }
+  ],
+  "lines": [
+   {
+    "to": "description",
+    "printed": "lines.description",
+    "table": null,
+    "always": null
+   },
+   {
+    "to": "discount",
+    "printed": "lines.discount",
+    "table": null,
+    "always": null
+   },
+   {
+    "to": "product",
+    "printed": "lines.description",
+    "table": "goods",
+    "always": null
+   },
+   {
+    "to": "quantity",
+    "printed": "lines.quantity",
+    "table": null,
+    "always": null
+   },
+   {
+    "to": "unit_price",
+    "printed": "lines.unit_price",
+    "table": null,
+    "always": null
+   }
+  ],
+  "sums": {
+   "subtotal": [
+    "credit_terms_net",
+    "net_below_2"
+   ],
+   "tax": [
+    "credit_terms_vat",
+    "vat_below_2"
+   ],
+   "total": [
+    "total"
+   ],
+   "amount_due": [
+    "total"
+   ],
+   "lines.total": [
+    "lines.net"
+   ]
+  },
+  "required": {
+   "lines.taxable": "T"
+  },
+  "left_out": [
+   "due_date",
+   "reference",
+   "print_date",
+   "customer_address",
+   "lines.date",
+   "lines.action"
+  ]
+ },
+ "remark": [
+  {
+   "text": "customer address: Asha Menon 190 Harbour Parade Kochi 682001",
+   "effect": "no effect",
+   "reason": "The line only records the customer's address; it gives no information about payment, validity, or conditions for filing the invoice.",
+   "rule": null
+  },
+  {
+   "text": "customer address: Peter Haddad 99 Hillcrest Avenue Kakkanad 682030",
+   "effect": "no effect",
+   "reason": "The line only provides the customer\u2019s address; it does not indicate any condition, cancellation, dispute, or requirement that would affect filing the invoice page.",
+   "rule": null
+  },
+  {
+   "text": "customer address: Tom Thomas 102 Harbour Parade Kakkanad 682030",
+   "effect": "no effect",
+   "reason": "The line only records the customer's address, which does not affect whether the page should be filed.",
+   "rule": null
+  },
+  {
+   "text": "customer address: Omar Okafor 174 Harbour Parade Tripunithura 682301",
+   "effect": "no effect",
+   "reason": "The line only records the customer's address; it does not indicate any condition, payment, cancellation, or other factor that would affect filing.",
+   "rule": null
+  },
+  {
+   "text": "customer address: Clara Whitfield 175 Station Street Kakkanad 682030",
+   "effect": "no effect",
+   "reason": "The line only records the customer\u2019s address, which does not influence whether the invoice page should be filed.",
+   "rule": null
+  },
+  {
+   "text": "description: Front brake pads",
+   "effect": "no effect",
+   "reason": "It merely describes the item (front brake pads) and gives no indication about payment, timing, recipient or any condition that would affect filing.",
+   "rule": null
+  },
+  {
+   "text": "customer address: Grace Castellanos 95 Hillcrest Avenue Tripunithura 682301",
+   "effect": "no effect",
+   "reason": "The line only records the customer's address, which does not indicate anything about payment, cancellation, or conditions for filing.",
+   "rule": null
+  },
+  {
+   "text": "customer address: Leena Novak 58 Lake View Road Kochi 682001",
+   "effect": "no effect",
+   "reason": "The line only records the customer\u2019s address, which does not influence whether the invoice page should be filed.",
+   "rule": null
+  },
+  {
+   "text": "customer address: Mary Fernandes 121 Lake View Road Kochi 682001",
+   "effect": "no effect",
+   "reason": "The line only gives the customer's address, which does not indicate any condition, payment, or filing status.",
+   "rule": null
+  },
+  {
+   "text": "description: Engine oil 5W-30, 4 l",
+   "effect": "no effect",
+   "reason": "It only lists a product (engine oil 5W\u201130, 4\u202fl) \u2013 a description of goods, which does not affect whether the invoice page should be filed.",
+   "rule": null
+  }
+ ]
+}

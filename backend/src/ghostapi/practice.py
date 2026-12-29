@@ -10,7 +10,7 @@ import re
 from collections import Counter
 from collections.abc import Callable
 from datetime import date
-from typing import Self
+from typing import Any, Self
 
 from pydantic import BaseModel, model_validator
 
@@ -21,7 +21,7 @@ from .llm import Asks
 from .page import Page
 from .proof import Links, differences, link
 from .reader import Reader, apply
-from .route import DoesNotFit, OffRoute, Place, Route, Step, Wanted, follow, leave
+from .route import DoesNotFit, OffRoute, Place, Route, Step, Wanted, follow, leave, settle
 from .store import Store
 from .terminal import LineDropped, Screen, Terminal
 from .values import candidates
@@ -147,6 +147,21 @@ def practise(model: Asks, connect: Callable[[], Terminal], paper: Paper, documen
         reader=lesson.reader, laws=lesson.laws,
     )  # fmt: skip
     return well_named(way)
+
+
+def rehearse(connect: Callable[[], Terminal], paper: Paper, way: Way, wanted: Wanted) -> dict[str, Any]:
+    """Enter something on the practice copy the way that was learned, and return what the page says."""
+    with connect() as terminal:
+        follow(terminal, way.enter, wanted)
+        settle(terminal, way.enter)
+        page = paper(PAPER)
+        leave(terminal, way.enter)
+    if page is None:
+        raise CannotFind("The program printed nothing on the practice copy")
+    reading = apply(way.reader, page)
+    if wrong := differences(wanted, reading, way.links, way.laws):
+        raise CannotFind(f"On the practice copy {wrong[0]}")
+    return reading.record()
 
 
 def _layout(model: Asks, document: str, done: list[Wanted], pages: list[Page]) -> tuple[Lesson, Links]:

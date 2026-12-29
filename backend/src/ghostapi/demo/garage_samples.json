@@ -1,0 +1,58 @@
+[
+ {
+  "name": "garage-inv-7001",
+  "number": "INV-7001",
+  "change": "",
+  "customer": "Leena Novak",
+  "total": "22910.64",
+  "note": ""
+ },
+ {
+  "name": "garage-inv-7001-total",
+  "number": "INV-7001",
+  "change": "total",
+  "customer": "Leena Novak",
+  "total": "22910.64",
+  "note": ""
+ },
+ {
+  "name": "garage-inv-7002",
+  "number": "INV-7002",
+  "change": "",
+  "customer": "Mary Fernandes",
+  "total": "76251.60",
+  "note": ""
+ },
+ {
+  "name": "garage-inv-7003",
+  "number": "INV-7003",
+  "change": "",
+  "customer": "Mary Fernandes",
+  "total": "637.20",
+  "note": ""
+ },
+ {
+  "name": "garage-inv-7004",
+  "number": "INV-7004",
+  "change": "",
+  "customer": "Asha Menon",
+  "total": "50170.30",
+  "note": ""
+ },
+ {
+  "name": "garage-inv-7005",
+  "number": "INV-7005",
+  "change": "",
+  "customer": "Clara Whitfield",
+  "total": "11552.20",
+  "note": ""
+ },
+ {
+  "name": "garage-inv-7006",
+  "number": "INV-7006",
+  "change": "",
+  "customer": "Leena Novak",
+  "total": "1479.27",
+  "note": ""
+ }
+]

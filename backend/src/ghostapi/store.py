@@ -44,6 +44,13 @@ CREATE TABLE IF NOT EXISTS request (
   wanted TEXT NOT NULL, state TEXT NOT NULL, number TEXT NOT NULL DEFAULT '', tries INTEGER NOT NULL DEFAULT 0,
   looks INTEGER NOT NULL DEFAULT 0, message TEXT NOT NULL DEFAULT '', page INTEGER, created TEXT NOT NULL,
   changed TEXT NOT NULL, UNIQUE (workspace, program, key));
+CREATE TABLE IF NOT EXISTS bridge (
+  id INTEGER PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspace, source TEXT NOT NULL, plan TEXT NOT NULL,
+  created TEXT NOT NULL, approved INTEGER NOT NULL DEFAULT 0, since INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (workspace, source));
+CREATE TABLE IF NOT EXISTS carried (
+  id INTEGER PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspace, entry INTEGER NOT NULL UNIQUE, request INTEGER,
+  problem TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS event (
   id INTEGER PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspace, at TEXT NOT NULL, who TEXT NOT NULL,
   what TEXT NOT NULL, page INTEGER);
@@ -61,8 +68,23 @@ JSON_COLUMNS = {
     "trial",
     "learned",
     "wanted",
+    "plan",
 }
-TABLES = {"workspace", "page", "layout", "remark", "rule", "saved_test", "customer", "entry", "event", "way", "request"}
+TABLES = {
+    "workspace",
+    "page",
+    "layout",
+    "remark",
+    "rule",
+    "saved_test",
+    "customer",
+    "entry",
+    "event",
+    "way",
+    "request",
+    "bridge",
+    "carried",
+}
 
 
 def now() -> str:

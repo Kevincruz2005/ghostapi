@@ -9,12 +9,12 @@ import sys
 from pathlib import Path
 
 ROW = re.compile(r"<tr[^>]*>(?:(?!</?tr).)*</tr>", re.S)
-MONEY = re.compile(r"\$[\d,]+\.\d\d")
+MONEY = re.compile(r"[$₹][\d,]+\.\d\d")
 DATE = re.compile(r"\d\d/\d\d/\d\d(\d\d)?")
 
 
 def raised(text: str, amount: float) -> str:
-    return f"${float(text[1:].replace(',', '')) + amount:,.2f}"
+    return f"{text[0]}{float(text[1:].replace(',', '')) + amount:,.2f}"
 
 
 def change_last(row: str, amount: float) -> str:
@@ -40,7 +40,9 @@ def total(html: str, _answer: dict) -> str:
 
 def added_line(html: str, _answer: dict) -> str:
     row = items(html)[-1]
-    extra = MONEY.sub("$75.00", re.sub(r"(<td[^>]*>)[A-Z][^<]*(</td>)", r"\1Service fee\2", row, count=1))
+    extra = MONEY.sub(
+        lambda m: f"{m[0][0]}75.00", re.sub(r"(<td[^>]*>)[A-Z][^<]*(</td>)", r"\1Service fee\2", row, count=1)
+    )
     return html.replace(row, row + "\n" + extra, 1)
 
 
@@ -64,7 +66,9 @@ def main(corpus: Path) -> None:
     out = corpus / "tampered" / "html"
     out.mkdir(parents=True, exist_ok=True)
     key = []
-    usable = [a for a in json.loads((corpus / "answers.json").read_text()) if a["note_kind"] in ("none", "clear")]
+    usable = [
+        a for a in json.loads((corpus / "answers.json").read_text()) if a.get("note_kind", "none") in ("none", "clear")
+    ]
     for number, answer in enumerate(usable):
         for offset, layout in enumerate(("printable", "easy", "fancy", "tax")):
             change = KINDS[(number + offset) % len(KINDS)]

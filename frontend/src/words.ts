@@ -1,4 +1,4 @@
-import type { PageSummary, Status } from "./api.ts";
+import type { Desk, PageSummary, Status } from "./api.ts";
 
 /** What each state is called everywhere on the screen. */
 export const STATUS: Record<Status, string> = {
@@ -14,11 +14,20 @@ export const STATUS: Record<Status, string> = {
 const PROGRAM: Record<string, string> = {
   medibill: "MediBill",
   gnucash: "GnuCash",
+  "gnucash-garage": "GnuCash",
   acas: "ACAS",
   printer: "Network printer",
 };
 
 export const programName = (id: string) => PROGRAM[id] ?? id;
+
+/** Everything on the desk that a person has to decide or look at. */
+export function waitingFor(desk: Desk) {
+  const pages = desk.pages.filter((p) => ["held", "proposed", "learning"].includes(p.status));
+  const notCarried = desk.carried.filter((c) => c.request === null);
+  const entries = desk.requests.filter((r) => r.state === "person");
+  return { pages, notCarried, entries, count: pages.length + notCarried.length + entries.length };
+}
 
 /** invoice_number becomes Invoice number. */
 export function plainName(name: string): string {

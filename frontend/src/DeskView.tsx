@@ -68,7 +68,9 @@ export function DeskView({ desk, open, onOpen, program, onProgram, version, onUp
   );
   // Only what the agents did since this page came out of the printer.
   const agents = page
-    ? desk.events.filter((e) => e.at >= page.received && e.page === null && !["person", "typist"].includes(e.who))
+    ? desk.events.filter(
+        (e) => e.at >= page.received && e.page === null && !["person", "typist", "bridge"].includes(e.who),
+      )
     : [];
   const showAgents = agents.length > 0 && page?.status !== "filed";
 
@@ -112,7 +114,7 @@ export function DeskView({ desk, open, onOpen, program, onProgram, version, onUp
               }
             />
           ) : (
-            <GnuCash printed={printed} busy={busy} onPrint={printOne} />
+            <GnuCash program="gnucash" printed={printed} busy={busy} onPrint={printOne} />
           )}
         </section>
 

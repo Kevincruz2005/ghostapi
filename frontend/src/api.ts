@@ -117,6 +117,36 @@ export interface Way {
   steps?: number;
 }
 
+/** Where one value for the second program comes from: a printed value, one looked up in a list, or always the same. */
+export interface Take {
+  to: string;
+  printed: string | null;
+  table: string | null;
+  always: string | null;
+}
+
+/** What goes from the paper of one program into the other. Values in lines begin with "lines.". */
+export interface Bridge {
+  source: string;
+  target: string;
+  learning: boolean;
+  approved?: 0 | 1;
+  plan?: {
+    page: Take[];
+    lines: Take[];
+    sums: Record<string, string[]>;
+    required: Record<string, string>;
+    left_out: string[];
+  };
+}
+
+/** A filed page that was brought to the second program, or the reason why it could not be. */
+export interface Carried {
+  entry: number;
+  request: number | null;
+  problem: string;
+}
+
 /** What the program showed, or a word about what happened between two screens. */
 export type Frame = { at: number; note: string } | { at: number; lines: string[]; row: number; column: number };
 
@@ -136,6 +166,8 @@ export interface Desk {
   events: DeskEvent[];
   requests: Entry[];
   way: Way | null;
+  bridge: Bridge | null;
+  carried: Carried[];
   confirmations_needed: number;
   agent_tokens: number;
 }
@@ -217,7 +249,7 @@ export async function enter(): Promise<void> {
 export const desk = () => call<Desk>("/api/state");
 export const page = (id: number) => call<PageDetail>(`/api/pages/${id}`);
 export const layout = (id: number) => call<LayoutDetail>(`/api/layouts/${id}`);
-export const samples = () => call<Sample[]>("/api/samples");
+export const samples = (garage: boolean) => call<Sample[]>(`/api/samples?garage=${garage}`);
 export const decide = (id: number, action: Action) => send<undefined>(`/api/pages/${id}/decision`, { action });
 export const settleDate = (id: number, printed: string, meaning: string) =>
   send<undefined>(`/api/pages/${id}/date`, { printed, meaning });
@@ -233,6 +265,9 @@ export const screens = (request: number, after: number) =>
 export const lookAgain = (request: number) => send<undefined>(`/api/requests/${request}/again`);
 export const practise = () => send<undefined>("/api/way/practise");
 export const approveWay = () => send<undefined>("/api/way/approve");
+export const learnBridge = () => send<undefined>("/api/bridge/learn");
+export const approveBridge = () => send<undefined>("/api/bridge/approve");
+export const carryAgain = (entry: number) => send<undefined>(`/api/carried/${entry}/again`);
 export const get = (path: string) => call<unknown>(path);
 
 export const print = (program: string, job: BodyInit) =>
@@ -242,8 +277,8 @@ export const print = (program: string, job: BodyInit) =>
     headers: { "content-type": "application/octet-stream" },
   });
 
-export async function printSample(name: string): Promise<{ page: number }> {
+export async function printSample(name: string, program: string): Promise<{ page: number }> {
   const response = await fetch(`${BASE}/api/samples/${name}`);
   if (!response.ok) throw new Refused("This invoice could not be opened.");
-  return print("gnucash", await response.blob());
+  return print(program, await response.blob());
 }
