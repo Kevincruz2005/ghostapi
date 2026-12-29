@@ -16,7 +16,7 @@ from .terminal import Field, LineDropped, Screen, Terminal
 from .values import candidates, show
 
 ENTER, TAB, ESCAPE = "\r", "\t", "\x1b"
-MESSAGES = 4  # that a program may show one after the other before it goes on
+MESSAGES = 40  # a program can complain once for every record that it writes
 Wanted = dict[str, Any]  # what someone wants entered: plain values, and `lines` with one dictionary for each line
 
 
@@ -117,7 +117,7 @@ def take(terminal: Terminal, step: Step, value: Any = None) -> None:
     if terminal.closed:
         raise LineDropped("The program ended in the middle of the work")
     if not waits_at(step, screen):
-        raise OffRoute(f"The program does not wait where it did in practice ({step.value or 'a key'})", screen)
+        raise OffRoute("The program is not where it was in practice", screen)
     if not step.keep:
         text = typed(value, Field(step.row, step.column, step.width, step.shown)) if step.value else step.text
         terminal.send(text)
@@ -154,12 +154,14 @@ def follow(
 
 
 def settle(terminal: Terminal, route: Route) -> None:
-    """Wait for the screen after the final key. A program can stop at a message first, until someone presses Enter."""
-    first = route.leaving[0]
+    """Wait for the screen after the final key. A program can stop at messages first, until someone presses Enter."""
+    first, before = route.leaving[0], None
     for _ in range(MESSAGES):
-        if waits_at(first, terminal.look(until=(first.row, first.column))) or terminal.closed:
+        screen = terminal.look(until=(first.row, first.column))
+        if waits_at(first, screen) or terminal.closed or screen == before:
             return
         terminal.send(ENTER)
+        before = screen
 
 
 def leave(terminal: Terminal, route: Route) -> None:

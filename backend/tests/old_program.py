@@ -88,8 +88,9 @@ class OldProgram:
         if line.field(15, 0, "Print and file (Y/N)", "Y").strip() != "Y":
             return 0
         if number in self.books:
-            line.put(20, 0, f"ERR 22 KEY EXISTS {number}  hit Enter")
-            line.key()
+            for record in range(3 * len(entry["lines"])):  # once for everything it cannot write
+                line.put(20, 0, f"ERR 22 KEY EXISTS {number} {record}  hit Enter")
+                line.key()
         else:
             self.books[number] = entry
         self.print(line, number, self.books[number])
