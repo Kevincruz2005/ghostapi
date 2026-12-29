@@ -5,6 +5,7 @@ layout and which printed value belongs to which typed one. Nobody has to confirm
 them is known.
 """
 
+import logging
 import re
 from collections import Counter
 from collections.abc import Callable
@@ -19,10 +20,12 @@ from .llm import Asks
 from .page import Page
 from .proof import Links, differences, link
 from .reader import Reader, apply
-from .route import Place, Route, Wanted, follow, leave
+from .route import DoesNotFit, OffRoute, Place, Route, Wanted, follow, leave
 from .store import Store
-from .terminal import Screen, Terminal
+from .terminal import LineDropped, Screen, Terminal
 from .values import candidates
+
+log = logging.getLogger(__name__)
 
 NUMBER = "number"  # the only thing that is asked for when a document is looked up
 TRIES = 3
@@ -86,15 +89,31 @@ def practise(model: Asks, connect: Callable[[], Terminal], paper: Paper, documen
         pages.extend([page] if page else [])
         return page is not None
 
-    enter = find_way(model, connect, f"enter one {document}", advice, first, printed, tell)
-    enter.most_lines = max(len(w.get("lines", [])) for w in examples)
-    pages, screens = pages[-1:], []
-    for wanted in others:
-        with connect() as terminal:
-            follow(terminal, enter, wanted, screens.append)
-            if not printed(PAPER):
-                raise CannotFind("The program printed nothing for one of the examples")
-            leave(terminal, enter)
+    def repeat(way: Route) -> list[Screen]:
+        """Enter the other examples the same way, now without the agent."""
+        finals: list[Screen] = []
+        for wanted in others:
+            with connect() as terminal:
+                follow(terminal, way, wanted, finals.append)
+                if not printed(PAPER):
+                    raise CannotFind("The program printed nothing for one of the examples")
+                leave(terminal, way)
+        return finals
+
+    tries = 0
+    while True:
+        tries += 1
+        enter = find_way(model, connect, f"enter one {document}", advice, first, printed, tell)
+        enter.most_lines = max(len(w.get("lines", [])) for w in examples)
+        del pages[:-1]
+        try:
+            screens = repeat(enter)
+            break
+        except (CannotFind, OffRoute, DoesNotFit, LineDropped) as error:
+            if tries == TRIES:
+                raise
+            log.info("learning the way again: %s", error)
+            advice += " In an earlier try the same steps did not work for the next example. Enter only what is wanted."
     done = [first, *others]
     lesson, links = _layout(model, document, done, pages)
     readings = [apply(lesson.reader, page) for page in pages]

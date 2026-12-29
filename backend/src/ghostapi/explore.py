@@ -154,7 +154,7 @@ def explore(model: Asks, terminal: Terminal, goal: str, advice: str, wanted: Wan
         values = [f"{n} = {value_of(wanted, *where)}" for n, where in missing.items()]
         ask = "\n".join([
             screen.text(), "", TASKS[part], f"Still to enter: {', '.join(values) or 'nothing'}",
-            f"Your last steps: {' | '.join(_told(t.step) for t in path[-8:]) or 'none'}",
+            f"Your last steps: {' | '.join(_done(t.step) for t in path[-8:]) or 'none'}",
             note, _waits(screen, label), LIST_DONE if list_done else "",
         ])  # fmt: skip
         system = LEAVING.format(answer=answer) if part == 2 else entering
@@ -206,9 +206,19 @@ def _waits(screen: Screen, label: str) -> str:
     )
 
 
-def _told(step: Step) -> str:
+def _done(step: Step) -> str:
+    """One step as the agent is reminded of it."""
     key = next(name for name, key in KEYS.items() if key == step.key)
     return f"{step.label or 'field'}: {step.value or (KEEP if step.keep else repr(step.text.strip()))}, {key}"
+
+
+def _told(step: Step) -> str:
+    """What is typed, for people who watch."""
+    if step.value:
+        return f"the {step.value.replace('_', ' ')}"
+    if step.keep:
+        return "left as it is"
+    return f"'{step.text.strip()}'" if step.text.strip() else "only a key"
 
 
 def _doubt(step: Step, missing: dict[str, Where], wanted: Wanted, started: bool) -> str:

@@ -1,7 +1,7 @@
 {
  "document": "invoice",
  "advice": "Go to the invoice sub-system and enter the invoice for immediate printing. The type is always 2 (account). On every line the code after the product is a1 and the VAT code is 1.",
- "again": "In the first menu choose T, the invoice sub-system, and there 7, Print Invoices. Answer R for a re-print, give the invoice number, and answer Y when it asks to print it.",
+ "again": "In the first menu choose T, the invoice sub-system, and there 7, Print Invoices. Answer R for a re-print, give the invoice number, and answer Y when it asks to print it. Only one is wanted, so answer N when it asks for more.",
  "examples": [
   {
    "account_number": "C103003",

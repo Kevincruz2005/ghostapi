@@ -70,3 +70,14 @@ class Clerk(Asks):
             "labels": [{"label": text, "column": None, "prefix": "", "name": n, "kind": k, "free_text": False}
                        for text, n, k in labels],
         })  # fmt: skip
+
+
+class CarelessClerk(Clerk):
+    """Adds a line that nobody asked for, until it hears that this does not work."""
+
+    def move(self, messages):
+        extra = [] if "did not work" in messages[0]["content"] else getattr(self, "extra", ["X", "1", "1.00"])
+        if extra and LIST_DONE in messages[-1]["content"]:
+            text, *self.extra = extra
+            return {"fill": FIXED, "text": text, "key": "enter"}
+        return super().move(messages)

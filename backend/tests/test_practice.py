@@ -1,7 +1,8 @@
 """What GhostAPI learns by using a practice copy of an old program."""
 
 import pytest
-from clerk import EXAMPLES
+from clerk import EXAMPLES, CarelessClerk
+from conftest import learn
 
 from ghostapi.route import DoesNotFit, typed
 from ghostapi.terminal import Field
@@ -15,6 +16,10 @@ def test_the_way_is_learned_on_a_practice_copy(way):
     assert way.links.page == {"customer": ["customer_id"], "reference": ["ref"], "date": ["invoice_date"]}
     assert way.links.line == {"item": ["item"], "quantity": ["quantity"], "unit_price": ["unit_price"]}
     assert not way.links.unproven(EXAMPLES[0])
+
+
+def test_a_way_that_fails_for_the_next_example_is_learned_again(hurry, way):
+    assert learn(CarelessClerk()).enter == way.enter
 
 
 @pytest.mark.parametrize(

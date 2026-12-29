@@ -21,8 +21,7 @@ def hurry():
         yield
 
 
-@pytest.fixture(scope="session")
-def way(hurry) -> Way:
+def learn(clerk: Clerk) -> Way:
     paper: list[bytes] = []
     came = threading.Event()
     program = OldProgram(lambda job: (paper.append(job), came.set()))
@@ -34,6 +33,11 @@ def way(hurry) -> Way:
         return page_from_job(paper.pop(0))
 
     try:
-        return practise(Clerk(), lambda: Terminal(program.address), next_page, "invoice", "", "", EXAMPLES)
+        return practise(clerk, lambda: Terminal(program.address), next_page, "invoice", "", "", EXAMPLES)
     finally:
         program.stop()
+
+
+@pytest.fixture(scope="session")
+def way(hurry) -> Way:
+    return learn(Clerk())
