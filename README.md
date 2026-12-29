@@ -3,27 +3,40 @@
 **An API for software that never had one. It reads what an old program prints, types into its screens, and believes only
 the paper.**
 
-Hospitals, garages and town halls still run on programs from another age. They have no API and no export, so people read
-printouts and type them into the next system, and type the next system's data back in by hand.
+Garages, clinics and wholesalers still run on programs from another age. They work, so nobody dares to replace them. But
+they have no API, so somebody reads their printouts, types them into the next system, and types the next system's data back
+in by hand.
 
-GhostAPI gives such a program both halves of an API, and nothing in the program is changed:
+GhostAPI gives such a program both halves of an API. Nothing in the program is changed.
 
 - **`GET`**: GhostAPI is a network printer. The program prints, and out comes a typed, checked record.
 - **`POST`**: GhostAPI types at the program's terminal. An entry counts only when the program has printed it and every
   value on the paper is the one that was sent.
 - **Both in one go**: what one old program prints is entered into another one, and the papers of both have to agree.
 
-| It types into an accounting system that goes back to 1976 | The program's own printout is the proof |
-| --- | --- |
-| ![A green text terminal of the COBOL program ACAS, half filled in by GhostAPI](.github/typing.png) | ![The invoice that ACAS printed, stamped Entered. The line had dropped right after the key that saves.](.github/proof.png) |
+![An invoice from GnuCash, entered into the COBOL program ACAS by GhostAPI. The line dropped right after the key that saves, and the invoice that ACAS printed proves that it is there once.](.github/bridge.png)
 
-In the pictures the line was cut right after the key that saves. GhostAPI did not guess. It asked the program itself,
-found the invoice, and did not type it twice.
+Here an invoice goes from GnuCash into ACAS, an accounting system in COBOL that goes back to 1976. The line was cut right
+after the key that saves. GhostAPI did not guess: it asked ACAS what it had, found the invoice, and typed nothing twice.
 
 ## Measured on software this project did not write
 
-**Reading.** 1,200 pages printed by [GnuCash](https://www.gnucash.org), from books that were new to GhostAPI. Many were
-changed after printing: a total, a line amount, an added line, an unknown customer.
+| What was tried | Result |
+| --- | --- |
+| Type 48 invoices into ACAS while keys get lost, lines drop and the printer fails | **48 of 48** in its books once, every value right |
+| Carry 48 invoices from GnuCash into ACAS through the same faults | **48 of 48** in its books once, every value right |
+| Drop the line, or kill GhostAPI, after every single character of an entry | **615 of 615** in its books once, every value right |
+| Print 38 more whose total, lines or customer were changed after printing | **38 of 38** stopped |
+| Read 1,200 new pages from GnuCash, many of them changed after printing | **0** wrong posts, **0 of 480** good pages held |
+
+For the entries, ACAS's own file was the judge, value by value.
+
+**The same AI model without GhostAPI.** It got the same tasks. For typing it also got the same advice and more help.
+
+| | In the books once, every value right | Called done, but wrong or missing | Tokens an invoice | Seconds an invoice |
+| --- | --- | --- | --- | --- |
+| **GhostAPI** | **48 of 48** | **0** | **0** | **10** |
+| The same model types alone | 16 of 48 | 14 | 197,864 | 178 |
 
 | | Wrong posts | Good pages held | Tokens a page | Seconds a page |
 | --- | --- | --- | --- | --- |
@@ -31,28 +44,37 @@ changed after printing: a total, a line amount, an added line, an unknown custom
 | One model reads every page | 25 | 15 of 480 | 2,174 | 3.5 |
 | One model, then sum and customer checks | 9 | 31 of 480 | 2,174 | 3.5 |
 
-**Entering.** 48 new invoices typed into [ACAS](https://sourceforge.net/projects/acas/), an accounting system in COBOL. For
-five of every six something went wrong on the way: a key was lost, a key arrived twice, the line dropped while typing or
-at the key that saves, or the printer lost the page. ACAS's own file was the judge, value by value.
+The model is gpt-oss-120b, and the rules of both comparisons were committed before the run.
+[How reading was measured](benchmark), [how entering was measured](benchmark/acas),
+[what GhostAPI is made for](benchmark/scope.md).
 
-| | In the books once, every value right | Called done, but wrong or missing | Tokens an invoice | Seconds an invoice |
-| --- | --- | --- | --- | --- |
-| **GhostAPI** | **48 of 48** | **0** | **0** | **10** |
-| The same model types alone | 16 of 48 | 14 | 197,864 | 178 |
+## Try it in one minute
 
-In both tables the model is gpt-oss-120b, and the rules were committed before the run.
+No key and no account are needed:
 
-**From one old program into another.** GnuCash printed 48 invoices, GhostAPI typed them into ACAS, and the same faults
-happened on the way. **48 of 48 were in the books of ACAS once, with every value right.** Of 38 pages that were changed
-after printing, none got there.
+```sh
+docker build -t ghostapi . && docker run -p 8000:8000 ghostapi
+```
 
-**Stopped at every character.** Then the same invoice was entered 615 times, and each time something stopped at another
-place: the line dropped after one more character, or GhostAPI itself was killed there. **All 615 were in the books exactly
-once, with every value right.**
+Open <http://localhost:8000/#/desk>. MediBill, a stand-in for a billing program from the nineties, prints to GhostAPI. Try to
+get something wrong past it:
 
-[How reading was measured](benchmark), [how entering was measured](benchmark/acas).
+- Print a bill as it is. It is filed in a moment.
+- Change the printed total, or slip in a line. The page is held, and the doubtful value is underlined on the paper.
+- Write a remark that gives orders to the AI. It is held for a person.
+
+![A printed bill on green-bar paper. Every value is violet, and a doubtful remark is underlined in red.](.github/desk.png)
+
+With a model connected, GhostAPI also learns. Put its address and key into a copy of `.env.example`, and add
+`--env-file .env -p 9100:9100 -v ghostapi:/data`. Then install MediBill's update, which moves and renames everything, and
+print three bills: the agents learn the new layout in about half a minute, and nobody writes a mapping.
+
+Your own program prints to `localhost:9100`. If it runs at a terminal, GhostAPI can learn to type into it, and the Enter view
+appears. The docs at `localhost:8000/#/docs` show both, step by step.
 
 ## What is new here
+
+![A green text terminal of the COBOL program ACAS, half filled in by GhostAPI](.github/typing.png)
 
 **Agents learn, code works.** Agents look at a new page or a new screen once and say what things mean. From then on code
 reads every page and presses every key. A model is asked only about a remark that nobody has judged before. So the
@@ -62,24 +84,21 @@ thousandth invoice costs no tokens to enter, and it goes the same way as the fir
 GhostAPI writes a reference that no other entry has, and compares the whole printout with what was asked: every value,
 every line, every sum.
 
-**Two old programs talk to each other, and neither has to know.** An agent says once what goes where. Code tries it on a
-practice copy and finds by itself which amounts are the same on both papers. No amount can be left out silently, and a
-value that never varied before stops the page if it does.
-
 **Exactly once, even after a crash.** The state is on disk before the key that saves. After a dropped line GhostAPI
 looks up what the program really has before it types again. The same `idempotency-key` is always the same entry.
 
-**Every word is accounted for.** A page counts as read only if each word on it is explained exactly once. One word left
-over, and nothing is filed.
+**Two old programs talk to each other, and neither has to know.** An agent says once what goes where. Code tries it on a
+practice copy and finds by itself which amounts are the same on both papers. No amount can be left out silently.
 
-**It finds the arithmetic by itself.** Nobody says that net plus tax is the total. GhostAPI tries small equations on the
-first pages, keeps those that always hold, and stops any later page that breaks one.
+What makes that safe:
 
-**It tests itself before you trust it.** For each layout it changes one digit at a time and records which changes would
-get through. What was learned for typing has to work for new examples on a practice copy, and then a person approves it.
-
-**One decision can become a rule.** Decide once about a remark, and an agent suggests a rule for all that mean the same.
-It is tried on every earlier page first, and it can never undo what a person decided.
+- **Every word is accounted for.** One word on the page that nothing explains, and nothing is filed.
+- **It finds the arithmetic by itself.** It tries small equations on the first pages, keeps those that always hold, and
+  stops any later page that breaks one.
+- **It tests itself before you trust it.** It changes one digit at a time and records which changes would get through.
+  What it learned for typing has to work on a practice copy, and then a person approves it.
+- **One decision can become a rule** for every remark that means the same. The rule is tried on all earlier pages first,
+  and it can never undo what a person decided.
 
 ## Architecture
 
@@ -150,30 +169,11 @@ claude mcp add --transport http ghostapi http://localhost:8000/mcp/ --header "Au
 `localhost:8000/v1/openapi.json` describes the API that was learned. With `GHOSTAPI_DELIVER_TO`, every filed record is also
 sent on to another system, signed, and tried again until it arrives.
 
-## Try it
+## Next
 
-```sh
-cp .env.example .env        # add the address and key of a model service
-docker build -t ghostapi .
-docker run --env-file .env -p 8000:8000 -p 9100:9100 -v ghostapi:/data ghostapi
-```
-
-![A printed bill on green-bar paper. Every value is violet, and a doubtful remark is underlined in red.](.github/desk.png)
-
-Open <http://localhost:8000/#/desk> and try to get something wrong past it:
-
-1. Print a bill from MediBill, a stand-in for a billing program from the nineties. It is filed in a moment.
-2. Change the printed total, slip in a line, or add a remark that gives orders to the AI. Each page is held, with the
-   reason underlined on the paper.
-3. Install MediBill's update, which moves and renames everything, and print three bills. The agents learn the new layout
-   in about half a minute, and nobody writes a mapping.
-
-For your own program, add a printer at `localhost:9100`. If it runs at a terminal, GhostAPI can also learn to type into it,
-and the Enter view appears. The docs at `localhost:8000/#/docs` show both, step by step.
-
-**Next: IBM mainframes.** They have the same problem on a larger scale: text screens, printouts and no easy API. They speak
-another terminal language, 3270, so GhostAPI needs a new connector for them. The learning, the checks and the proof on
-paper are meant to stay the same.
+**IBM mainframes.** They have the same text screens and printouts on a much larger scale, and connecting them is often a
+project of its own. They speak another terminal language, 3270, so GhostAPI needs a new connector for it. The learning, the
+checks and the proof on paper are meant to stay the same.
 
 ## Develop
 
