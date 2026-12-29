@@ -6,13 +6,16 @@ printer driver, or PDF. All of them reach the socket below when the program prin
 
 import logging
 import multiprocessing
+import os
 import re
 import resource
 import shutil
+import signal
 import socketserver
 import subprocess
 import threading
 from collections.abc import Callable
+from contextlib import suppress
 from multiprocessing.connection import Connection
 
 from .page import Page, Word, from_pdf, plain
@@ -63,6 +66,9 @@ def page_from_job(data: bytes) -> Page:
         except (EOFError, OSError) as error:  # the process was stopped
             raise BadJob("The print job needs too much memory") from error
         finally:
+            if worker.pid:
+                with suppress(ProcessLookupError):  # it has not come far enough to have a group
+                    os.killpg(worker.pid, signal.SIGKILL)  # with the Ghostscript it may have started
             worker.kill()
             worker.join()
             ours.close()
@@ -72,6 +78,7 @@ def page_from_job(data: bytes) -> Page:
 
 
 def _open(pipe: Connection) -> None:
+    os.setsid()  # a process group of its own, so that everything it starts can be stopped with it
     resource.setrlimit(resource.RLIMIT_AS, (MOST_MEMORY, MOST_MEMORY))  # Ghostscript inherits this
     try:
         answer = _read(pipe.recv_bytes())

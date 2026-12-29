@@ -1,6 +1,8 @@
 import shutil
 import socket
+import subprocess
 import threading
+import time
 
 import pytest
 
@@ -54,10 +56,16 @@ def test_a_hostile_job_cannot_take_the_memory_of_the_server():
 
 
 @pytest.mark.skipif(not shutil.which("gs"), reason="needs Ghostscript")
-def test_a_job_that_never_ends_is_stopped(monkeypatch):
+def test_a_job_that_never_ends_is_stopped_with_everything_it_started(monkeypatch):
+    def running() -> set[str]:
+        return set(subprocess.run(["pgrep", "-x", "gs"], capture_output=True, text=True).stdout.split())
+
     monkeypatch.setattr(capture, "PATIENCE", 2)
+    before = running()
     with pytest.raises(BadJob, match="took too long"):
         page_from_job(b"%!\n{ } loop")
+    time.sleep(0.2)
+    assert not running() - before
 
 
 def test_the_printer_takes_one_job_per_connection():
