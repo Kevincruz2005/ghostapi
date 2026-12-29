@@ -50,13 +50,14 @@ export function LayoutsView({ desk, act, busy, onEmpty, onFurnished }: Props) {
             An empty desk knows no program. Print three bills on it and the agents start. It takes about half a minute.
           </p>
           <div className="buttons">
-            <button disabled={busy} onClick={onEmpty}>
+            <button disabled={busy || !!desk.agents_off} onClick={onEmpty}>
               Start with an empty desk
             </button>
             <button disabled={busy} onClick={onFurnished}>
               Get a new furnished desk
             </button>
           </div>
+          {desk.agents_off && <p className="aside">The agents cannot learn now. {desk.agents_off}.</p>}
         </section>
       </div>
     </div>

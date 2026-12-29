@@ -104,6 +104,7 @@ export function DeskView({ desk, open, onOpen, program, onProgram, version, onUp
               version={version}
               onUpdate={onUpdate}
               busy={busy}
+              agentsOff={desk.agents_off}
               onPrint={(jobs) =>
                 printOne(async () => {
                   let last = { page: 0 };

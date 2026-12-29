@@ -38,7 +38,7 @@ export function Outcome({ page, desk, act, busy }: Props) {
           ))}
         </fieldset>
       ))}
-      {unread && alike < needed && (
+      {unread && alike < needed && !desk.agents_off && (
         <p className="hint">
           Agents can learn a layout from {needed} pages. So far there {alike === 1 ? "is 1" : `are ${alike}`}, so print{" "}
           {needed - alike} more.
@@ -46,11 +46,13 @@ export function Outcome({ page, desk, act, busy }: Props) {
       )}
       {page.status === "learning" && alike >= needed && (
         <p className="hint">
-          Two agents are describing this layout, and a third checks it by eye. It takes about half a minute.
+          {desk.agents_off
+            ? `The agents cannot learn this layout now. ${desk.agents_off}.`
+            : "Two agents are describing this layout, and a third checks it by eye. It takes about half a minute."}
         </p>
       )}
       {(page.status === "held" || page.status === "proposed") && !page.dates.length && (
-        <Decide page={page} rules={desk.rules} act={act} busy={busy} unread={unread} />
+        <Decide page={page} rules={desk.rules} agentsOff={desk.agents_off} act={act} busy={busy} unread={unread} />
       )}
     </section>
   );
@@ -84,10 +86,11 @@ function Reason({ page }: { page: PageDetail }) {
 function Decide({
   page,
   rules,
+  agentsOff,
   act,
   busy,
   unread,
-}: Pick<Props, "page" | "act" | "busy"> & { rules: Rule[]; unread: boolean }) {
+}: Pick<Props, "page" | "act" | "busy"> & { rules: Rule[]; agentsOff: string; unread: boolean }) {
   const remark = page.problems.some((p) => p.kind.startsWith("remark"));
   const waiting = rules.find((r) => r.page === page.id && !r.active);
   const decide = (action: Action) => void act(() => api.decide(page.id, action));
@@ -108,12 +111,13 @@ function Decide({
       {remark && (
         <div className="always">
           <p>Decide once for every remark that means the same:</p>
-          <button disabled={busy} onClick={() => void act(() => api.suggestRule(page.id, "skip"))}>
+          <button disabled={busy || !!agentsOff} onClick={() => void act(() => api.suggestRule(page.id, "skip"))}>
             Never file these
           </button>
-          <button disabled={busy} onClick={() => void act(() => api.suggestRule(page.id, "file"))}>
+          <button disabled={busy || !!agentsOff} onClick={() => void act(() => api.suggestRule(page.id, "file"))}>
             Always file these
           </button>
+          {agentsOff && <p className="aside">An agent would write the rule. {agentsOff}.</p>}
         </div>
       )}
     </div>

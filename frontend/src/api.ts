@@ -171,6 +171,7 @@ export interface Desk {
   carried: Carried[];
   confirmations_needed: number;
   agent_tokens: number;
+  agents_off: string; // why agents cannot work now, or nothing
 }
 
 export interface Sample {

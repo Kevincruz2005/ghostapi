@@ -130,7 +130,7 @@ export function Connected({
               Approve it
             </button>
           )}
-          <button disabled={busy || bridge.learning} onClick={() => act(api.learnBridge)}>
+          <button disabled={busy || bridge.learning || !!desk.agents_off} onClick={() => act(api.learnBridge)}>
             {bridge.learning ? "An agent is at work" : "Let an agent find out what goes where"}
           </button>
           {said && <p className="aside">{said}</p>}

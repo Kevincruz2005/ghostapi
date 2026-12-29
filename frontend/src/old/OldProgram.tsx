@@ -8,6 +8,7 @@ interface Props {
   onUpdate: (version: Version) => void;
   onPrint: (jobs: string[]) => Promise<void>;
   busy: boolean;
+  agentsOff: string;
 }
 
 interface Trick {
@@ -42,7 +43,7 @@ const TRICKS: Trick[] = [
 const money = (value: number) => value.toLocaleString("en-US", { minimumFractionDigits: 2 });
 
 /** MediBill's screen. It knows nothing about GhostAPI and sends plain printer bytes. */
-export function OldProgram({ next, version, onUpdate, onPrint, busy }: Props) {
+export function OldProgram({ next, version, onUpdate, onPrint, busy, agentsOff }: Props) {
   const [edited, setEdited] = useState<{ n: number; bill: Bill }>();
   const [trick, setTrick] = useState("none");
   const current = edited?.n === next ? edited.bill : bill(next);
@@ -161,7 +162,10 @@ export function OldProgram({ next, version, onUpdate, onPrint, busy }: Props) {
           </>
         ) : (
           <>
-            <p>MediBill 4.0 prints a layout nobody has seen. Three pages are enough to learn it.</p>
+            <p>
+              MediBill 4.0 prints a layout nobody has seen.{" "}
+              {agentsOff ? `It cannot be learned now. ${agentsOff}.` : "Three pages are enough to learn it."}
+            </p>
             <button className="primary" disabled={busy} onClick={() => void send(3)}>
               Print three bills
             </button>

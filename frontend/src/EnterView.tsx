@@ -74,6 +74,16 @@ export function EnterView({ desk, act, busy, onOpen }: Props) {
   const fromPaper = !!bridge && !byHand;
   const shown = printed !== null && !practice && (request === null || looking || flipped) ? first : proof;
 
+  const alreadyPrinted = new Set(
+    desk.pages.filter((p) => p.program === bridge?.source).map((p) => String(p.record["invoice_number"] ?? "")),
+  );
+  const begin = (page: number | null, id: number | null) => {
+    setPractice(false);
+    setFlipped(false);
+    setPrinted(page);
+    setChosen(id);
+    stage.current?.scrollIntoView();
+  };
   if (!way)
     return (
       <div className="plain">
@@ -87,17 +97,6 @@ export function EnterView({ desk, act, busy, onOpen }: Props) {
       </div>
     );
   const program = programName(way.program);
-  const alreadyPrinted = new Set(
-    desk.pages.filter((p) => p.program === bridge?.source).map((p) => String(p.record["invoice_number"] ?? "")),
-  );
-  const begin = (page: number | null, id: number | null) => {
-    setPractice(false);
-    setFlipped(false);
-    setPrinted(page);
-    setChosen(id);
-    stage.current?.scrollIntoView();
-  };
-
   return (
     <div className="desk enter">
       <Banner colour="canary">
@@ -249,6 +248,7 @@ export function EnterView({ desk, act, busy, onOpen }: Props) {
 
       <Learned
         way={way}
+        agentsOff={desk.agents_off}
         busy={busy || running}
         onPractise={() =>
           void act(async () => {
@@ -536,7 +536,17 @@ function Approval({ way, busy, onApprove }: { way: Way; busy: boolean; onApprove
   );
 }
 
-function Learned({ way, busy, onPractise }: { way: Way; busy: boolean; onPractise: () => void }) {
+function Learned({
+  way,
+  agentsOff,
+  busy,
+  onPractise,
+}: {
+  way: Way;
+  agentsOff: string;
+  busy: boolean;
+  onPractise: () => void;
+}) {
   const program = programName(way.program);
   return (
     <section className="band">
@@ -573,10 +583,14 @@ function Learned({ way, busy, onPractise }: { way: Way; busy: boolean; onPractis
       )}
       {way.can_practise && (
         <div className="buttons">
-          <button disabled={busy || way.practising} onClick={onPractise}>
+          <button disabled={busy || way.practising || !!agentsOff} onClick={onPractise}>
             {way.practising ? "The agents are practising" : "Watch the agents learn it again"}
           </button>
-          <p className="aside">It takes about two minutes, and you have to approve what they learned.</p>
+          <p className="aside">
+            {agentsOff
+              ? `The agents cannot learn now. ${agentsOff}.`
+              : "It takes about two minutes, and you have to approve what they learned."}
+          </p>
         </div>
       )}
     </section>

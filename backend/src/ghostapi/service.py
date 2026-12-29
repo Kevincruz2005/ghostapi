@@ -69,16 +69,20 @@ class Metered(Asks):
     def __init__(self, model: Model | None, store: Store, workspace: str, allowance: int, day: DailyLimit):
         self.model, self.store, self.workspace, self.allowance, self.day = model, store, workspace, allowance, day
 
-    def answers(self, shape: type[Answer], messages: list[dict[str, str]], effort: str, temperature: float,
-                count: int) -> list[Answer]:  # fmt: skip
+    def why_not(self) -> str:
+        """The reason why agents cannot work here now, or nothing."""
         if self.model is None:
-            raise ModelError("No language model is connected")
+            return "No language model is connected"
         used = self.store.one("workspace", id=self.workspace)
         visitor = self.workspace != PRINTER_DESK
         if visitor and used and used["tokens"] >= self.allowance:
-            raise ModelError("This workspace has used up its allowance for agent work")
-        if not self.day.left():
-            raise ModelError("The agents have done all the work they may do today")
+            return "This workspace has used up its allowance for agent work"
+        return "" if self.day.left() else "The agents have done all the work they may do today"
+
+    def answers(self, shape: type[Answer], messages: list[dict[str, str]], effort: str, temperature: float,
+                count: int) -> list[Answer]:  # fmt: skip
+        if self.model is None or self.why_not():
+            raise ModelError(self.why_not())
         own = self.model.copy()
         try:
             return own.answers(shape, messages, effort, temperature, count)
