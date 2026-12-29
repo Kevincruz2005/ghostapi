@@ -4,7 +4,7 @@ from decimal import Decimal
 from pages import invoice, page
 
 from ghostapi.laws import check, mine
-from ghostapi.page import Page, Word
+from ghostapi.page import Page, Word, plain
 from ghostapi.reader import Area, Cell, Column, Layout, PrintedField, Reading, Table, always_filled, apply, fit, lay
 
 LAYOUT = Layout(
@@ -199,3 +199,7 @@ def test_letters_that_only_look_right_hold_the_page():
 def test_other_alphabets_are_fine_where_they_belong():
     for note in ("Оплата получена, спасибо", "Paid in full, 5 μg", "Ευχαριστούμε πολύ", "நன்றி"):
         assert apply(reader(), invoice("B-9", note=note)).problems == [], note
+
+
+def test_a_line_break_still_parts_two_words():
+    assert plain("149 Old Mill Lane\nGeelong\t3220") == "149 Old Mill Lane Geelong 3220"

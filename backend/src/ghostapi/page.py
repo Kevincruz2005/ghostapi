@@ -59,6 +59,7 @@ class Page:
 def plain(text: str) -> str:
     """What a person sees: one spelling for ligatures, hyphens and spaces, and nothing invisible."""
     text = unicodedata.normalize("NFKC", text).translate({0x00AD: "-", 0x2010: "-", 0x2011: "-", 0x2212: "-"})
+    text = "".join(" " if c.isspace() else c for c in text)  # a line break parts two words as a space does
     return "".join(c for c in text if c in TURNING or unicodedata.category(c) not in ("Cc", "Cf"))
 
 
