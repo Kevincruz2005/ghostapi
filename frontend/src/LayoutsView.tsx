@@ -78,6 +78,8 @@ function Learned({ id, desk }: { id: number; desk: Desk }) {
     };
   }, [id, checks]);
   if (!summary) return null;
+  // The demo brings some layouts without the pages they were learned from.
+  const elsewhere = summary.program === desk.way?.program ? "a practice copy" : "pages it printed earlier";
   const read = desk.pages.filter((p) => p.layout === id).length;
   return (
     <article className={`learned ${summary.retired ? "learned-old" : ""}`}>
@@ -85,7 +87,7 @@ function Learned({ id, desk }: { id: number; desk: Desk }) {
         {programName(summary.program)} {summary.document}
       </h2>
       <p>
-        Learned from {summary.sources.length ? count(summary.sources.length, "page") : "a practice copy"} and used for{" "}
+        Learned from {summary.sources.length ? count(summary.sources.length, "page") : elsewhere} and used for{" "}
         {count(read, "page")}.{" "}
         {summary.retired
           ? "A newer layout took over after the program changed."
