@@ -501,7 +501,8 @@ main:focus {
 
 .switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 0.25rem;
   margin-bottom: 1rem;
   padding: 0.25rem;
@@ -510,7 +511,7 @@ main:focus {
 }
 
 .switch button {
-  padding: 0.4rem 1rem;
+  padding: 0.4rem 0.6rem;
   background: none;
   text-align: center;
 }
@@ -694,6 +695,41 @@ main:focus {
 
 .amount {
   font-variant-numeric: tabular-nums;
+}
+
+/* A file from the visitor's own program */
+
+.own {
+  display: grid;
+  gap: 1rem;
+}
+
+.drop {
+  position: relative;
+  display: grid;
+  gap: 0.3rem;
+  padding: 2.2rem 1.2rem;
+  border: 2px dashed var(--ribbon);
+  border-radius: 18px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.drop:hover,
+.drop-over {
+  background: var(--lilac);
+}
+
+.drop:focus-within {
+  outline: 3px solid var(--ribbon);
+  outline-offset: 2px;
+}
+
+.own .drop input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
 }
 
 /* Entering: a plain form on the left, the terminal of the old program in the middle */
@@ -1172,7 +1208,12 @@ main:focus {
   margin: clamp(3.5rem, 7vw, 6rem) auto 0;
 }
 
-.stack h2 {
+.stack-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
   margin-bottom: 1.4rem;
 }
 

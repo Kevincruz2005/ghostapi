@@ -6,10 +6,11 @@ import { GnuCash } from "./old/GnuCash.tsx";
 import type { Version } from "./old/medibill.ts";
 import { OldProgram } from "./old/OldProgram.tsx";
 import { Outcome, Record } from "./Outcome.tsx";
+import { OwnFile } from "./OwnFile.tsx";
 import { Legend, Sheet } from "./Sheet.tsx";
 import { STATUS, title, who } from "./words.ts";
 
-export type Program = "medibill" | "gnucash";
+export type Program = "medibill" | "gnucash" | "own";
 
 interface Props {
   desk: Desk;
@@ -97,6 +98,9 @@ export function DeskView({ desk, open, onOpen, program, onProgram, version, onUp
             <button role="tab" aria-selected={program === "gnucash"} onClick={() => onProgram("gnucash")}>
               GnuCash
             </button>
+            <button role="tab" aria-selected={program === "own"} onClick={() => onProgram("own")}>
+              Your own
+            </button>
           </div>
           {program === "medibill" ? (
             <OldProgram
@@ -114,6 +118,8 @@ export function DeskView({ desk, open, onOpen, program, onProgram, version, onUp
                 })
               }
             />
+          ) : program === "own" ? (
+            <OwnFile agentsOff={desk.agents_off} busy={busy} onPrint={printOne} />
           ) : (
             <GnuCash program="gnucash" printed={printed} busy={busy} onPrint={printOne} />
           )}

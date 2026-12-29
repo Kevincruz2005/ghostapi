@@ -19,7 +19,14 @@ const PROGRAM: Record<string, string> = {
   printer: "Network printer",
 };
 
-export const programName = (id: string) => PROGRAM[id] ?? id;
+export const programName = (id: string) => PROGRAM[id] ?? plainName(id.replaceAll("-", " "));
+
+/** My program (2) becomes my-program-2, as the address for its print jobs. */
+export const slug = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "my-program";
 
 /** Everything on the desk that a person has to decide or look at. */
 export function waitingFor(desk: Desk) {
