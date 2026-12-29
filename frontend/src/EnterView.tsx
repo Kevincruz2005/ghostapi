@@ -5,7 +5,8 @@ import { Banner } from "./Banner.tsx";
 import { BothPapers, Connected } from "./Bridge.tsx";
 import { GnuCash } from "./old/GnuCash.tsx";
 import { Sheet } from "./Sheet.tsx";
-import { useReplay, type Shown } from "./useReplay.ts";
+import { Terminal } from "./Terminal.tsx";
+import { useReplay } from "./useReplay.ts";
 import { count, longDate, plainName, programName } from "./words.ts";
 
 interface Props {
@@ -374,32 +375,6 @@ function InvoiceForm({
         Enter this invoice
       </button>
     </form>
-  );
-}
-
-function Terminal({ screen, program }: { screen: Shown | null; program: string }) {
-  return (
-    <div className="terminal" role="img" aria-label={`Terminal of ${program}`}>
-      {screen ? (
-        <pre>
-          {screen.lines.map((line, row) => {
-            const text = line.padEnd(80);
-            return row === screen.row ? (
-              <span key={row}>
-                {text.slice(0, screen.column)}
-                <i>{text[screen.column] ?? " "}</i>
-                {text.slice(screen.column + 1)}
-                {"\n"}
-              </span>
-            ) : (
-              `${text}\n`
-            );
-          })}
-        </pre>
-      ) : (
-        <p>Nobody is at the terminal. Enter an invoice to see it being typed.</p>
-      )}
-    </div>
   );
 }
 

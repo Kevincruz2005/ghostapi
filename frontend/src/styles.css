@@ -436,6 +436,11 @@ main:focus {
     0 30px 60px -34px #15171c80;
 }
 
+/* Further down there is no banner to lie on */
+.band + .window {
+  margin-top: 2rem;
+}
+
 .desk .window {
   display: grid;
   grid-template-columns: 23.5rem minmax(0, 1fr) 19rem;
@@ -1309,6 +1314,42 @@ main:focus {
   content: counter(step) ". ";
 }
 
+.entered {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.entered h2 {
+  margin-bottom: 0.3rem;
+}
+
+.entered p {
+  margin-bottom: 1rem;
+}
+
+.tries {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.tries a {
+  display: inline-block;
+  margin-top: 0.6rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap);
+}
+
+.facts strong {
+  display: block;
+  color: var(--ribbon);
+  font-family: var(--serif);
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
 .results {
   min-width: 40rem;
   font-variant-numeric: tabular-nums;
@@ -1630,7 +1671,8 @@ meter::-moz-meter-bar {
   }
 
   .how,
-  .example {
+  .example,
+  .facts {
     grid-template-columns: minmax(0, 1fr);
   }
 
