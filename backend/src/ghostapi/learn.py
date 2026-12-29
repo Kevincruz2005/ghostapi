@@ -20,11 +20,23 @@ from .laws import Law, mine
 from .llm import Asks, ModelError
 from .page import Page, join, phrases, plain
 from .reader import SLACK, Cell, Column, Layout, PrintedField, Reader, Table, apply, find, fit, key, lay
-from .shape import closing, columns_beside, fixed_text, headings, leftovers, locate, placed_quotes, widen
+from .shape import (
+    closing,
+    columns_beside,
+    fixed_text,
+    footings,
+    headings,
+    leftovers,
+    locate,
+    placed_quotes,
+    settle_columns,
+    widen,
+)
 from .values import NUMERIC, Kind
 
 log = logging.getLogger(__name__)
 
+CLOCK = re.compile(r"(.*\S)\s+(\d\d?:\d\d(?::\d\d)?)")
 MIN_PAGES = 3
 SHOWN = 5  # pages the writer sees; it is tested on all of them
 ROUNDS = 5
@@ -174,6 +186,8 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
                       optional=t in optional) for t in titles if t in named]  # fmt: skip
     solid = [c for c in columns if c.kind not in ("text", "code") and not c.optional] or columns
     table = Table(columns=columns, row_start=solid[0].name) if columns else None
+    if table:
+        settle_columns(table, pages)
     by_name = {c.name: c.name for c in columns} | {c.heading: c.name for c in columns}
     fields: list[PrintedField] = []
     whole = {" ".join(plain(item.label).split()) for item in meaning.labels} | set(fixed_text(pages, Layout.empty()))
@@ -196,7 +210,7 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
     layout = Layout(document=meaning.document, fields=fields, table=table, wording=closing(pages, titles))
     layout.wording += fixed_text(pages, layout)
     lost: list[tuple[PrintedField, str]] = []
-    for block, quotes in merged(meaning.blocks, layout.wording):
+    for block, quotes in merged([part for given in meaning.blocks for part in without_clock(given)], layout.wording):
         item = PrintedField(name=block.name, kind=block.kind, free_text=block.free_text)
         examples, unsure = placed_quotes(pages[:shown], quotes)
         placed = locate(layout, item, examples, unsure + pages[shown:])
@@ -215,6 +229,7 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
             unplaced.append(reason)
         else:
             layout.fields.append(placed)
+    layout.fields += footings(layout, pages)
     constant = [f for f in layout.fields if never_changes(layout, f, pages)]
     layout.fields = [f for f in layout.fields if f not in constant]
     layout.wording += fixed_text(pages, layout, digits=True)
@@ -233,6 +248,16 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
     return layout, faults, unplaced
 
 
+def without_clock(block: NamedBlock) -> list[NamedBlock]:
+    """A program that prints the time right behind the date gives two values, which writers quote as one."""
+    parts = [(q.page, CLOCK.fullmatch(plain(q.text).strip())) for q in block.quotes if q.text.strip()]
+    if block.kind != "date" or not parts or not all(match for _, match in parts):
+        return [block]
+    days, times = ([Quote(page=page, text=m[n]) for page, m in parts if m] for n in (1, 2))
+    clock = NamedBlock(name=f"{block.name}_time", kind="code", free_text=False, quotes=times)
+    return [block.model_copy(update={"quotes": days}), clock]
+
+
 def share_columns(fields: list[PrintedField], table: Table, pages: list[Page]) -> None:
     """One label with several values, but the writer did not say under which columns: they are meant left to right."""
     for label in {f.label for f in fields}:
@@ -247,9 +272,13 @@ def share_columns(fields: list[PrintedField], table: Table, pages: list[Page]) -
 
 def complete_rows(fields: list[PrintedField], table: Table, pages: list[Page]) -> None:
     """A line of subtotals has a value under several columns. Add those the writer left out, called after the column."""
-    for label in {f.label for f in fields if f.label and f.column}:
+    for label in {f.label for f in fields if f.label}:
         known = {f.column for f in fields if f.label == label}
         beside = [columns_beside(table, page, label) for page in pages]
+        if known == {None}:  # the writer gave the first value only
+            if any(len(columns) < 2 for columns in beside) or not all(beside):
+                continue
+            beside = [columns[1:] for columns in beside]
         kinds: dict[str, Kind] = {c.name: c.kind for c in table.columns}
         for column in dict.fromkeys(c for columns in beside for c in columns if c not in known):
             name = "_".join(re.findall(r"[a-z0-9]+", f"{label} {column}".lower()))
@@ -307,7 +336,7 @@ def known_facts(pages: list[Page]) -> str:
     fixed = fixed_text(pages, Layout(document="", fields=[], table=_unnamed(titles, optional)))
     return (f"Table headings: {' | '.join(titles) or 'no table found'}\n"
             f"Headings that some pages leave out: {' | '.join(t for t in titles if t in optional) or 'none'}\n"
-            f"Text on every page: {' | '.join(fixed)}")  # fmt: skip
+            f"Text on every page: {' | '.join(dict.fromkeys([*fixed, *closing(pages, titles)]))}")  # fmt: skip
 
 
 def short(faults: list[str]) -> list[str]:

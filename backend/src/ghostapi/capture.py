@@ -142,7 +142,7 @@ def from_text(data: bytes) -> Page:
                 x0, x1 = round(match.start() * CELL_WIDTH, 1), round(match.end() * CELL_WIDTH, 1)
                 words.append(Word(len(words), plain(match[0]), x0, x1, (row + 1) * CELL_HEIGHT, 2 * CELL_WIDTH))
     height = max((w.y for w in words), default=0) + CELL_HEIGHT
-    return Page(words, 80 * CELL_WIDTH, height)
+    return Page(words, max([80 * CELL_WIDTH, *(w.x1 for w in words)]), height)
 
 
 def _is_dos(text: bytes) -> bool:

@@ -8,8 +8,9 @@ from collections import Counter
 from collections.abc import Callable, Iterator
 from itertools import product
 
-from .page import Page, Word, join, phrases
+from .page import SAME_LINE, Page, Word, join, phrases
 from .reader import (
+    NUMBER,
     SLACK,
     TABLE,
     Area,
@@ -23,7 +24,7 @@ from .reader import (
     present,
     stacks,
 )
-from .values import candidates
+from .values import Kind, candidates
 
 Example = tuple[Page, str]  # a page and the text the field has on it, empty if it is not there
 
@@ -70,12 +71,16 @@ def fixed_text(pages: list[Page], layout: Layout, *, digits: bool = False) -> li
 
 
 def closing(pages: list[Page], titles: list[str]) -> list[str]:
-    """Fixed lines below the table, such as "End of report". Without them the table would not know where it ends."""
+    """Fixed lines below the table, such as "End of report". Without them the table would not know where it ends.
+
+    A line that begins with a label, such as "Total due:", is no row either.
+    """
     below: list[set[str]] = []
     for page in pages:
         full = [i for i, line in enumerate(page.lines) if len(phrases(line)) > max(1, len(titles) / 2)]
         after = page.lines[full[-1] + 1 :] if titles and full else []
-        below.append({join(line) for line in after if len(phrases(line)) == 1})
+        starts = [join(phrases(line)[0]) for line in page.lines[full[0] + 1 :]] if titles and full else []
+        below.append({join(line) for line in after if len(phrases(line)) == 1} | {t for t in starts if t[-1] == ":"})
     return sorted(t for t in set.intersection(*below) if not _has_digit(t)) if below else []
 
 
@@ -141,6 +146,8 @@ def locate(layout: Layout, item: PrintedField, examples: list[Example], others: 
         if all(_gives(run, taken, placed, guess)[0] == text for run, taken, placed, text in runs):
             explained = sum(_gives(run, taken, placed, guess)[1] for run, taken, placed in rest)
             fitting.append((-explained, len(fitting), guess))
+    if not fitting:
+        fitting = [(0, 0, guess) for guess in _at_heights(item, examples, runs, shared, width)]
     if fitting:
         best = min(fitting, key=lambda f: f[:2])[2]
         best.optional = not all(_gives(run, taken, placed, best)[1] for run, taken, placed, *_ in [*runs, *rest])
@@ -149,6 +156,76 @@ def locate(layout: Layout, item: PrintedField, examples: list[Example], others: 
         f"'{item.name}': no area gives exactly the quoted texts. Check every page: quote all lines that belong to it, "
         "none that belong to a label, fixed text or another value, and an empty text if the page has none"
     )
+
+
+def _at_heights(
+    item: PrintedField, examples: list[Example], runs: list, anchors: list[str], width: float
+) -> Iterator[PrintedField]:
+    """Old programs fill in forms that had their labels printed already, so a value may only have a fixed place."""
+    for anchor in [TABLE, *anchors]:
+        spots: list[list[tuple[float, float, float, str | None]]] = []
+        for (page, text), (run, *_) in zip(examples, runs, strict=True):
+            start = run.line_of(anchor)
+            if start is None:
+                break
+            if text:
+                spots.append([
+                    (line[i].y - page.lines[start][0].y, line[i].x0, line[n - 1].x1,
+                     run.column_of(line[i:n]) if run.columns else None)
+                    for line in page.lines for i in range(len(line)) for n in range(i + 1, len(line) + 1)
+                    if join(line[i:n]) == text
+                ])  # fmt: skip
+        else:
+            for drop, _, _, column in spots[0] if spots else []:
+                same = [next((s for s in page if abs(s[0] - drop) <= SAME_LINE), None) for page in spots]
+                if not all(same):
+                    continue
+                left, right = min(s[1] for s in same if s), max(s[2] for s in same if s)
+                ends = [(0, width, None), (0, width, column), (left, width, None), (left, right, None)]
+                for a, b, under in ends:
+                    area = Area(x0=round(a, 1), x1=round(b, 1), after=anchor, drop=round(drop, 1))
+                    guess = item.model_copy(update={"area": area, "column": under, "first_line": 1, "last_line": 1})
+                    if all(_gives(run, taken, placed, guess)[0] == text for run, taken, placed, text in runs):
+                        yield guess
+
+
+def settle_columns(table: Table, pages: list[Page]) -> None:
+    """Remember where the headings stand if they stand there on every page."""
+    places: dict[str, set[tuple[float, float]]] = {c.name: set() for c in table.columns}
+    for page in pages:
+        run = _Run(Layout(document="", fields=[], table=table), page)
+        run.headings()
+        for name, place in run.columns.items():
+            places[name].add(place)
+    if all(len(found) == 1 for found in places.values()):
+        for column in table.columns:
+            column.place = min(places[column.name])
+
+
+def footings(layout: Layout, pages: list[Page]) -> list[PrintedField]:
+    """Amounts without a label below the table, such as sums on a printed form, called after the column they are in."""
+    shared = [t for t in _prepared(layout, pages[0])[0].anchors if all(t in lay(layout, p).places for p in pages)]
+    found: dict[tuple[str, int, str], int] = {}
+    for page in pages:
+        run = _prepared(layout, page)[0]
+        loose = [[w for w in line if w.id not in run.taken] for line in page.lines]
+        for group in (g for line in loose if line for g in phrases(line) if run.columns and NUMBER.fullmatch(join(g))):
+            for anchor in shared:
+                drop = group[0].y - page.lines[run.anchors[anchor]][0].y
+                spot = (anchor, round(drop), run.column_of(group))
+                found[spot] = found.get(spot, 0) + 1
+    if not found:
+        return []
+    kinds: dict[str, Kind] = {c.name: c.kind for c in layout.table.columns} if layout.table else {}
+    steady = min(shared, key=lambda a: sum(b == a for b, _, _ in found))  # the text that keeps the same distance
+    spots = sorted((drop, column, n) for (anchor, drop, column), n in found.items() if anchor == steady)
+    fields = []
+    for drop, column, n in spots:
+        number = 1 + sum(f.column == column for f in fields)
+        area = Area(x0=0, x1=pages[0].width, after=steady, drop=drop)
+        fields.append(PrintedField(name=f"{column}_below_{number}", kind=kinds[column], area=area, column=column,
+                                   last_line=1, optional=n < len(pages)))  # fmt: skip
+    return fields
 
 
 def _beside(
@@ -179,6 +256,8 @@ def _beside(
 
 def widen(layout: Layout, pages: list[Page]) -> None:
     """Agents skip a line that repeats the one above, such as a name printed twice. Give it to the field below it."""
+    wording = layout.wording
+    layout.wording = wording + fixed_text(pages, layout, digits=True)  # a house number in a letterhead is no such line
     for number, item in enumerate(layout.fields):
         if not item.area or item.kind != "text" or item.last_line == item.first_line:
             continue
@@ -192,6 +271,7 @@ def widen(layout: Layout, pages: list[Page]) -> None:
             if left < fewest:
                 fewest, item = left, layout.fields[number]
         layout.fields[number] = item
+    layout.wording = wording
 
 
 def columns_beside(table: Table, page: Page, label: str) -> list[str]:

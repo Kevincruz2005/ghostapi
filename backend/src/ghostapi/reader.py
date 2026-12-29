@@ -44,6 +44,7 @@ class Area(BaseModel):
     x1: float
     after: str | None = None  # fixed text whose line starts the area; None is the page top
     before: str | None = None  # fixed text whose line ends it, not included; None is the page bottom
+    drop: float | None = None  # only the line this many points below `after`, for programs that fill in printed forms
 
 
 class PrintedField(BaseModel):
@@ -52,7 +53,7 @@ class PrintedField(BaseModel):
     name: str
     kind: Kind
     label: str | None = None
-    column: str | None = None  # with a label: the table column the value stands under
+    column: str | None = None  # the table column the value stands under
     prefix: str = ""  # fixed characters glued to the front of the value, such as #
     area: Area | None = None
     first_line: int = 1  # which of the area's lines belong to this field
@@ -67,6 +68,7 @@ class Column(BaseModel):
     heading: str
     free_text: bool = False
     optional: bool = False
+    place: tuple[float, float] | None = None  # where the heading stands, if no column ever moves
 
 
 class Table(BaseModel):
@@ -281,6 +283,9 @@ class _Run:
                 self.columns = {
                     c.name: (min(w.x0 for w in g), max(w.x1 for w in g)) for c, g in zip(columns, groups, strict=True)
                 }
+                # A program can leave out a heading and print values under it all the same.
+                if all(c.place and abs(c.place[0] - self.columns[c.name][0]) <= SLACK for c in columns):
+                    self.columns |= {c.name: c.place for c in table.columns if c.place and c.name not in self.columns}
                 return
         self.problem("missing wording", f"The table headings '{' | '.join(c.heading for c in table.columns)}' "
                                         "are not on this page")  # fmt: skip
@@ -324,6 +329,8 @@ class _Run:
             groups = phrases(words)
             alone = len(groups) == 1 and sum(f.label == item.label for f in self.layout.fields) == 1
             words = [w for group in groups if alone or self.column_of(group) == item.column for w in group]
+        elif any(f.label == item.label and f.column for f in self.layout.fields):
+            words = phrases(words)[0] if words else []  # the other values on this line have their own columns
         if words:
             self.cell(item.name, item.kind, words, prefix=item.prefix, free_text=item.free_text)
         elif not item.optional:
@@ -338,7 +345,12 @@ class _Run:
     def bounds(self, area: Area) -> tuple[int, int] | None:
         start = 0 if area.after is None else self.line_of(area.after)
         end = len(self.page.lines) if area.before is None else self.line_of(area.before)
-        return None if start is None or end is None else (start, end)
+        if start is None or end is None:
+            return None
+        if area.drop is None:
+            return start, end
+        height = self.page.lines[start][0].y + area.drop
+        return next(((i, i + 1) for i, x in enumerate(self.page.lines) if abs(x[0].y - height) <= SAME_LINE), None)
 
     def line_of(self, text: str) -> int | None:
         if text == TABLE:
@@ -354,6 +366,8 @@ class _Run:
         if limits:
             for line in self.page.lines[limits[0] : limits[1]]:
                 inside = [w for w in line if item.area.x0 - SLACK <= w.x0 and w.x1 <= item.area.x1 + SLACK]
+                if item.column and self.columns:
+                    inside = [w for group in phrases(inside) if self.column_of(group) == item.column for w in group]
                 if any(w.id not in self.taken or w.id in self.by_place for w in inside):
                     found.append([w for w in inside if w.id not in self.taken])
         chosen = found[item.first_line - 1 : item.last_line]
@@ -374,7 +388,10 @@ class _Run:
         for line in self.page.lines[start:end]:
             cells: dict[str, list[Word]] = {}
             for group in phrases([w for w in line if w.id not in self.taken]):
-                cells.setdefault(self.column_of(group), []).extend(group)
+                # Two columns of numbers can be only one space apart.
+                apart = all(NUMBER.search(w.text) for w in group) and len({self.column_of([w]) for w in group}) > 1
+                for part in [[w] for w in group] if apart else [group]:
+                    cells.setdefault(self.column_of(part), []).extend(part)
             if table.row_start in cells or not rows:
                 rows.append(cells)
             else:
