@@ -58,3 +58,8 @@ def test_numbers_with_varying_decimals_are_read_as_printed():
     results = loose("number", ["13.2", "0.64", "154"])
     assert read("number", results, "11.05") == Decimal("11.05")
     assert loose("money", ["13.2", "0.64"]) == []
+
+
+@pytest.mark.parametrize("text", ["04-OCT-2027", "4 OCT 2027", "Oct 4, 2027", "4-Oct-2027"])
+def test_months_can_be_short_and_in_capitals(text):
+    assert read("date", candidates("date", text), text) == date(2027, 10, 4)

@@ -22,11 +22,13 @@ from .page import Page, join, phrases, plain
 from .reader import SLACK, Cell, Column, Layout, PrintedField, Reader, Table, apply, find, fit, key, lay
 from .shape import (
     CLOCK,
+    by_order,
     closing,
     columns_beside,
     fixed_text,
     footings,
     headings,
+    inner_text,
     is_moment,
     leftovers,
     locate,
@@ -189,11 +191,13 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
     table = Table(columns=columns, row_start=solid[0].name) if columns else None
     if table:
         settle_columns(table, pages)
+        table.in_order = by_order(table, pages)
     by_name = {c.name: c.name for c in columns} | {c.heading: c.name for c in columns}
     fields: list[PrintedField] = []
     whole = {" ".join(plain(item.label).split()) for item in meaning.labels} | set(fixed_text(pages, Layout.empty()))
+    inner = inner_text(pages)
     for item in meaning.labels:
-        label, hits = standing(item.label, pages, whole)
+        label, hits = standing(item.label, pages, whole) if item.label not in inner else (item.label, len(pages))
         if not label:
             faults.append(f"The label '{item.label}' does not stand on its own on any page")
         elif hits:
@@ -201,14 +205,21 @@ def build(meaning: Meaning, pages: list[Page], shown: int) -> tuple[Layout, list
             kind, prefix = whole_code(item.kind, item.prefix)
             fields.append(PrintedField(name=item.name, kind=kind, label=label, column=under, prefix=prefix,
                                        free_text=item.free_text, optional=hits < len(pages)))  # fmt: skip
+    # Writers rarely tell the two values in "$174.00 due June 9, 2027" apart. What stands behind such a text is a date.
+    fields += [
+        PrintedField(name=f"{re.sub('[^a-z]+', '_', text.lower()).strip('_')}_date", kind="date", label=text)
+        for text in inner
+        if not any(f.label == text for f in fields)
+    ]
     if table:
         share_columns(fields, table, pages)
         complete_rows(fields, table, pages)
     # A title such as "Invoice" has nothing printed next to it, so it is fixed text and not a label.
-    bare = Layout(document="", fields=fields, table=table)
+    bare = Layout(document="", fields=fields, table=table, inner=inner)
     filled = {c.name for p in pages for c in lay(bare, p).cells}
     fields = [f for f in fields if f.name in filled]
-    layout = Layout(document=meaning.document, fields=fields, table=table, wording=closing(pages, titles))
+    layout = Layout(document=meaning.document, fields=fields, table=table, wording=closing(pages, titles),
+                    inner=inner)  # fmt: skip
     layout.wording += fixed_text(pages, layout)
     lost: list[tuple[PrintedField, str]] = []
     for block, quotes in merged(
@@ -323,7 +334,8 @@ def standing(label: str, pages: list[Page], whole: set[str]) -> tuple[str, int]:
     """How a label is really printed, and on how many pages. A label that is only a piece of another one is on none."""
     plainly = " ".join(plain(label).split())
     for text in (plainly, f"{plainly}:"):  # the colon is often left out
-        longer = [w for w in whole if w != text and f" {text} " in f" {w} "]
+        # "Grand Total" with a currency sign behind it is still the same label, so only more letters make a longer one.
+        longer = [w for w in whole if f" {text} " in f" {w} " and re.search(r"[^\W\d_]", w.replace(text, "", 1))]
         hits = sum(bool(find(p, text, set())) for p in pages)
         if hits:
             alone = 0
@@ -366,7 +378,7 @@ def _unnamed(titles: list[str], optional: set[str]) -> Table | None:
 
 def known_facts(pages: list[Page]) -> str:
     titles, optional = headings(pages)
-    fixed = fixed_text(pages, Layout(document="", fields=[], table=_unnamed(titles, optional)))
+    fixed = fixed_text(pages, Layout(document="", fields=[], table=_unnamed(titles, optional))) + inner_text(pages)
     return (f"Table headings: {' | '.join(titles) or 'no table found'}\n"
             f"Headings that some pages leave out: {' | '.join(t for t in titles if t in optional) or 'none'}\n"
             f"Text on every page: {' | '.join(dict.fromkeys([*fixed, *closing(pages, titles)]))}")  # fmt: skip
@@ -458,6 +470,8 @@ def _write(model: Asks, pages: list[Page], printed_on: date, needs: tuple[str, .
                 reader, unread = fit(layout, ordered, printed_on)
                 faults += short(unread)
         always = {f.name for f in layout.fields if not f.optional}
+        if not any(f.kind == "text" and not f.free_text for f in layout.fields):
+            always.add("customer_name")  # all pages went to the same one, so it is fixed text, and others will be held
         faults += [
             f"Every page needs a value called '{n}'. Name the one that all pages have" for n in needs if n not in always
         ]

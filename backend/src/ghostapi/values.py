@@ -22,7 +22,8 @@ LONG_MONTHS = [date(2000, m, 1).strftime("%B") for m in range(1, 13)]
 MONTHS = [name[:3] for name in LONG_MONTHS]
 DATE_PARTS = {
     "dd": r"(?P<d>\d\d)", "d": r"(?P<d>[1-9]\d?)", "mm": r"(?P<m>\d\d)", "m": r"(?P<m>[1-9]\d?)",
-    "yyyy": r"(?P<y>\d{4})", "yy": r"(?P<y>\d\d)", "mon": r"(?P<m>[A-Z][a-z]{2})", "month": r"(?P<m>[A-Z][a-z]{2,8})",
+    "yyyy": r"(?P<y>\d{4})", "yy": r"(?P<y>\d\d)", "mon": r"(?P<m>[A-Z][a-z]{2})", "MON": r"(?P<m>[A-Z]{3})",
+    "month": r"(?P<m>[A-Z][a-z]{2,8})",
 }  # fmt: skip
 DATE_ORDERS = [
     f"{day}{sep}{month}{sep}{year}" if order == "dmy" else f"{month}{sep}{day}{sep}{year}"
@@ -30,6 +31,7 @@ DATE_ORDERS = [
     for year in ("yyyy", "yy") for sep in "/-."
 ] + [
     "yyyy-mm-dd", "yyyy/mm/dd", "yy/mm/dd", "yy-mm-dd", "dd-mon-yyyy", "dd-mon-yy", "dd mon yyyy", "d mon yyyy",
+    "dd-MON-yyyy", "dd-MON-yy", "dd MON yyyy", "d MON yyyy", "d-mon-yyyy", "mon d, yyyy",
     "mon dd, yyyy", "month d, yyyy", "d month yyyy", "dd month yyyy", "month dd, yyyy",
 ]  # fmt: skip
 
@@ -107,7 +109,7 @@ def _parse(kind: Kind, notation: Notation, text: str) -> Value:
 
 
 def _split(pattern: str) -> list[str]:
-    return re.findall(r"yyyy|yy|month|mon|mm|m|dd|d|[^a-z]+", pattern)
+    return re.findall(r"yyyy|yy|month|mon|MON|mm|m|dd|d|[^a-zMON]+", pattern)
 
 
 def _parse_date(pattern: str, text: str) -> date | None:
@@ -117,7 +119,9 @@ def _parse_date(pattern: str, text: str) -> date | None:
         return None
     month = match["m"]
     try:
-        number = int(month) if month.isdigit() else (LONG_MONTHS if "month" in pattern else MONTHS).index(month) + 1
+        number = (
+            int(month) if month.isdigit() else (LONG_MONTHS if "month" in pattern else MONTHS).index(month.title()) + 1
+        )
         year = int(match["y"]) + (2000 if len(match["y"]) == 2 else 0)
         return date(year, number, int(match["d"]))
     except ValueError:
@@ -128,7 +132,7 @@ def _show_date(pattern: str, value: date) -> str:
     parts = {
         "dd": f"{value.day:02}", "d": str(value.day), "mm": f"{value.month:02}", "m": str(value.month),
         "yyyy": str(value.year), "yy": f"{value.year % 100:02}",
-        "mon": MONTHS[value.month - 1], "month": LONG_MONTHS[value.month - 1],
+        "mon": MONTHS[value.month - 1], "MON": MONTHS[value.month - 1].upper(), "month": LONG_MONTHS[value.month - 1],
     }  # fmt: skip
     return "".join(parts.get(part, part) for part in _split(pattern))
 

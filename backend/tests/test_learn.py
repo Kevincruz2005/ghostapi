@@ -22,7 +22,7 @@ from ghostapi.learn import (
     unguarded,
 )
 from ghostapi.reader import Area, Cell, Column, Layout, PrintedField, Table, fit, lay
-from ghostapi.shape import closing, fixed_text, headings, leftovers, locate
+from ghostapi.shape import by_order, closing, fixed_text, headings, inner_text, leftovers, locate
 
 
 def test_a_wrapped_description_is_not_shown_as_a_remark():
@@ -236,3 +236,43 @@ def test_an_empty_label_is_a_fault_the_writer_can_correct():
     meaning = Meaning.model_validate({"columns": [], "labels": [label], "blocks": [], "document": "invoice"})
     _, faults, _ = build(meaning, [page("Total  1.00"), page("Total  2.00")], 2)
     assert "The label ' ' does not stand on its own on any page" in faults
+
+
+def test_a_name_above_the_table_is_not_a_part_of_its_headings():
+    names = ("KARL WEBER", "MINA SATO", "ASHA KURIAN")
+    pages = [page(f"GUEST {n}\nCHARGE          QTY     RATE\nROOM              2    10.00") for n in names]
+    assert headings(pages) == (["CHARGE", "QTY", "RATE"], set())
+
+
+def test_fixed_words_between_a_value_and_a_date_part_the_two():
+    pages = [
+        page(f"No F{n} du {day}/05/2027\nPay by {day}/06/2027 without discount") for n, day in ((71, 13), (72, 24))
+    ]
+    assert inner_text(pages) == ["du", "without discount"]
+    fields = [
+        PrintedField(name="number", kind="code", label="No"),
+        PrintedField(name="date", kind="date", label="du"),
+        PrintedField(name="due", kind="date", label="Pay by"),
+    ]
+    reading = lay(Layout(document="", fields=fields, inner=inner_text(pages)), pages[0])
+    assert [c.printed for c in reading.cells] == ["F71", "13/05/2027", "13/06/2027"] and not reading.problems
+
+
+def test_a_unit_behind_an_amount_stays_with_it():
+    assert inner_text([page("Total 95,00 EUR\nWeight 5 kg"), page("Total 12,50 EUR\nWeight 7 kg")]) == []
+
+
+def test_values_that_do_not_stand_under_their_headings_are_read_in_order():
+    pages = [page("No     Description     Qty\n1  Denim                2\n2  Silk                 4")]
+    columns = [Column(name=n, kind="text", heading=n) for n in ("No", "Description", "Qty")]
+    table = Table(columns=columns, row_start="No")
+    assert by_order(table, pages)
+    table.in_order = True
+    cells = lay(Layout(document="", fields=[], table=table), pages[0]).cells
+    assert [c.printed for c in cells] == ["1", "Denim", "2", "2", "Silk", "4"]
+
+
+def test_a_currency_sign_behind_a_label_does_not_make_it_another_label():
+    pages = [page("Grand Total \u20b9 2,768.28"), page("Grand Total \u20b9 881.46")]
+    assert standing("Grand Total", pages, {"Grand Total \u20b9"}) == ("Grand Total", 2)
+    assert standing("Total", pages, {"Grand Total"}) == ("", 0)

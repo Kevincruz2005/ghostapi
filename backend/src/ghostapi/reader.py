@@ -74,6 +74,7 @@ class Column(BaseModel):
 class Table(BaseModel):
     columns: list[Column]
     row_start: str  # a column that has a value on the first line of every row
+    in_order: bool = False  # headings do not stand over their values, so a row without gaps is read left to right
 
 
 class Layout(BaseModel):
@@ -83,6 +84,7 @@ class Layout(BaseModel):
     fields: list[PrintedField]
     table: Table | None = None
     wording: list[str] = []  # other text that is the same on every page
+    inner: list[str] = []  # fixed text that follows a value within one phrase, as in "due 3 May without discount"
 
     @classmethod
     def empty(cls) -> "Layout":
@@ -143,13 +145,20 @@ class Reading:
         return values
 
 
-def find(page: Page, text: str, taken: set[int]) -> list[tuple[int, list[Word]]]:
-    """Places where fixed text stands on its own, not as the tail of a longer phrase. It may wrap to the next line."""
+def find(page: Page, text: str, taken: set[int], *, inner: bool = False) -> list[tuple[int, list[Word]]]:
+    """Places where fixed text stands on its own, not as the tail of a longer phrase. It may wrap to the next line.
+
+    `inner` text is the opposite: it only counts behind a value.
+    """
     wanted = text.split()
     hits = []
     for index, line in enumerate(page.lines if wanted else []):
         for i, first in enumerate(line):
-            if first.text != wanted[0] or first.id in taken or (i and _touch(line[i - 1], first, taken)):
+            if first.text != wanted[0] or first.id in taken:
+                continue
+            if inner != bool(i and _touch(line[i - 1], first, taken)):
+                continue
+            if inner and not any(c.isdigit() for c in line[i - 1].text):
                 continue
             words = _match(line[i:], wanted, taken)
             for below in page.lines[index + 1 : index + 3]:
@@ -238,13 +247,13 @@ class _Run:
             self.claim(hidden)
         self.headings()
         labels = {f.label: f.optional for f in self.layout.fields if f.label}
-        wording = {text: False for text in self.layout.wording if text not in labels}
+        wording = {text: False for text in [*self.layout.wording, *self.layout.inner] if text not in labels}
         texts = sorted((labels | wording).items(), key=lambda item: -len(item[0].split()))
         # A text can stand right behind another fixed text, so what is not found at first is looked for once more.
         for text, _ in [*texts, *texts]:
             if text in self.anchors:
                 continue
-            hits = find(self.page, text, self.taken)
+            hits = find(self.page, text, self.taken, inner=text in self.layout.inner)
             if hits:
                 self.fix(text, *hits[0])
         for text, optional in texts:
@@ -387,7 +396,11 @@ class _Run:
         rows: list[dict[str, list[Word]]] = []
         for line in self.page.lines[start:end]:
             cells: dict[str, list[Word]] = {}
-            for group in phrases([w for w in line if w.id not in self.taken]):
+            groups = phrases([w for w in line if w.id not in self.taken])
+            if table.in_order and len(groups) == len(self.columns) == len(table.columns):
+                rows.append({c.name: group for c, group in zip(table.columns, groups, strict=True)})
+                continue
+            for group in groups:
                 # Two columns of numbers can be only one space apart.
                 apart = all(NUMBER.search(w.text) for w in group) and len({self.column_of([w]) for w in group}) > 1
                 for part in [[w] for w in group] if apart else [group]:

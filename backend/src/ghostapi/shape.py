@@ -25,7 +25,7 @@ from .reader import (
     present,
     stacks,
 )
-from .values import Kind, candidates
+from .values import NUMERIC, Kind, candidates
 
 CLOCK = re.compile(r"\d\d?:\d\d(:\d\d)?")
 Example = tuple[Page, str]  # a page and the text the field has on it, empty if it is not there
@@ -33,18 +33,22 @@ Example = tuple[Page, str]  # a page and the text the field has on it, empty if 
 
 def headings(pages: list[Page]) -> tuple[list[str], set[str]]:
     """The headings of the table, and those that only some pages have."""
-    seen: Counter[tuple[str, ...]] = Counter()
+    everywhere: Counter[tuple[str, ...]] = Counter()
+    possible: list[set[tuple[str, ...]]] = []
     for page in pages:
-        best: tuple[str, ...] = ()
+        found = set()
         for i, height in product(range(len(page.lines)), (1, 2, 3)):
             block = page.lines[i : i + height]
             groups = tuple(" ".join(w.text for w in g) for g in stacks([w for line in block for w in line]))
-            # Of two equally wide readings the longer one also has the second line of stacked headings.
-            wider = (len(groups), len(" ".join(groups))) > (len(best), len(" ".join(best)))
-            if len(groups) >= 3 and wider and not any(c.isdigit() for g in groups for c in g):
-                best = groups
-        if best:
-            seen[best] += 1
+            if len(groups) >= 3 and not any(c.isdigit() for g in groups for c in g):
+                found.add(groups)
+        everywhere.update(found)
+        possible.append(found)
+    # A name or a remark right above the headings is not a part of them, and it is another one on every page. Of two
+    # equally wide readings the longer one also has the second line of stacked headings.
+    seen = Counter(
+        max(found, key=lambda h: (len(h), everywhere[h] > 1, len(" ".join(h)))) for found in possible if found
+    )
     repeated = [h for h, n in seen.items() if n > 1 or len(pages) < 4]
     if not repeated:
         return [], set()
@@ -70,6 +74,26 @@ def fixed_text(pages: list[Page], layout: Layout, *, digits: bool = False) -> li
     }
     whole = [t for t in texts if all(find(p, t, used) for p, used in zip(pages, taken, strict=True))]
     return sorted(t for t in whole if not any(t != other and f" {t} " in f" {other} " for other in whole))
+
+
+def inner_text(pages: list[Page]) -> list[str]:
+    """Fixed text within a phrase that follows a value and touches a date, as in "F2616 du 10/05/2027"."""
+    found: list[set[str]] = []
+    for page in pages:
+        texts = set()
+        for group in (g for line in page.lines for g in phrases(line)):
+            days = [
+                (i, k)
+                for i in range(len(group))
+                for k in range(i + 1, min(i + 4, len(group) + 1))
+                if candidates("date", join(group[i:k]))
+            ]
+            for start, end in days:
+                texts.add(join(group[end:]))
+                before = next((i for i in range(start, 0, -1) if _has_digit(group[i - 1].text)), start)
+                texts.add(join(group[before:start]))
+        found.append({t for t in texts if re.search(r"[^\W\d_]{2}", t) and not _has_digit(t)})
+    return sorted(set.intersection(*found)) if found else []
 
 
 def closing(pages: list[Page], titles: list[str]) -> list[str]:
@@ -205,6 +229,19 @@ def settle_columns(table: Table, pages: list[Page]) -> None:
             column.place = min(places[column.name])
 
 
+def by_order(table: Table, pages: list[Page]) -> bool:
+    """Headings can be centred over values that are not. A row without gaps still shows which value is whose."""
+    names = [c.name for c in table.columns]
+    for page in pages:
+        run = _Run(Layout(document="", fields=[], table=table), page)
+        run.headings()
+        for line in page.lines[run.table_lines[1] :] if run.table_lines and len(run.columns) == len(names) else []:
+            found = [run.column_of(group) for group in phrases(line)]
+            if len(found) == len(names) and found != names:
+                return True
+    return False
+
+
 def footings(layout: Layout, pages: list[Page]) -> list[PrintedField]:
     """Amounts without a label below the table, such as sums on a printed form, called after the column they are in."""
     shared = [t for t in _prepared(layout, pages[0])[0].anchors if all(t in lay(layout, p).places for p in pages)]
@@ -226,7 +263,10 @@ def footings(layout: Layout, pages: list[Page]) -> list[PrintedField]:
     for drop, column, n in spots:
         number = 1 + sum(f.column == column for f in fields)
         area = Area(x0=0, x1=pages[0].width, after=steady, drop=drop)
-        fields.append(PrintedField(name=f"{column}_below_{number}", kind=kinds[column], area=area, column=column,
+        # Above or beside the table an amount can also stand under a column of texts.
+        numeric = kinds[column] in NUMERIC
+        name, kind = (f"{column}_below_{number}", kinds[column]) if numeric else (f"amount_{number}", "money")
+        fields.append(PrintedField(name=name, kind=kind, area=area, column=column,
                                    last_line=1, optional=n < len(pages)))  # fmt: skip
     return fields
 
