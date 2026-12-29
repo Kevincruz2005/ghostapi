@@ -95,16 +95,17 @@ became of it.
 Pages whose layout was changed are not among the 38. GhostAPI may read such a page or hold it, so there is no single
 right answer.
 
-From the print file to the proof it took 13.5 seconds an invoice. Reading, carrying and typing need no model. All 86
-pages together used 159,065 tokens for free text that nobody had judged before, mostly addresses. Each of the eight
+From the print file to the proof it took 13.7 seconds an invoice. Reading, carrying and typing need no model. All 86
+pages together used 152,602 tokens for free text that nobody had judged before, mostly addresses. Each of the eight
 companies started without knowing any of the others' customers, so many addresses were judged several times.
 
 The two programs do not round alike: GnuCash rounds the sum and ACAS rounds every line. So an amount may differ by one
 cent for each line and one more. In a trial with 60 invoices 9 totals differed, by one or two cents.
 
-In the first run the answer key had the lines in another order than GnuCash prints them, so correct entries were counted
-as wrong. The key was corrected. Two more runs were cut off by a time limit before they gave a score. Nothing in GhostAPI
-was changed in between. [`from_gnucash.json`](from_gnucash.json) has every page of the run that counts.
+The run used commit `d5173ac`, and the rules were committed before it. An earlier run on another book had the same result.
+In the very first one the answer key had the lines in another order than GnuCash prints them, so correct entries were
+counted as wrong. That was corrected in the key, not in GhostAPI. [`from_gnucash.json`](from_gnucash.json) has every page
+of the run that counts.
 
 ## What this does not show
 
