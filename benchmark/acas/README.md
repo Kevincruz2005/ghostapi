@@ -77,6 +77,35 @@ All 248 were also called done, and none needed a person. [`every_cut.json`](ever
 run the test asked for the same invoice twice at one place, and found it twice in the books. That was a mistake of the
 test and is corrected.
 
+## From one old program into another
+
+`from_gnucash.py` runs the whole way: [GnuCash](https://www.gnucash.org) prints the invoices of a garage, GhostAPI gets
+the print files and nothing else, and enters them into the garage's accounts in ACAS. Neither program was written for
+this project, and neither knows of the other. What goes where had been said once by an agent, tried on the practice copy
+by code, and recorded (`backend/src/ghostapi/demo/garage.json`).
+
+The 96 invoices came from a book that was new to GhostAPI. GnuCash's book says what is right, and ACAS's file says what
+became of it.
+
+| Pages | What became of them |
+| --- | --- |
+| 48 invoices, with the same faults as above on the way into ACAS | **48 in the books of ACAS once, every value right** |
+| 38 others that were changed after printing: a total, a line amount, an added line, another customer | **38 stopped, none reached ACAS** |
+
+Pages whose layout was changed are not among the 38. GhostAPI may read such a page or hold it, so there is no single
+right answer.
+
+From the print file to the proof it took 13.5 seconds an invoice. Reading, carrying and typing need no model. All 86
+pages together used 159,065 tokens for free text that nobody had judged before, mostly addresses. Each of the eight
+companies started without knowing any of the others' customers, so many addresses were judged several times.
+
+The two programs do not round alike: GnuCash rounds the sum and ACAS rounds every line. So an amount may differ by one
+cent for each line and one more. In a trial with 60 invoices 9 totals differed, by one or two cents.
+
+In the first run the answer key had the lines in another order than GnuCash prints them, so correct entries were counted
+as wrong. The key was corrected. Two more runs were cut off by a time limit before they gave a score. Nothing in GhostAPI
+was changed in between. [`from_gnucash.json`](from_gnucash.json) has every page of the run that counts.
+
 ## What this does not show
 
 This is one program, one kind of document and one model. A stronger model would do better on its own, and would still have

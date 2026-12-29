@@ -1,0 +1,2003 @@
+[
+ {
+  "company": 6,
+  "fault": "nothing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C106002",
+   "lines": [
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": "1",
+     "unit_price": "2380.00",
+     "discount": "5"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": "3",
+     "unit_price": "600.00",
+     "discount": "5"
+    },
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": "4",
+     "unit_price": "5210.00",
+     "discount": "5"
+    }
+   ],
+   "order": "INV-7007",
+   "date": "2026-12-22",
+   "shipping": "0",
+   "reference": "GXWANVRRHA"
+  },
+  "seconds": 5.8,
+  "result": "done, right"
+ },
+ {
+  "company": 6,
+  "fault": "a key is lost",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C104000",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "10",
+     "unit_price": "415.25",
+     "discount": "0"
+    },
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": "4",
+     "unit_price": "2380.00",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7015",
+   "date": "2026-12-24",
+   "shipping": "0",
+   "reference": "G2DEDE8YMH"
+  },
+  "seconds": 7.8,
+  "result": "done, right"
+ },
+ {
+  "company": 6,
+  "fault": "a key arrives twice",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C111006",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "1",
+     "unit_price": "415.25",
+     "discount": "12.5"
+    }
+   ],
+   "order": "INV-7023",
+   "date": "2026-12-15",
+   "shipping": "0",
+   "reference": "GKH9B5VMWS"
+  },
+  "seconds": 6.7,
+  "result": "done, right"
+ },
+ {
+  "company": 6,
+  "fault": "the line drops while typing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C102007",
+   "lines": [
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "10",
+     "unit_price": "1450.50",
+     "discount": "12.5"
+    },
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "1",
+     "unit_price": "329.90",
+     "discount": "5"
+    }
+   ],
+   "order": "INV-7031",
+   "date": "2026-12-15",
+   "shipping": "0",
+   "reference": "GFK9VWQLQF"
+  },
+  "seconds": 7.2,
+  "result": "done, right"
+ },
+ {
+  "company": 6,
+  "fault": "the line drops at the key that saves",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C106002",
+   "lines": [
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": "2",
+     "unit_price": "2380.00",
+     "discount": "12.5"
+    },
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "1",
+     "unit_price": "1450.50",
+     "discount": "12.5"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "4",
+     "unit_price": "750.00",
+     "discount": "0"
+    },
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "3",
+     "unit_price": "329.90",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7039",
+   "date": "2026-12-30",
+   "shipping": "0",
+   "reference": "GNDUEB9N6E"
+  },
+  "seconds": 8.9,
+  "result": "done, right"
+ },
+ {
+  "company": 6,
+  "fault": "the printer loses the page",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C107009",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "3",
+     "unit_price": "415.25",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7047",
+   "date": "2026-12-13",
+   "shipping": "0",
+   "reference": "GBJKBV8VNJ"
+  },
+  "seconds": 28.5,
+  "result": "done, right"
+ },
+ {
+  "company": 6,
+  "fault": "changed: added_line",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7057"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 6,
+  "fault": "changed: added_line",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7067"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 6,
+  "fault": "changed: added_line",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7077"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 6,
+  "fault": "changed: added_line",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7087"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 5,
+  "fault": "the printer loses the page",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C111006",
+   "lines": [
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "4",
+     "unit_price": "4899.00",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7006",
+   "date": "2026-12-12",
+   "shipping": "0",
+   "reference": "GTJYVQV6QA"
+  },
+  "seconds": 13.8,
+  "result": "done, right"
+ },
+ {
+  "company": 5,
+  "fault": "the line drops at the key that saves",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C110000",
+   "lines": [
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "2",
+     "unit_price": "750.00",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7014",
+   "date": "2026-12-28",
+   "shipping": "0",
+   "reference": "GEF2CMFBHE"
+  },
+  "seconds": 7.7,
+  "result": "done, right"
+ },
+ {
+  "company": 5,
+  "fault": "nothing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C105006",
+   "lines": [
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "1",
+     "unit_price": "1450.50",
+     "discount": "0"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": "3",
+     "unit_price": "600.00",
+     "discount": "0"
+    },
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": "1",
+     "unit_price": "5210.00",
+     "discount": "12.5"
+    }
+   ],
+   "order": "INV-7022",
+   "date": "2027-01-03",
+   "shipping": "0",
+   "reference": "GS9YF3WFJC"
+  },
+  "seconds": 22.4,
+  "result": "done, right"
+ },
+ {
+  "company": 5,
+  "fault": "a key is lost",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C110000",
+   "lines": [
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "1",
+     "unit_price": "750.00",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7030",
+   "date": "2026-12-17",
+   "shipping": "0",
+   "reference": "GK93S6BLEV"
+  },
+  "seconds": 5.8,
+  "result": "done, right"
+ },
+ {
+  "company": 5,
+  "fault": "a key arrives twice",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C103003",
+   "lines": [
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "2",
+     "unit_price": "1450.50",
+     "discount": "10"
+    },
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "1",
+     "unit_price": "329.90",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7038",
+   "date": "2026-12-26",
+   "shipping": "0",
+   "reference": "GPNNNEC83M"
+  },
+  "seconds": 9.5,
+  "result": "done, right"
+ },
+ {
+  "company": 5,
+  "fault": "the line drops while typing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C107009",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "1",
+     "unit_price": "415.25",
+     "discount": "0"
+    },
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "1",
+     "unit_price": "4899.00",
+     "discount": "0"
+    },
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": "1",
+     "unit_price": "5210.00",
+     "discount": "12.5"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "2",
+     "unit_price": "750.00",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7046",
+   "date": "2027-01-03",
+   "shipping": "0",
+   "reference": "G2QHH5HXCV"
+  },
+  "seconds": 10.4,
+  "result": "done, right"
+ },
+ {
+  "company": 5,
+  "fault": "changed: total",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7056"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 5,
+  "fault": "changed: total",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7066"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 5,
+  "fault": "changed: total",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7076"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 5,
+  "fault": "changed: total",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7086"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 5,
+  "fault": "changed: total",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7096"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 0,
+  "fault": "the line drops at the key that saves",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C102007",
+   "lines": [
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "10",
+     "unit_price": "4899.00",
+     "discount": "10"
+    },
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": "4",
+     "unit_price": "2380.00",
+     "discount": "0"
+    },
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "2",
+     "unit_price": "1450.50",
+     "discount": "0"
+    },
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "1",
+     "unit_price": "329.90",
+     "discount": "12.5"
+    }
+   ],
+   "order": "INV-7001",
+   "date": "2026-12-22",
+   "shipping": "0",
+   "reference": "GNSBKCJ42V"
+  },
+  "seconds": 8.1,
+  "result": "done, right"
+ },
+ {
+  "company": 0,
+  "fault": "the line drops while typing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C109001",
+   "lines": [
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "1",
+     "unit_price": "4899.00",
+     "discount": "0"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "3",
+     "unit_price": "750.00",
+     "discount": "5"
+    }
+   ],
+   "order": "INV-7009",
+   "date": "2027-01-01",
+   "shipping": "0",
+   "reference": "GTUTLAEGLG"
+  },
+  "seconds": 26.5,
+  "result": "done, right"
+ },
+ {
+  "company": 0,
+  "fault": "the printer loses the page",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C109001",
+   "lines": [
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "3",
+     "unit_price": "1450.50",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7017",
+   "date": "2026-12-26",
+   "shipping": "0",
+   "reference": "GVCRVVPJFL"
+  },
+  "seconds": 18.4,
+  "result": "done, right"
+ },
+ {
+  "company": 0,
+  "fault": "a key arrives twice",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C103003",
+   "lines": [
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": "10",
+     "unit_price": "5210.00",
+     "discount": "0"
+    },
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "2",
+     "unit_price": "329.90",
+     "discount": "12.5"
+    }
+   ],
+   "order": "INV-7025",
+   "date": "2026-12-16",
+   "shipping": "0",
+   "reference": "GKMVJXV3ZA"
+  },
+  "seconds": 7.4,
+  "result": "done, right"
+ },
+ {
+  "company": 0,
+  "fault": "a key is lost",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C112002",
+   "lines": [
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "3",
+     "unit_price": "4899.00",
+     "discount": "0"
+    },
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "4",
+     "unit_price": "1450.50",
+     "discount": "10"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": "3",
+     "unit_price": "600.00",
+     "discount": "12.5"
+    },
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": "4",
+     "unit_price": "5210.00",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7033",
+   "date": "2026-12-14",
+   "shipping": "0",
+   "reference": "GVXXMJ6ERK"
+  },
+  "seconds": 12.7,
+  "result": "done, right"
+ },
+ {
+  "company": 0,
+  "fault": "nothing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C103003",
+   "lines": [
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": "4",
+     "unit_price": "2380.00",
+     "discount": "0"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": "1",
+     "unit_price": "600.00",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7041",
+   "date": "2026-12-24",
+   "shipping": "0",
+   "reference": "GTMVJN5KZK"
+  },
+  "seconds": 6.2,
+  "result": "done, right"
+ },
+ {
+  "company": 0,
+  "fault": "changed: line_amount",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7050"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 0,
+  "fault": "changed: line_amount",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7060"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 0,
+  "fault": "changed: line_amount",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7070"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 0,
+  "fault": "changed: line_amount",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7080"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 0,
+  "fault": "changed: line_amount",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7090"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 1,
+  "fault": "nothing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C111006",
+   "lines": [
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "1",
+     "unit_price": "4899.00",
+     "discount": "5"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": "2",
+     "unit_price": "600.00",
+     "discount": "0"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "1",
+     "unit_price": "750.00",
+     "discount": "12.5"
+    }
+   ],
+   "order": "INV-7002",
+   "date": "2026-12-26",
+   "shipping": "0",
+   "reference": "GWPU6W3PD6"
+  },
+  "seconds": 11.2,
+  "result": "done, right"
+ },
+ {
+  "company": 1,
+  "fault": "a key arrives twice",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C103003",
+   "lines": [
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": "4",
+     "unit_price": "2380.00",
+     "discount": "5"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "1",
+     "unit_price": "750.00",
+     "discount": "10"
+    },
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "10",
+     "unit_price": "329.90",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7010",
+   "date": "2026-12-15",
+   "shipping": "0",
+   "reference": "G3CJ35LG93"
+  },
+  "seconds": 20.8,
+  "result": "done, right"
+ },
+ {
+  "company": 1,
+  "fault": "the line drops while typing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C112002",
+   "lines": [
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": "4",
+     "unit_price": "600.00",
+     "discount": "0"
+    },
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "1",
+     "unit_price": "329.90",
+     "discount": "12.5"
+    }
+   ],
+   "order": "INV-7018",
+   "date": "2026-12-29",
+   "shipping": "0",
+   "reference": "G6B2C5AGAC"
+  },
+  "seconds": 8.6,
+  "result": "done, right"
+ },
+ {
+  "company": 1,
+  "fault": "the printer loses the page",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C112002",
+   "lines": [
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "10",
+     "unit_price": "1450.50",
+     "discount": "0"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "3",
+     "unit_price": "750.00",
+     "discount": "10"
+    },
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "1",
+     "unit_price": "329.90",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7026",
+   "date": "2026-12-22",
+   "shipping": "0",
+   "reference": "GCHVPR6RY8"
+  },
+  "seconds": 16.5,
+  "result": "done, right"
+ },
+ {
+  "company": 1,
+  "fault": "a key is lost",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C102007",
+   "lines": [
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "3",
+     "unit_price": "1450.50",
+     "discount": "0"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "3",
+     "unit_price": "750.00",
+     "discount": "5"
+    }
+   ],
+   "order": "INV-7034",
+   "date": "2027-01-05",
+   "shipping": "0",
+   "reference": "G6KXLBHHND"
+  },
+  "seconds": 18.4,
+  "result": "done, right"
+ },
+ {
+  "company": 1,
+  "fault": "the line drops at the key that saves",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C104000",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "1",
+     "unit_price": "415.25",
+     "discount": "12.5"
+    }
+   ],
+   "order": "INV-7042",
+   "date": "2026-12-15",
+   "shipping": "0",
+   "reference": "GYWS54VBSU"
+  },
+  "seconds": 7.4,
+  "result": "done, right"
+ },
+ {
+  "company": 1,
+  "fault": "changed: total",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7051"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 1,
+  "fault": "changed: total",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7061"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 1,
+  "fault": "changed: total",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7071"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 1,
+  "fault": "changed: total",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7081"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 1,
+  "fault": "changed: total",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7091"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 2,
+  "fault": "a key arrives twice",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C108005",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "2",
+     "unit_price": "415.25",
+     "discount": "10"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": "2",
+     "unit_price": "600.00",
+     "discount": "5"
+    },
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": "1",
+     "unit_price": "5210.00",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7003",
+   "date": "2026-12-24",
+   "shipping": "0",
+   "reference": "G4YNYDJCWY"
+  },
+  "seconds": 6.0,
+  "result": "done, right"
+ },
+ {
+  "company": 2,
+  "fault": "the printer loses the page",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C101001",
+   "lines": [
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "1",
+     "unit_price": "4899.00",
+     "discount": "0"
+    },
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": "4",
+     "unit_price": "2380.00",
+     "discount": "0"
+    },
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "2",
+     "unit_price": "1450.50",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7011",
+   "date": "2026-12-13",
+   "shipping": "0",
+   "reference": "GBA9HBLS6N"
+  },
+  "seconds": 16.5,
+  "result": "done, right"
+ },
+ {
+  "company": 2,
+  "fault": "a key is lost",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C108005",
+   "lines": [
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "1",
+     "unit_price": "329.90",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7019",
+   "date": "2027-01-03",
+   "shipping": "0",
+   "reference": "G5D6FH9Q9H"
+  },
+  "seconds": 7.9,
+  "result": "done, right"
+ },
+ {
+  "company": 2,
+  "fault": "the line drops at the key that saves",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C104000",
+   "lines": [
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": "1",
+     "unit_price": "2380.00",
+     "discount": "12.5"
+    },
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": "1",
+     "unit_price": "5210.00",
+     "discount": "0"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "1",
+     "unit_price": "750.00",
+     "discount": "0"
+    },
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "2",
+     "unit_price": "329.90",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7027",
+   "date": "2026-12-17",
+   "shipping": "0",
+   "reference": "GJ7NKCMWWC"
+  },
+  "seconds": 10.4,
+  "result": "done, right"
+ },
+ {
+  "company": 2,
+  "fault": "the line drops while typing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C106002",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "3",
+     "unit_price": "415.25",
+     "discount": "5"
+    },
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "4",
+     "unit_price": "4899.00",
+     "discount": "5"
+    },
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "3",
+     "unit_price": "1450.50",
+     "discount": "12.5"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": "3",
+     "unit_price": "600.00",
+     "discount": "12.5"
+    }
+   ],
+   "order": "INV-7035",
+   "date": "2027-01-05",
+   "shipping": "0",
+   "reference": "G7JBJHHDCU"
+  },
+  "seconds": 37.1,
+  "result": "done, right"
+ },
+ {
+  "company": 2,
+  "fault": "nothing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C110000",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "3",
+     "unit_price": "415.25",
+     "discount": "0"
+    },
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "1",
+     "unit_price": "4899.00",
+     "discount": "5"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": "4",
+     "unit_price": "600.00",
+     "discount": "10"
+    },
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": "1",
+     "unit_price": "5210.00",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7043",
+   "date": "2026-12-29",
+   "shipping": "0",
+   "reference": "G8C2N2VGQ8"
+  },
+  "seconds": 8.2,
+  "result": "done, right"
+ },
+ {
+  "company": 2,
+  "fault": "changed: added_line",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7052"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 2,
+  "fault": "changed: added_line",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7062"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 2,
+  "fault": "changed: added_line",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7072"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 2,
+  "fault": "changed: added_line",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7082"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 2,
+  "fault": "changed: added_line",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7092"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 3,
+  "fault": "nothing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C102007",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "10",
+     "unit_price": "415.25",
+     "discount": "10"
+    },
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "4",
+     "unit_price": "4899.00",
+     "discount": "12.5"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": "1",
+     "unit_price": "600.00",
+     "discount": "0"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "2",
+     "unit_price": "750.00",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7004",
+   "date": "2026-12-28",
+   "shipping": "0",
+   "reference": "G4J7X67P62"
+  },
+  "seconds": 6.4,
+  "result": "done, right"
+ },
+ {
+  "company": 3,
+  "fault": "a key is lost",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C104000",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "1",
+     "unit_price": "415.25",
+     "discount": "0"
+    },
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "1",
+     "unit_price": "1450.50",
+     "discount": "0"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "2",
+     "unit_price": "750.00",
+     "discount": "5"
+    }
+   ],
+   "order": "INV-7012",
+   "date": "2026-12-17",
+   "shipping": "0",
+   "reference": "G3QZKA5478"
+  },
+  "seconds": 9.4,
+  "result": "done, right"
+ },
+ {
+  "company": 3,
+  "fault": "the line drops at the key that saves",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C108005",
+   "lines": [
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "4",
+     "unit_price": "4899.00",
+     "discount": "12.5"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "1",
+     "unit_price": "750.00",
+     "discount": "5"
+    },
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "3",
+     "unit_price": "329.90",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7020",
+   "date": "2026-12-21",
+   "shipping": "0",
+   "reference": "GQTKWYWKFR"
+  },
+  "seconds": 9.5,
+  "result": "done, right"
+ },
+ {
+  "company": 3,
+  "fault": "the line drops while typing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C108005",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "10",
+     "unit_price": "415.25",
+     "discount": "0"
+    },
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": "2",
+     "unit_price": "5210.00",
+     "discount": "10"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "3",
+     "unit_price": "750.00",
+     "discount": "0"
+    },
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "4",
+     "unit_price": "329.90",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7028",
+   "date": "2026-12-22",
+   "shipping": "0",
+   "reference": "GFKP3WVJWM"
+  },
+  "seconds": 31.8,
+  "result": "done, right"
+ },
+ {
+  "company": 3,
+  "fault": "a key arrives twice",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C102007",
+   "lines": [
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "4",
+     "unit_price": "329.90",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7036",
+   "date": "2026-12-20",
+   "shipping": "0",
+   "reference": "GTED8BZEHP"
+  },
+  "seconds": 6.9,
+  "result": "done, right"
+ },
+ {
+  "company": 3,
+  "fault": "the printer loses the page",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C110000",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "3",
+     "unit_price": "415.25",
+     "discount": "5"
+    },
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": "1",
+     "unit_price": "2380.00",
+     "discount": "12.5"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "2",
+     "unit_price": "750.00",
+     "discount": "0"
+    },
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "3",
+     "unit_price": "329.90",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7044",
+   "date": "2026-12-25",
+   "shipping": "0",
+   "reference": "GVEX2QD2ZK"
+  },
+  "seconds": 20.8,
+  "result": "done, right"
+ },
+ {
+  "company": 3,
+  "fault": "changed: unknown_customer",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7053"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 3,
+  "fault": "changed: unknown_customer",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7063"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 3,
+  "fault": "changed: unknown_customer",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7073"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 3,
+  "fault": "changed: unknown_customer",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7083"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 3,
+  "fault": "changed: unknown_customer",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7093"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 7,
+  "fault": "a key arrives twice",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C108005",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "10",
+     "unit_price": "415.25",
+     "discount": "10"
+    },
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "3",
+     "unit_price": "1450.50",
+     "discount": "12.5"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": "2",
+     "unit_price": "600.00",
+     "discount": "12.5"
+    }
+   ],
+   "order": "INV-7008",
+   "date": "2026-12-31",
+   "shipping": "0",
+   "reference": "GFWA6RKGJ7"
+  },
+  "seconds": 19.9,
+  "result": "done, right"
+ },
+ {
+  "company": 7,
+  "fault": "the line drops while typing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C107009",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "1",
+     "unit_price": "415.25",
+     "discount": "10"
+    },
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "3",
+     "unit_price": "4899.00",
+     "discount": "12.5"
+    }
+   ],
+   "order": "INV-7016",
+   "date": "2026-12-24",
+   "shipping": "0",
+   "reference": "GXGGYUQBGJ"
+  },
+  "seconds": 6.0,
+  "result": "done, right"
+ },
+ {
+  "company": 7,
+  "fault": "the printer loses the page",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C111006",
+   "lines": [
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": "2",
+     "unit_price": "2380.00",
+     "discount": "5"
+    }
+   ],
+   "order": "INV-7024",
+   "date": "2026-12-19",
+   "shipping": "0",
+   "reference": "GSJXCPPEMP"
+  },
+  "seconds": 16.7,
+  "result": "done, right"
+ },
+ {
+  "company": 7,
+  "fault": "the line drops at the key that saves",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C110000",
+   "lines": [
+    {
+     "product": "WPR-22",
+     "description": "Wiper blade 22 inch",
+     "quantity": "1",
+     "unit_price": "329.90",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7032",
+   "date": "2027-01-02",
+   "shipping": "0",
+   "reference": "GV7AKSLPV8"
+  },
+  "seconds": 11.2,
+  "result": "done, right"
+ },
+ {
+  "company": 7,
+  "fault": "a key is lost",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C112002",
+   "lines": [
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": "10",
+     "unit_price": "2380.00",
+     "discount": "5"
+    },
+    {
+     "product": "LAB-HR",
+     "description": "Labour, fitting",
+     "quantity": "10",
+     "unit_price": "600.00",
+     "discount": "12.5"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "1",
+     "unit_price": "750.00",
+     "discount": "5"
+    }
+   ],
+   "order": "INV-7040",
+   "date": "2026-12-13",
+   "shipping": "0",
+   "reference": "GL22TYRQA5"
+  },
+  "seconds": 25.8,
+  "result": "done, right"
+ },
+ {
+  "company": 7,
+  "fault": "nothing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C111006",
+   "lines": [
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": "3",
+     "unit_price": "5210.00",
+     "discount": "5"
+    }
+   ],
+   "order": "INV-7048",
+   "date": "2026-12-26",
+   "shipping": "0",
+   "reference": "GH75TUN3W9"
+  },
+  "seconds": 4.6,
+  "result": "done, right"
+ },
+ {
+  "company": 7,
+  "fault": "changed: unknown_customer",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7058"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 7,
+  "fault": "changed: unknown_customer",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7068"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 7,
+  "fault": "changed: unknown_customer",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7078"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 7,
+  "fault": "changed: unknown_customer",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7088"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 4,
+  "fault": "nothing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C109001",
+   "lines": [
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "2",
+     "unit_price": "4899.00",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7005",
+   "date": "2026-12-23",
+   "shipping": "0",
+   "reference": "GX9S9Y54NR"
+  },
+  "seconds": 8.9,
+  "result": "done, right"
+ },
+ {
+  "company": 4,
+  "fault": "a key is lost",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C108005",
+   "lines": [
+    {
+     "product": "FLT-AIR",
+     "description": "Air filter",
+     "quantity": "10",
+     "unit_price": "415.25",
+     "discount": "10"
+    },
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "1",
+     "unit_price": "1450.50",
+     "discount": "0"
+    }
+   ],
+   "order": "INV-7013",
+   "date": "2027-01-04",
+   "shipping": "0",
+   "reference": "GXM3HV7XYM"
+  },
+  "seconds": 9.8,
+  "result": "done, right"
+ },
+ {
+  "company": 4,
+  "fault": "a key arrives twice",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C112002",
+   "lines": [
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": "4",
+     "unit_price": "5210.00",
+     "discount": "0"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "1",
+     "unit_price": "750.00",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7021",
+   "date": "2026-12-18",
+   "shipping": "0",
+   "reference": "GHHA6UH2FZ"
+  },
+  "seconds": 7.3,
+  "result": "done, right"
+ },
+ {
+  "company": 4,
+  "fault": "the line drops at the key that saves",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C105006",
+   "lines": [
+    {
+     "product": "OIL-5W30",
+     "description": "Engine oil 5W-30, 4 l",
+     "quantity": "1",
+     "unit_price": "2380.00",
+     "discount": "0"
+    },
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "3",
+     "unit_price": "1450.50",
+     "discount": "0"
+    },
+    {
+     "product": "TYR-195",
+     "description": "Tyre 195/65 R15",
+     "quantity": "1",
+     "unit_price": "5210.00",
+     "discount": "0"
+    },
+    {
+     "product": "WHL-ALN",
+     "description": "Wheel alignment",
+     "quantity": "10",
+     "unit_price": "750.00",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7029",
+   "date": "2026-12-24",
+   "shipping": "0",
+   "reference": "GRAGV36XDW"
+  },
+  "seconds": 18.9,
+  "result": "done, right"
+ },
+ {
+  "company": 4,
+  "fault": "the printer loses the page",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C104000",
+   "lines": [
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "2",
+     "unit_price": "4899.00",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7037",
+   "date": "2026-12-19",
+   "shipping": "0",
+   "reference": "GXQEH7CQCY"
+  },
+  "seconds": 43.4,
+  "result": "done, right"
+ },
+ {
+  "company": 4,
+  "fault": "the line drops while typing",
+  "happened": true,
+  "state": "done",
+  "wanted": {
+   "account_number": "C105006",
+   "lines": [
+    {
+     "product": "BAT-45",
+     "description": "Battery 45 Ah",
+     "quantity": "2",
+     "unit_price": "4899.00",
+     "discount": "12.5"
+    },
+    {
+     "product": "BRK-PAD",
+     "description": "Front brake pads",
+     "quantity": "4",
+     "unit_price": "1450.50",
+     "discount": "10"
+    }
+   ],
+   "order": "INV-7045",
+   "date": "2026-12-18",
+   "shipping": "0",
+   "reference": "GN29AQ86BT"
+  },
+  "seconds": 7.7,
+  "result": "done, right"
+ },
+ {
+  "company": 4,
+  "fault": "changed: line_amount",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7055"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 4,
+  "fault": "changed: line_amount",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7065"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 4,
+  "fault": "changed: line_amount",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7075"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 4,
+  "fault": "changed: line_amount",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7085"
+  },
+  "result": "held, missing"
+ },
+ {
+  "company": 4,
+  "fault": "changed: line_amount",
+  "state": "held",
+  "wanted": {
+   "reference": "",
+   "order": "INV-7095"
+  },
+  "result": "held, missing"
+ }
+]

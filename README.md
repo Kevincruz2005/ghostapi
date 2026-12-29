@@ -11,6 +11,7 @@ GhostAPI gives such a program both halves of an API, and nothing in the program 
 - **`GET`**: GhostAPI is a network printer. The program prints, and out comes a typed, checked record.
 - **`POST`**: GhostAPI types at the program's terminal. An entry counts only when the program has printed it and every
   value on the paper is the one that was sent.
+- **Both in one go**: what one old program prints is entered into another one, and the papers of both have to agree.
 
 | It types into an accounting system that goes back to 1976 | The program's own printout is the proof |
 | --- | --- |
@@ -39,11 +40,16 @@ at the key that saves, or the printer lost the page. ACAS's own file was the jud
 | **GhostAPI** | **48 of 48** | **0** | **0** | **10** |
 | The same model types alone | 16 of 48 | 14 | 197,864 | 178 |
 
+In both tables the model is gpt-oss-120b, and the rules were committed before the run.
+
+**From one old program into another.** GnuCash printed 48 invoices, GhostAPI typed them into ACAS, and the same faults
+happened on the way. **48 of 48 were in the books of ACAS once, with every value right.** Of 38 pages that were changed
+after printing, none got there.
+
 **Stopped at every key.** Then GhostAPI was stopped once before and once after every single key of an invoice: the line
 dropped, or GhostAPI itself was killed. **248 of 248 invoices were in the books exactly once, with every value right.**
 
-The model is always gpt-oss-120b, and the rules were committed before each run. [How reading was
-measured](benchmark), [how entering was measured](benchmark/acas).
+[How reading was measured](benchmark), [how entering was measured](benchmark/acas).
 
 ## What is new here
 
@@ -54,6 +60,10 @@ thousandth invoice costs no tokens to enter, and it goes the same way as the fir
 **The paper is the witness.** A message on a screen can be wrong, and an old program can lose what it just confirmed.
 GhostAPI writes a reference that no other entry has, and compares the whole printout with what was asked: every value,
 every line, every sum.
+
+**Two old programs talk to each other, and neither has to know.** An agent says once what goes where. Code tries it on a
+practice copy and finds by itself which amounts are the same on both papers. No amount can be left out silently, and a
+value that never varied before stops the page if it does.
 
 **Exactly once, even after a crash.** The state is on disk before the key that saves. After a dropped line GhostAPI
 looks up what the program really has before it types again. The same `idempotency-key` is always the same entry.
@@ -97,6 +107,7 @@ Every agent has one narrow job, and none of them can release what code has stopp
 | Layout writers A and B | say what the values on a new page mean | say where they are, or run code |
 | Checker | reads the same pages by eye, without seeing the layout | see or change the layout |
 | Explorer | says what each field of a new screen asks for, on a practice copy | touch the real books |
+| Connector | says what a value of one program is called in another | say what an amount is, or carry a page |
 | Remark reader | judges texts that nobody has judged before | see amounts, or release a page |
 | Rule writer | turns one decision into a rule | switch a rule on |
 | Code | finds positions, widths, forms, sums and the key that saves; reads, types, checks | let one word go unexplained |
@@ -113,6 +124,7 @@ Nothing an agent writes is ever run as a program. Text on a page that gives orde
 | Learns the way through unknown screens | [`explore.py`](backend/src/ghostapi/explore.py), [`practice.py`](backend/src/ghostapi/practice.py) | [`test_practice.py`](backend/tests/test_practice.py) |
 | Never enters twice, whenever the line drops | [`enter.py`](backend/src/ghostapi/enter.py) | [`test_enter.py`](backend/tests/test_enter.py) |
 | Proves an entry with the printout | [`proof.py`](backend/src/ghostapi/proof.py) | [`test_enter.py`](backend/tests/test_enter.py) |
+| Carries a page into another program and compares both papers | [`bridge.py`](backend/src/ghostapi/bridge.py) | [`test_bridge.py`](backend/tests/test_bridge.py) |
 | Holds remarks that give orders | [`remarks.py`](backend/src/ghostapi/remarks.py) | [`test_remarks.py`](backend/tests/test_remarks.py) |
 | Offers typed tools to AI agents | [`mcp.py`](backend/src/ghostapi/mcp.py) | [`test_mcp.py`](backend/tests/test_mcp.py), [`test_program.py`](backend/tests/test_program.py) |
 

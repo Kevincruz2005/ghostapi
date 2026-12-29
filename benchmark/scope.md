@@ -25,10 +25,18 @@ What GhostAPI is made for, and what it leaves to a person.
 - A value that the program never prints cannot be proven, so a person looks at such an entry.
 - If something stays in doubt after three tries, a person gets it, with the reason and the last words on the screen.
 
+## From one program into another
+
+- The first program has to print one document with one job, and the lists of what the two call differently come from
+  people. A customer or an item that is not in them waits for a person.
+- A document is known by its kind and number, not by its program. If both programs give the same number to different
+  invoices, the second page is held for a person.
+- If both programs share the network printer, the second one has to put its name at the top of its jobs.
+
 ## What the benchmarks show, and what not
 
 - The invoices in both are made up. The programs, GnuCash and ACAS, are not.
-- Entering was measured with one program and one kind of document.
+- Entering was measured with one program and one kind of document, and so was the way from one program into another.
 - Zero mistakes in a run is not a promise. [The reading benchmark](README.md) lists the earlier runs that went worse,
   and what each of them led to.
 - MediBill, on the desk, was written for this project.
