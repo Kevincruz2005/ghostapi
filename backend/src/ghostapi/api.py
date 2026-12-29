@@ -125,7 +125,7 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
         CORSMiddleware,
         allow_origins=os.environ.get("GHOSTAPI_ORIGINS", "http://localhost:5173").split(","),
         allow_methods=["GET", "POST", "DELETE"],
-        allow_headers=["authorization", "content-type"],
+        allow_headers=["authorization", "content-type", "idempotency-key"],
     )
     store, slower = service.store, Slower(NEW_WORKSPACES, 3600)
     app.state.desk_of = desk_of
@@ -165,7 +165,7 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
         service.open(token, demo.customers())
         if not empty:
             demo.furnish(store, token)
-            if program:
+            if program and program.demo:
                 demo.teach(program, token)
         return {"token": token}
 
@@ -260,11 +260,11 @@ def create_app(service: Service, printer_port: int | None = None, printer_token:
     @app.get("/api/requests/{number}/screens")
     def screens(number: int, workspace: Workspace, after: int = 0) -> list[dict[str, Any]]:
         """What the program showed while this request was entered, or while practising if the number is 0."""
-        seen = list(connected().typist.screens[workspace])
         return [
-            {"at": i, "lines": s.lines, "row": s.row, "column": s.column}
-            for i, (request, s) in enumerate(seen, 1) if request == number and i > after
-        ]  # fmt: skip
+            {"at": at, "lines": s.lines, "row": s.row, "column": s.column}
+            for at, request, s in list(connected().typist.screens[workspace])
+            if request == number and at > after
+        ]
 
     @app.post("/api/requests/{number}/again", status_code=202)
     def look_again(number: int, workspace: Workspace) -> None:
@@ -405,4 +405,5 @@ def program_from_env(service: Service) -> Program | None:
     file = os.environ.get("GHOSTAPI_TASK")
     task = Task.model_validate_json(Path(file).read_text()) if file else demo.task()
     shared = os.environ.get("GHOSTAPI_TERMINAL_SHARED") == "1"
-    return Program(service, os.environ.get("GHOSTAPI_PROGRAM", "terminal"), (host, int(port)), task, shared)
+    name = os.environ.get("GHOSTAPI_PROGRAM", "terminal")
+    return Program(service, name, (host, int(port)), task, shared, demo=not file)

@@ -23,6 +23,7 @@ def test_the_way_is_learned_on_a_practice_copy(way):
         (2, 5, "00000", "00002"),
         ("1450.5", 10, "0000000.00", "0001450.50"),
         ("2026-12-14", 10, "29/12/2026", "14/12/2026"),
+        ("2027-01-08", 10, "05/01/2027", "08/01/2027"),  # shown on a day that could be read both ways
         ("Oil", 6, "Tyres ", "Oil   "),  # or it would become Oiles
     ],
 )

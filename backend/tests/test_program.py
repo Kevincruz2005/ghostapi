@@ -1,4 +1,5 @@
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from clerk import EXAMPLES, WANTED, Clerk
@@ -10,6 +11,7 @@ from ghostapi import api, demo
 from ghostapi.program import Program, Task
 from ghostapi.service import Service
 from ghostapi.store import Store
+from ghostapi.terminal import Screen
 
 
 @pytest.fixture
@@ -112,3 +114,32 @@ def test_the_api_says_what_it_needs_to_enter_a_document(office, way):
     schema = post["requestBody"]["content"]["application/json"]["schema"]
     assert schema["required"] == ["customer", "date", "lines"]
     assert schema["properties"]["date"]["format"] == "date"
+
+
+def test_many_calls_with_one_key_are_one_entry(office, way):
+    office.program.keep(token(office), way, approved=True)
+    with ThreadPoolExecutor(12) as calls:
+        same = [calls.submit(enter, office) for _ in range(12)]
+        assert {c.result().json()["request"] for c in same} == {1}
+        others = [calls.submit(enter, office, f"other {n}", seconds=15) for n in range(3)]
+        assert all(c.result().json()["done"] for c in others)
+    assert len(office.old.books) == 4
+
+
+def test_another_program_is_never_used_before_a_person_approved_it(office):
+    assert enter(office).status_code == 404
+    assert "document" not in office.get("/api/state").json()["way"]
+
+
+def test_a_page_on_another_address_may_send_entries(office):
+    asked = {"origin": "http://localhost:5173", "access-control-request-method": "POST",
+             "access-control-request-headers": "authorization,content-type,idempotency-key"}  # fmt: skip
+    assert office.options("/v1/invoice", headers=asked).status_code == 200
+
+
+def test_the_live_view_goes_on_when_old_screens_are_forgotten(office):
+    typist = office.program.typist
+    for n in range(900):
+        typist.saw(token(office), 1, Screen(lines=[str(n)], row=0, column=0))
+    later = office.get("/api/requests/1/screens", params={"after": 898}).json()
+    assert [s["lines"] for s in later] == [["898"], ["899"]]

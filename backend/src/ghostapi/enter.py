@@ -32,6 +32,7 @@ log = logging.getLogger(__name__)
 REFERENCE = "reference"  # the value that GhostAPI makes itself, so that an entry can be recognised among all others
 LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # without the ones that are easily mixed up
 TRIES = 3  # times that one request is typed, or looked up in vain
+MOST_WAITING = 20  # requests of one workspace that are not finished
 PAPER = 8.0  # seconds that a page may take to come out
 PAUSE = 0.5  # seconds before another try
 OPEN = ("saved", "typing", "final", "doubt")
@@ -50,7 +51,7 @@ class Typist:
     def __init__(self, store: Store, connect: Connect, file: Callable[[str, str, bytes], int],
                  tell: Tell = lambda workspace, what: None, paper: float = PAPER):  # fmt: skip
         self.store, self.connect, self.file, self.tell, self.patience = store, connect, file, tell, paper
-        self.screens: defaultdict[str, deque[tuple[int, Screen]]] = defaultdict(lambda: deque(maxlen=400))
+        self.screens: defaultdict[str, deque[tuple[int, int, Screen]]] = defaultdict(lambda: deque(maxlen=400))
         self._paper: defaultdict[str, queue.Queue[bytes]] = defaultdict(queue.Queue)
         self._busy: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
         self._at_work: set[str] = set()
@@ -68,6 +69,8 @@ class Typist:
         for line in wanted.get("lines", []):
             if set(line) != set(way.links.line):
                 raise Refused(f"Every line needs exactly these values: {', '.join(sorted(way.links.line))}")
+        if sum(self.store.count("request", workspace=workspace, state=s) for s in OPEN) >= MOST_WAITING:
+            raise Refused("Too many requests are waiting already")
         wanted = wanted | {REFERENCE: "G" + "".join(secrets.choice(LETTERS) for _ in range(9))}
         number = self.store.add("request", workspace=workspace, program=program, key=key, wanted=wanted, state="saved",
                                 created=now(), changed=now())  # fmt: skip
@@ -177,8 +180,8 @@ class Typist:
 
     def saw(self, workspace: str, number: int, screen: Screen) -> None:
         seen = self.screens[workspace]
-        if not seen or seen[-1] != (number, screen):
-            seen.append((number, screen))
+        if not seen or seen[-1][1:] != (number, screen):
+            seen.append((seen[-1][0] + 1 if seen else 1, number, screen))
 
     def _printed(self, row: dict[str, Any], way: Way) -> tuple[bytes, Reading | None]:
         try:

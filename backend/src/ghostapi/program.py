@@ -8,6 +8,7 @@ import hashlib
 import logging
 import queue
 import re
+import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -29,7 +30,6 @@ from .terminal import LineDropped, Screen, Terminal
 log = logging.getLogger(__name__)
 
 AT_ONCE = 6  # terminals in use side by side
-MOST_WAITING = 20  # requests of one workspace that are not finished
 JOB_NAME = re.compile(rb'\A\s*\x1b%-12345X@PJL JOB NAME="([\w-]{1,80})"\r?\n')
 PRACTICE = "practice"
 
@@ -45,13 +45,16 @@ class Task(BaseModel):
 
 class Program:
     def __init__(self, service: Service, name: str, address: tuple[str, int], task: Task | None = None,
-                 shared: bool = False):  # fmt: skip
-        """`shared` is a terminal server with one company for each workspace."""
+                 shared: bool = False, demo: bool = False):  # fmt: skip
+        """`shared` is a terminal server with one company for each workspace. A `demo` was learned before."""
         self.service, self.name, self.address, self.task, self.shared = service, name, address, task, shared
+        self.demo = demo
         self.typist = Typist(service.store, self._terminal, self._file, self._tell)
         self._workers = ThreadPoolExecutor(AT_ONCE, thread_name_prefix="typist")
         self._practice: defaultdict[str, queue.Queue[bytes]] = defaultdict(queue.Queue)
         self._learning: set[str] = set()
+        self._given: set[int] = set()  # requests that a worker has been given
+        self._asking = threading.Lock()
         self._lines: dict[str, Terminal] = {}
 
     # The program and its printer
@@ -89,15 +92,15 @@ class Program:
 
     def resume(self) -> None:
         for workspace, number in self.typist.resume():
+            self._given.add(number)
             self._workers.submit(self._work, workspace, number)
 
     def enter(self, workspace: str, key: str, wanted: Wanted) -> dict[str, Any]:
-        open_ones = sum(self.service.store.count("request", workspace=workspace, state=s) for s in ("saved", "doubt"))
-        if open_ones >= MOST_WAITING:
-            raise Refused("Too many requests are waiting already")
-        row = self.typist.ask(workspace, self.name, key, wanted)
-        if row["state"] == "saved" and not row["tries"]:
-            self._workers.submit(self._work, workspace, row["id"])
+        with self._asking:  # two calls with one key are one request
+            row = self.typist.ask(workspace, self.name, key, wanted)
+            if row["id"] not in self._given:
+                self._given.add(row["id"])
+                self._workers.submit(self._work, workspace, row["id"])
         return row
 
     def look_again(self, workspace: str, number: int) -> None:
