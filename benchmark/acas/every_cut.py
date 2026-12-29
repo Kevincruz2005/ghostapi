@@ -5,7 +5,7 @@
 - twice: the line drops when the invoice has just been saved, and drops again somewhere in the look-up that follows.
 
 The invoice is always the same one, in new books each time. Now and then ACAS needs one more Enter after it has saved,
-so the last places do not come up in every entry. Then the place is tried again, and it only counts if it really stopped.
+so the last places do not come up in every entry. Such a place is tried again, and only counts if it really stopped.
 
 No model is used. The books of ACAS say what became of each invoice. The arguments are those of entering.py.
 

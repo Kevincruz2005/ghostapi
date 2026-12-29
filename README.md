@@ -46,8 +46,9 @@ In both tables the model is gpt-oss-120b, and the rules were committed before th
 happened on the way. **48 of 48 were in the books of ACAS once, with every value right.** Of 38 pages that were changed
 after printing, none got there.
 
-**Stopped at every key.** Then GhostAPI was stopped once before and once after every single key of an invoice: the line
-dropped, or GhostAPI itself was killed. **248 of 248 invoices were in the books exactly once, with every value right.**
+**Stopped at every character.** Then the same invoice was entered 615 times, and each time something stopped at another
+place: the line dropped after one more character, or GhostAPI itself was killed there. **All 615 were in the books exactly
+once, with every value right.**
 
 [How reading was measured](benchmark), [how entering was measured](benchmark/acas).
 

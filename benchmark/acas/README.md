@@ -62,20 +62,22 @@ of two earlier runs, on other new invoices. Those runs gave no score to the mode
 fault: the login to the model service ran out in one, and in the other the last key of the model was not typed if it came
 together with the word "done". After that, a typist that makes no mistakes got 16 of 16 right the way the model types.
 
-## Stopped at every single key
+## Stopped at every single character
 
-Faults that come by chance can miss the one bad moment. So `every_cut.py` stops GhostAPI once before and once after every
-key it sends for an invoice of two lines, each time with a new invoice in new books. ACAS's file is the judge again.
+Faults that come by chance can miss the one bad moment. So `every_cut.py` enters an invoice of two lines again and again,
+each time into new books, and stops at another place: before anything is sent, and after each of the 238 characters that
+GhostAPI types. ACAS's file is the judge again.
 
 | What happens | Places | In the books once, every value right |
 | --- | --- | --- |
-| The line drops | 108 | **108** |
-| GhostAPI itself is killed and started again | 108 | **108** |
-| The invoice was just saved when the line dropped, and it drops again during the look-up | 32 | **32** |
+| The line drops | 290 | **290** |
+| GhostAPI itself is killed and started again | 290 | **290** |
+| The invoice was just saved when the line dropped, and it drops again during the look-up | 35 | **35** |
 
-All 248 were also called done, and none needed a person. [`every_cut.json`](every_cut.json) has each of them. In an earlier
-run the test asked for the same invoice twice at one place, and found it twice in the books. That was a mistake of the
-test and is corrected.
+All 615 were also called done, and none needed a person. The run used commit `8d93305`, and
+[`every_cut.json`](every_cut.json) has each of them. In two earlier runs the test entered two invoices into the same books
+by mistake and counted them as entered twice. Their references showed that they were two requests, and the test now
+refuses to do that.
 
 ## From one old program into another
 
