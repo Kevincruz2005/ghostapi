@@ -176,8 +176,15 @@ case $books in
   books) cd /srv/books ;;
   *) exit 1 ;;
 esac
+last=/tmp/$books.pid # end a session whose line has dropped
+[ -f "$last" ] && kill -KILL "$(cat "$last")" 2>/dev/null
+echo $$ > "$last"
 export BOOKS=$books TERM=linux
 exec ./your-program`}</pre>
+        <p>
+          Keep the three lines that end the last session. After a dropped line GhostAPI looks up what was saved, and
+          that answer only counts if nobody is still at work in the old session.
+        </p>
         <p>
           What the program prints goes to port 9100 as before. A job from the copy has to begin with{" "}
           <code>{`<ESC>%-12345X@PJL JOB NAME="practice"`}</code> and a line break, so that it is never taken for a real

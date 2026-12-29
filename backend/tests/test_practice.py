@@ -4,6 +4,7 @@ import pytest
 from clerk import EXAMPLES, CarelessClerk
 from conftest import learn
 
+from ghostapi.practice import Way
 from ghostapi.route import DoesNotFit, OffRoute, Step, take, typed
 from ghostapi.terminal import Field, Screen
 
@@ -16,6 +17,13 @@ def test_the_way_is_learned_on_a_practice_copy(way):
     assert way.links.page == {"customer": ["customer_id"], "reference": ["ref"], "date": ["invoice_date"]}
     assert way.links.line == {"item": ["item"], "quantity": ["quantity"], "unit_price": ["unit_price"]}
     assert not way.links.unproven(EXAMPLES[0])
+
+
+def test_a_way_whose_look_up_could_save_something_does_not_exist(way):
+    learned = way.model_dump()
+    learned["look_up"]["after"] = learned["enter"]["after"]
+    with pytest.raises(ValueError, match="goes through the key that saves"):
+        Way.model_validate(learned)
 
 
 def test_a_way_that_fails_for_the_next_example_is_learned_again(hurry, way):

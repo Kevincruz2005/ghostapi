@@ -72,6 +72,13 @@ def test_a_dropped_line_never_leads_to_a_second_entry(office, moment):
     assert row["state"] == "done" and office.times(row) == 1
 
 
+def test_what_a_crash_kept_from_being_printed_is_found_at_the_first_look(office):
+    office.enter("k0")
+    office.program.stops_before_printing = True
+    row = office.enter()
+    assert (row["state"], row["tries"], row["looks"], office.times(row)) == ("done", 1, 1, 1)
+
+
 def test_a_number_that_is_taken_after_a_crash_does_no_harm(office):
     row = office.enter("k0")
     office.program.next_number = 501  # the program lost its count, as it does when it is not left through the menu

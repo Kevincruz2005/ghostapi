@@ -22,6 +22,8 @@ class OldProgram:
         """If it is `shared`, the first line that is sent names a company, and each print job says for which it is."""
         self.printer, self.shared = printer, shared
         self.books: dict[int, dict] = {}
+        self.printed: set[int] = set()
+        self.stops_before_printing = False  # once, with the entry saved already
         self.next_number = 501
         self.refuse_customer = ""
         self.lines: list[Line] = []
@@ -93,13 +95,21 @@ class OldProgram:
                 line.key()
         else:
             self.books[number] = entry
+            if self.stops_before_printing:
+                self.stops_before_printing = False
+                line.close()
+                raise Gone
+        self.printed.add(number)
         self.print(line, number, self.books[number])
         return 1
 
     def print_again(self, line: "Line") -> None:
         line.clear("PRINT AGAIN")
         number = int(line.field(2, 0, "Invoice", "000000"))
-        if line.field(3, 0, "Print it (Y/N)", " ").strip() == "Y":
+        if number in self.books and number not in self.printed:  # it was waiting for that, so it does not ask
+            self.printed.add(number)
+            self.print(line, number, self.books[number])
+        elif line.field(3, 0, "Print it (Y/N)", " ").strip() == "Y":
             last = next(iter(self.books.values()), {"customer": "", "reference": "", "date": "", "lines": []})
             self.print(line, number, self.books.get(number) or {**last, "lines": []})
 

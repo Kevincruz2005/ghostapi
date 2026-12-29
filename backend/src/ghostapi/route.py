@@ -172,9 +172,15 @@ def settle(terminal: Terminal, route: Route) -> None:
         before = screen
 
 
-def leave(terminal: Terminal, route: Route) -> None:
+def on_the_way_out(terminal: Terminal, route: Route) -> int | None:
+    """The step of leaving at which the program waits already, if it has gone there by itself."""
+    screen = terminal.look()
+    return next((n for n, step in enumerate(route.leaving) if waits_at(step, screen)), None)
+
+
+def leave(terminal: Terminal, route: Route, start: int = 0) -> None:
     """Go out through the menus. Some programs only save their files on the way out."""
-    for step in route.leaving:
+    for step in route.leaving[start:]:
         take(terminal, step)
     terminal.look(until=(-1, -1))
     if not terminal.closed:

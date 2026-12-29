@@ -23,7 +23,7 @@ from .capture import BadJob, page_from_job
 from .practice import NUMBER, Way
 from .proof import about, differences
 from .reader import Reading, apply
-from .route import DoesNotFit, OffRoute, Wanted, follow, leave, settle
+from .route import DoesNotFit, OffRoute, Wanted, follow, leave, on_the_way_out, settle
 from .store import Store, now
 from .terminal import LineDropped, Screen, Terminal
 
@@ -149,10 +149,16 @@ class Typist:
         self._say(row["workspace"], number, f"Not sure whether {row['number']} was saved, so the program is asked")
         try:
             with self._terminal(row) as terminal:
-                follow(terminal, way.look_up, {NUMBER: row["number"]})
-                settle(terminal, way.look_up)
+                start = 0
+                try:
+                    follow(terminal, way.look_up, {NUMBER: row["number"]})
+                    settle(terminal, way.look_up)
+                except OffRoute:  # what a crash kept from being printed can come out at once, without a question
+                    if (already := on_the_way_out(terminal, way.look_up)) is None:
+                        raise
+                    start = already
                 job, reading = self._printed(row, way)
-                leave(terminal, way.look_up)
+                leave(terminal, way.look_up, start)
         except (OffRoute, LineDropped, DoesNotFit, OSError) as error:
             time.sleep(PAUSE)
             return self._change(number, "doubt", f"{error}{_said(error)}")

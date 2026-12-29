@@ -10,8 +10,9 @@ import re
 from collections import Counter
 from collections.abc import Callable
 from datetime import date
+from typing import Self
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 from .explore import CannotFind, Tell, find_way
 from .laws import Law
@@ -20,7 +21,7 @@ from .llm import Asks
 from .page import Page
 from .proof import Links, differences, link
 from .reader import Reader, apply
-from .route import DoesNotFit, OffRoute, Place, Route, Wanted, follow, leave
+from .route import DoesNotFit, OffRoute, Place, Route, Step, Wanted, follow, leave
 from .store import Store
 from .terminal import LineDropped, Screen, Terminal
 from .values import candidates
@@ -46,6 +47,14 @@ class Way(BaseModel):
     reader: Reader
     laws: list[Law]
 
+    @model_validator(mode="after")
+    def _only_looks(self) -> Self:
+        """Looking something up happens after a crash, so it may never come to the place where an entry is saved."""
+        saves = _place(self.enter.after[-1])
+        if any(_place(s) == saves for s in [*self.look_up.before, *self.look_up.after, *self.look_up.leaving]):
+            raise ValueError("The way to look something up goes through the key that saves an entry")
+        return self
+
     def always_typed(self) -> dict[str, str]:
         """What is typed the same way every time, so a person approves it once for all entries."""
         kept = [s for s in [*self.enter.before, *self.enter.line, *self.enter.after] if s.text.strip() and s.width]
@@ -69,6 +78,10 @@ def well_named(way: Way) -> Way:
         ):
             text = text.replace(f'"{places[0]}"', f'"{name}"')
     return Way.model_validate_json(text)
+
+
+def _place(step: Step) -> tuple[str, str, int, int]:
+    return step.title, step.label, step.row, step.column
 
 
 def approved_ways(store: Store, workspace: str) -> list[Way]:
