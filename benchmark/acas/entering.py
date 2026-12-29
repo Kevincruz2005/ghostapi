@@ -37,7 +37,7 @@ from ghostapi.route import DoesNotFit, typed
 from ghostapi.store import Store, now
 from ghostapi.terminal import LineDropped, Screen, Terminal
 
-SEED = 60493817  # not used while anything was being developed
+SEED = 48210077  # not used while anything was being developed
 FAULTS = ["nothing", "a key is lost", "a key arrives twice", "the line drops while typing",
           "the line drops at the key that saves", "the printer loses the page"]  # fmt: skip
 GOODS = [("BRK-PAD", "Front brake pads", "1450.50"), ("LAB-HR", "Labour, fitting", "600.00"),
@@ -197,8 +197,6 @@ class ModelAlone:
                 if move.state == "restart":
                     line.hang_up()
                     continue
-                if move.state != "working":
-                    return move.state, wanted[REFERENCE], move.think
                 text, field = move.text, screen.field()
                 if text and field:
                     with suppress(DoesNotFit):  # then it is typed as it is
@@ -212,6 +210,9 @@ class ModelAlone:
                         line.send(KEYS[move.key])
                     else:  # a menu takes one letter at once, and the key would end up in the next field
                         moves.append("(The program went on at once, so the key was not sent.)")
+                if move.state != "working":  # its last key counts too, which is often the one that leaves the program
+                    line.look()
+                    return move.state, wanted[REFERENCE], move.think
                 if "Ok to Print" in screen.text():
                     time.sleep(2)  # so that the page is there with the next look
             return "person", wanted[REFERENCE], f"Not finished after {MOVES} moves"

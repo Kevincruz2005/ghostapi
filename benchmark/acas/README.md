@@ -18,8 +18,7 @@ and its `lpr` sent every print job to the port of the benchmark.
   and its last 25 moves, and decides every key. It gets what can be given away of GhostAPI: the same advice, a
   description of the field where the cursor waits, code that brings each value into the form and width of its field and
   drops a key that the program no longer waits for, the traps of ACAS that were found while GhostAPI was built, new
-  sessions whenever it wants one, and the order to check the books before it enters anything again. In trials it was
-  helped until it entered every invoice right when nothing went wrong.
+  sessions whenever it wants one, and the order to check the books before it enters anything again.
 
 ## The faults
 
@@ -33,6 +32,15 @@ so an invoice also meets what the one before left behind.
 is compared, also the two codes that the colleague names. An invoice is `right`, `wrong`, `twice` or `missing`, and
 next to that stands what the one who typed said about it: `done`, or `person` if they asked for one.
 
-The seed, the faults, the prompts and the number of invoices were fixed in a commit before the run whose results are
-published. A first run on other invoices did not count: GhostAPI had all 48 right, but the login to the model service ran
-out halfway through the other half, and a look at what was there showed that the model alone needed more help.
+## Results
+
+| | Right | Wrong | Twice | Missing | Tokens an invoice | Seconds an invoice |
+| --- | --- | --- | --- | --- | --- | --- |
+| **GhostAPI** | **48 of 48** | 0 | 0 | 0 | 0 | 10.5 |
+
+[`ghostapi.json`](ghostapi.json) has every invoice. The run used commit `23d97bf`, with invoices that were new to the
+project. GhostAPI had also entered all 48 of an earlier run right, on other new invoices.
+
+There is no score for the model alone yet. It did far worse in both runs, but part of that was the fault of this
+benchmark: the login to the model service ran out in the first, and in the second its last key was not typed if it came
+together with the word "done". Both are fixed, and the next run uses new invoices for both.
