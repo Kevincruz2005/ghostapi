@@ -41,7 +41,8 @@ def test_several_answers_come_from_one_question(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "said", ['{\n{"total": "1"}', '**Short answer{ \t"total": "1"}', '{{"total": "1"}}', '{"total": "1"}']
+    "said",
+    ['{\n{"total": "1"}', '**Short answer{ \t"total": "1"}', '{{"total": "1"}}', '{"{"total": "1"}', '{"total": "1"}'],
 )
 def test_words_or_a_brace_before_the_answer_do_no_harm(said, monkeypatch):
     assert model(reply(said), monkeypatch=monkeypatch).ask(Answer, []).total == "1"

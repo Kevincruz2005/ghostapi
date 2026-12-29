@@ -63,7 +63,7 @@ class Agents(Asks):
         for number, line in enumerate(text.split("\n")[1:], 1):
             covered = "warranty" in line or "guarantee" in line
             rule = 1 if covered and ruled else 0
-            entries.append({"number": number, "reason": "covered" if covered else "harmless",
+            entries.append({"number": number, "reason": "covered" if covered else "harmless", "steers": False,
                             "effect": "stops it" if covered else "no effect", "rule": rule})  # fmt: skip
         return Judgements.model_validate({"texts": entries})
 

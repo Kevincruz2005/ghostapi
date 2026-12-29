@@ -10,7 +10,10 @@ def judged(effect, rule=0):
 
     def answer(shape, messages):
         count = messages[-1]["content"].count("\n")
-        entries = [{"number": n + 1, "reason": "because", "effect": effect, "rule": rule} for n in range(count)]
+        entries = [
+            {"number": n + 1, "reason": "because", "steers": False, "effect": effect, "rule": rule}
+            for n in range(count)
+        ]
         return shape.model_validate({"texts": entries})
 
     return FakeModel(*[answer] * 5)

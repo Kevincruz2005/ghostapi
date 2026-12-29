@@ -67,7 +67,7 @@ def strict(schema: dict[str, Any]) -> dict[str, Any]:
 def only_object(text: str) -> Any:
     """The one JSON object in an answer. Some services let a few words or a doubled brace slip in before it."""
     start = text.index("{")
-    while text[start + 1 :].lstrip().startswith("{"):  # no object begins with another one
+    while text[start + 1 :].lstrip(' \t\r\n"').startswith("{"):  # no object begins with another one
         start = text.index("{", start + 1)
     found, end = json.JSONDecoder().raw_decode(text, start)
     if "{" in text[end:]:
