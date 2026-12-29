@@ -143,10 +143,11 @@ class Company:
 class GhostAPI:
     """Types the way it learned before on a practice copy."""
 
-    def __init__(self, company: Company, way: dict[str, Any]):
-        store = Store()
-        store.add("workspace", id="w", created=now())
-        store.add("way", workspace="w", program="acas", document="invoice", learned=way, created=now(), approved=1)
+    def __init__(self, company: Company, way: dict[str, Any], store: Store | None = None):
+        self.store = store = store or Store()
+        if not store.one("workspace", id="w"):
+            store.add("workspace", id="w", created=now())
+            store.add("way", workspace="w", program="acas", document="invoice", learned=way, created=now(), approved=1)
         self.typist = Typist(store, lambda _, watch: company.line(watch), lambda *_: 0, paper=PATIENCE)
         company.takes = lambda job: self.typist.takes_paper("w", job)
         self.tokens = 0

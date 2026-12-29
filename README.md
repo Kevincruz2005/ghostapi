@@ -39,6 +39,9 @@ at the key that saves, or the printer lost the page. ACAS's own file was the jud
 | **GhostAPI** | **48 of 48** | **0** | **0** | **10** |
 | The same model types alone | 16 of 48 | 14 | 197,864 | 178 |
 
+**Stopped at every key.** Then GhostAPI was stopped once before and once after every single key of an invoice: the line
+dropped, or GhostAPI itself was killed. **248 of 248 invoices were in the books exactly once, with every value right.**
+
 The model is always gpt-oss-120b, and the rules were committed before each run. [How reading was
 measured](benchmark), [how entering was measured](benchmark/acas).
 
@@ -154,6 +157,10 @@ Open <http://localhost:8000/#/desk> and try to get something wrong past it:
 
 For your own program, add a printer at `localhost:9100`. If it runs at a terminal, GhostAPI can also learn to type into it,
 and the Enter view appears. The docs at `localhost:8000/#/docs` show both, step by step.
+
+**Next: IBM mainframes.** They have the same problem on a larger scale: text screens, printouts and no easy API. They speak
+another terminal language, 3270, so GhostAPI needs a new connector for them. The learning, the checks and the proof on
+paper are meant to stay the same.
 
 ## Develop
 

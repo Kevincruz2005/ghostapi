@@ -10,6 +10,8 @@ What GhostAPI is made for, and what it leaves to a person.
 - A value that nothing else on the page confirms, such as an invoice number, can be wrong without anyone noticing. Each
   layout shows which values those are.
 - One print job is one document.
+- It takes for fixed wording what is the same on all pages it learns from. If every customer lives in the same town, it
+  cannot learn the address before a page with another town comes.
 - A new layout files on its own after a person has confirmed three of its pages, or ten if it has an amount that nothing
   else on the page confirms.
 
@@ -17,6 +19,8 @@ What GhostAPI is made for, and what it leaves to a person.
 
 - It types into programs with a text screen of 80 columns and 24 rows, not into windows.
 - It needs a practice copy of the program to learn on, and a reference field that is printed.
+- The terminal server has to end the last session before it opens a new one. Otherwise a session whose line has dropped
+  could still save something after GhostAPI has looked it up. The docs show how.
 - The program has to be able to print a document again from its number. That is how GhostAPI finds out what was saved.
 - A value that the program never prints cannot be proven, so a person looks at such an entry.
 - If something stays in doubt after three tries, a person gets it, with the reason and the last words on the screen.
