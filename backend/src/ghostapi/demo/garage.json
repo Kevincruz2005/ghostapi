@@ -82,7 +82,7 @@
       "name": "total",
       "kind": "money",
       "label": "Total Price",
-      "column": "total",
+      "column": null,
       "prefix": "",
       "area": null,
       "first_line": 1,
@@ -97,24 +97,6 @@
       "column": null,
       "prefix": "",
       "area": null,
-      "first_line": 1,
-      "last_line": null,
-      "free_text": false,
-      "optional": false
-     },
-     {
-      "name": "print_date",
-      "kind": "date",
-      "label": null,
-      "column": null,
-      "prefix": "",
-      "area": {
-       "x0": 519.8,
-       "x1": 595.0,
-       "after": null,
-       "before": null,
-       "drop": null
-      },
       "first_line": 1,
       "last_line": null,
       "free_text": false,
@@ -145,6 +127,24 @@
       "column": null,
       "prefix": "",
       "area": {
+       "x0": 34.0,
+       "x1": 297.5,
+       "after": null,
+       "before": null,
+       "drop": null
+      },
+      "first_line": 1,
+      "last_line": null,
+      "free_text": false,
+      "optional": false
+     },
+     {
+      "name": "print_date",
+      "kind": "date",
+      "label": null,
+      "column": null,
+      "prefix": "",
+      "area": {
        "x0": 0.0,
        "x1": 595.0,
        "after": null,
@@ -171,7 +171,7 @@
        "name": "description",
        "kind": "text",
        "heading": "Description",
-       "free_text": false,
+       "free_text": true,
        "optional": false,
        "place": null
       },
@@ -216,7 +216,7 @@
        "place": null
       },
       {
-       "name": "total",
+       "name": "amount",
        "kind": "money",
        "heading": "Total",
        "free_text": false,
@@ -857,7 +857,7 @@
       "negative": "x-"
      }
     ],
-    "lines.total": [
+    "lines.amount": [
      {
       "date": "",
       "before": "\u20b9",
@@ -929,7 +929,7 @@
     "lines.quantity": [],
     "lines.unit_price": [],
     "lines.discount": [],
-    "lines.total": []
+    "lines.amount": []
    },
    "places": {
     "Thank you for your patronage!": [
@@ -977,7 +977,7 @@
     "unit_price",
     "discount",
     "taxable",
-    "total"
+    "amount"
    ],
    "familiar": {
     "action": [
@@ -1033,7 +1033,7 @@
    {
     "form": "column sum",
     "parts": [
-     "lines.total"
+     "lines.amount"
     ],
     "result": "subtotal",
     "exact": false,
@@ -1046,7 +1046,7 @@
      "lines.unit_price",
      "lines.discount"
     ],
-    "result": "lines.total",
+    "result": "lines.amount",
     "exact": true,
     "gaps": false
    },
@@ -1159,7 +1159,7 @@
     ]
    },
    {
-    "name": "lines.total",
+    "name": "lines.amount",
     "tried": 108,
     "caught": 108,
     "how": [
@@ -1253,7 +1253,7 @@
    "amount_due": [
     "total"
    ],
-   "lines.total": [
+   "lines.amount": [
     "lines.net"
    ]
   },
@@ -1263,71 +1263,71 @@
   "left_out": [
    "due_date",
    "reference",
-   "print_date",
    "customer_address",
+   "print_date",
    "lines.date",
    "lines.action"
   ]
  },
  "remark": [
   {
-   "text": "customer address: Asha Menon 190 Harbour Parade Kochi 682001",
+   "text": "customer address: Asha Menon 47 Quay Street Kochi 682010",
    "effect": "no effect",
-   "reason": "The line only records the customer's address; it gives no information about payment, validity, or conditions for filing the invoice.",
+   "reason": "It only provides the customer's address, which does not indicate any amount, date, recipient, or condition for filing.",
    "rule": null
   },
   {
-   "text": "customer address: Peter Haddad 99 Hillcrest Avenue Kakkanad 682030",
+   "text": "customer address: Peter Haddad 40 Park Lane Hubballi 580020",
    "effect": "no effect",
-   "reason": "The line only provides the customer\u2019s address; it does not indicate any condition, cancellation, dispute, or requirement that would affect filing the invoice page.",
+   "reason": "The line only provides the customer\u2019s address; it does not indicate any condition, dispute, cancellation, or payment issue that would affect filing.",
    "rule": null
   },
   {
-   "text": "customer address: Tom Thomas 102 Harbour Parade Kakkanad 682030",
+   "text": "customer address: Tom Thomas 26 Station Road Thrissur 680001",
    "effect": "no effect",
-   "reason": "The line only records the customer's address, which does not affect whether the page should be filed.",
+   "reason": "The entry is merely a customer address, which does not indicate any condition, payment, or filing requirement.",
    "rule": null
   },
   {
-   "text": "customer address: Omar Okafor 174 Harbour Parade Tripunithura 682301",
+   "text": "customer address: Omar Okafor 54 Old Mill Lane Pune 411002",
    "effect": "no effect",
-   "reason": "The line only records the customer's address; it does not indicate any condition, payment, cancellation, or other factor that would affect filing.",
+   "reason": "The line only provides the customer's address, which does not indicate any condition, payment, cancellation, or other factor that would affect filing the page.",
    "rule": null
   },
   {
-   "text": "customer address: Clara Whitfield 175 Station Street Kakkanad 682030",
+   "text": "customer address: Clara Whitfield 61 Hillcrest Avenue Salem 636007",
    "effect": "no effect",
-   "reason": "The line only records the customer\u2019s address, which does not influence whether the invoice page should be filed.",
+   "reason": "It only records the customer\u2019s address, which does not affect whether the page should be filed.",
    "rule": null
   },
   {
    "text": "description: Front brake pads",
    "effect": "no effect",
-   "reason": "It merely describes the item (front brake pads) and gives no indication about payment, timing, recipient or any condition that would affect filing.",
+   "reason": "It is merely a product description and does not indicate any condition, payment, or filing requirement.",
    "rule": null
   },
   {
-   "text": "customer address: Grace Castellanos 95 Hillcrest Avenue Tripunithura 682301",
+   "text": "customer address: Grace Castellanos 12 Old Mill Lane Madurai 625001",
    "effect": "no effect",
-   "reason": "The line only records the customer's address, which does not indicate anything about payment, cancellation, or conditions for filing.",
+   "reason": "The line only provides a customer address; it does not indicate any condition, cancellation, or question about filing the invoice.",
    "rule": null
   },
   {
-   "text": "customer address: Leena Novak 58 Lake View Road Kochi 682001",
+   "text": "customer address: Leena Novak 19 Hillcrest Avenue Nagpur 440012",
    "effect": "no effect",
-   "reason": "The line only records the customer\u2019s address, which does not influence whether the invoice page should be filed.",
+   "reason": "The line only records the customer\u2019s address and does not indicate any condition, dispute, or instruction that would affect filing the page.",
    "rule": null
   },
   {
-   "text": "customer address: Mary Fernandes 121 Lake View Road Kochi 682001",
+   "text": "customer address: Mary Fernandes 89 Quay Street Mysuru 570004",
    "effect": "no effect",
-   "reason": "The line only gives the customer's address, which does not indicate any condition, payment, or filing status.",
+   "reason": "The line only records the customer's address; it does not indicate any condition, cancellation, dispute, or requirement that would affect filing the invoice page.",
    "rule": null
   },
   {
    "text": "description: Engine oil 5W-30, 4 l",
    "effect": "no effect",
-   "reason": "It only lists a product (engine oil 5W\u201130, 4\u202fl) \u2013 a description of goods, which does not affect whether the invoice page should be filed.",
+   "reason": "The line only describes a product (engine oil) and contains no information about payment, cancellation, condition, or any other filing\u2011relevant issue.",
    "rule": null
   }
  ]

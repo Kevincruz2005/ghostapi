@@ -15,14 +15,27 @@ import gnucash
 from gnucash import Account, GncNumeric, Session, SessionOpenMode
 from gnucash import gnucash_core_c as core
 from gnucash.gnucash_business import Customer, Entry, Invoice, TaxTable, TaxTableEntry
-from make_book import STREET, number
+from make_book import number
 
 DEMO = Path(__file__).parents[2] / "backend/src/ghostapi/demo"
 CUSTOMERS = json.loads((DEMO / "accounts.json").read_text())
+ADDRESSES = {  # as they are in ACAS
+    "Grace Castellanos": ("12 Old Mill Lane", "Madurai 625001"),
+    "Leena Novak": ("19 Hillcrest Avenue", "Nagpur 440012"),
+    "Tom Thomas": ("26 Station Road", "Thrissur 680001"),
+    "Nadia Rossi": ("33 Temple Street", "Mysuru 570004"),
+    "Peter Haddad": ("40 Park Lane", "Hubballi 580020"),
+    "Asha Menon": ("47 Quay Street", "Kochi 682010"),
+    "Omar Okafor": ("54 Old Mill Lane", "Pune 411002"),
+    "Clara Whitfield": ("61 Hillcrest Avenue", "Salem 636007"),
+    "Ravi Pillai": ("68 Station Road", "Madurai 625001"),
+    "Ines Moreau": ("75 Temple Street", "Nagpur 440012"),
+    "Jonas Lindqvist": ("82 Park Lane", "Thrissur 680001"),
+    "Mary Fernandes": ("89 Quay Street", "Mysuru 570004"),
+}
 GOODS = json.loads((DEMO / "goods.json").read_text())
 LAST_DAY = dt.date(2027, 1, 5)
 MOST_LINES = 4
-TOWNS = ["Kochi 682001", "Kochi 682016", "Aluva 683101", "Kakkanad 682030", "Tripunithura 682301"]
 
 
 def build(out: Path, count: int, seed: int) -> None:
@@ -47,9 +60,9 @@ def build(out: Path, count: int, seed: int) -> None:
         customer = Customer(book, code, rupee, name)
         address = customer.GetAddr()
         address.SetName(name)
-        home = random.Random(code)  # a customer lives at the same place in every book
-        address.SetAddr1(f"{home.randint(1, 240)} {home.choice(STREET)}")
-        address.SetAddr2(home.choice(TOWNS))
+        street, town = ADDRESSES[name]
+        address.SetAddr1(street)
+        address.SetAddr2(town)
         customers.append((code, name, customer))
 
     key = []
