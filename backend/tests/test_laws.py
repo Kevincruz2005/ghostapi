@@ -50,3 +50,11 @@ def test_long_sums_do_not_repeat_what_short_ones_say():
         reading(net=n, tax=t, total=s, due=s) for n, t, s in (("50.00", "9.00", "59.00"), ("81.00", "4.05", "85.05"))
     ]
     assert not {law for law in mine(pages) if len(law.parts) > 2}
+
+
+def test_two_taxes_that_are_always_equal_are_still_part_of_the_total():
+    pages = [
+        reading(net="100.00", cgst="2.50", sgst="2.50", total="105.00"),
+        reading(net="240.00", cgst="6.00", sgst="6.00", total="252.00"),
+    ]
+    assert says(*pages) == {"sgst = cgst", "total = cgst + net + sgst"}

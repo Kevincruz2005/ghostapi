@@ -168,7 +168,7 @@ def mine(readings: list[Reading]) -> list[Law]:
     for law in chain(guesses(), long_sums()):
         terms = {law.result, *(p.removeprefix("-") for p in law.parts)}
         if len(law.parts) == LONG and law.form == "plus":
-            if any(f.form in ("same", "plus") and {f.result, *f.parts} <= terms for f in found):
+            if any(_covers(f, law, terms) for f in found):
                 continue  # only says again what shorter sums say already
             if not any(all(one.get(n) for n in terms) for one, _ in pages):
                 continue
@@ -192,6 +192,15 @@ def mine(readings: list[Reading]) -> list[Law]:
         for law in found
     ]
     return found + _date_order(readings) + _repeats(readings)
+
+
+def _covers(shorter: Law, law: Law, terms: set[str]) -> bool:
+    names = {shorter.result, *shorter.parts}
+    if (
+        shorter.form == "same"
+    ):  # two equal taxes, both added, still make a new sum. Only when they cancel out they do not
+        return names <= terms and not names <= set(law.parts)
+    return shorter.form == "plus" and names <= terms
 
 
 def _holds_with_gaps(law: Law, pages: list[tuple[Numbers, list[Numbers]]]) -> bool:
