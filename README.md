@@ -1,65 +1,28 @@
 # GhostAPI
 
-**An API for software that can only print.**
+**An API for software that never had one. It reads what an old program prints, types into its screens, and believes only
+the paper.**
 
-Hospitals, garages and town halls still run programs from another age. They have no API and no export, so people read
-their printouts and type them into the next system. But every one of those programs can print.
+Hospitals, garages and town halls still run on programs from another age. They have no API and no export, so people read
+printouts and type them into the next system, and type the next system's data back in by hand.
 
-GhostAPI is a network printer. A program prints to it, and out comes a typed, checked record that is filed once and can
-be queried like any other API. The old program is not changed and does not notice.
+GhostAPI gives such a program both halves of an API, and nothing in the program is changed:
 
-![A printed invoice on green-bar paper. Every value is violet, and a doubtful remark is underlined in red.](.github/desk.png)
+- **`GET`**: GhostAPI is a network printer. The program prints, and out comes a typed, checked record.
+- **`POST`**: GhostAPI types at the program's terminal. An entry counts only when the program has printed it and every
+  value on the paper is the one that was sent.
 
-## What makes it different
+| It types into an accounting system that goes back to 1976 | The program's own printout is the proof |
+| --- | --- |
+| ![A green text terminal of the COBOL program ACAS, half filled in by GhostAPI](.github/typing.png) | ![The invoice that ACAS printed, stamped Entered. The line had dropped right after the key that saves.](.github/proof.png) |
 
-**Every word is accounted for.** A page counts as read only if each word on it is explained exactly once, as part of the
-form or as a typed value that prints back to the same characters. One word left over, and nothing is filed.
+In the pictures the line was cut right after the key that saves. GhostAPI did not guess. It asked the program itself,
+found the invoice, and did not type it twice.
 
-**Agents learn, code reads.** Two agents describe a new layout from three pages, and a third checks their work by eye.
-After that, code reads every page without asking a model. Nothing an agent writes is ever run as a program.
+## Measured on software this project did not write
 
-**It finds the arithmetic by itself.** Nobody tells it that net plus tax is the total. It tries small equations on the
-first pages, keeps those that always hold, and stops any later page that breaks one.
-
-**It knows what it would not notice.** For each layout it changes one digit at a time and records which changes would get
-through. A layout whose amounts could be changed unnoticed is not accepted.
-
-**It keeps every meaning that is still possible.** 03/04/26 is April or March. Both stay open until a page such as
-25/04/26 settles it, and until then the page is held.
-
-**One decision can become a rule.** Decide once about a remark, and an agent suggests a rule for all that mean the same.
-It is tried on every earlier page and on saved tests first, and it can never undo what a person decided.
-
-## How a page travels
-
-```mermaid
-flowchart LR
-  P[Old program] -- prints --> C[Printer<br/>text, PostScript, PDF]
-  C --> R{Does a layout<br/>explain every word?}
-  R -- no --> L[Agents learn it<br/>from three pages] --> R
-  R -- yes --> K{Do sums, dates<br/>and customer fit?}
-  K -- no --> H[Held for a person,<br/>with the reason]
-  K -- yes --> A{Does a remark<br/>change anything?}
-  A -- unclear --> H
-  A -- no --> F[Filed once]
-  H -- decision --> F
-  H -. rule .-> A
-  F --> Q[Typed API<br/>and MCP server]
-```
-
-| Who | Does what | Cannot |
-| --- | --- | --- |
-| Writers A and B | say what the values on a new page mean | say where they are, or run code |
-| Tester (code) | tries the layout on every sample and reports each unexplained word | let a word go |
-| Checker | reads the same pages by eye, without seeing the layout | see or change the layout |
-| Remark reader | judges texts that nobody has judged before | see amounts, or release a page that code has stopped |
-| Rule writer | turns one decision into a rule | switch a rule on |
-
-## Results
-
-1,200 pages printed by GnuCash 5.17, software this project did not write, from three books that were new to GhostAPI.
-Many were changed after printing: a total, a line amount, an added line, an unknown customer. The remarks were written by
-other models, and the rules were committed before the run.
+**Reading.** 1,200 pages printed by [GnuCash](https://www.gnucash.org), from books that were new to GhostAPI. Many were
+changed after printing: a total, a line amount, an added line, an unknown customer.
 
 | | Wrong posts | Good pages held | Tokens a page | Seconds a page |
 | --- | --- | --- | --- | --- |
@@ -67,11 +30,108 @@ other models, and the rules were committed before the run.
 | One model reads every page | 25 | 15 of 480 | 2,174 | 3.5 |
 | One model, then sum and customer checks | 9 | 31 of 480 | 2,174 | 3.5 |
 
-All arms use the same model, gpt-oss-120b. [How it was measured](benchmark), with the five earlier runs that went worse,
-what each of them led to, and why zero is not a promise.
+**Entering.** 48 new invoices typed into [ACAS](https://sourceforge.net/projects/acas/), an accounting system in COBOL. For
+five of every six something went wrong on the way: a key was lost, a key arrived twice, the line dropped while typing or
+at the key that saves, or the printer lost the page. ACAS's own file was the judge, value by value.
 
-Nothing is tied to invoices or to English. A German delivery note and a lab report without any sums are learned the same
-way, and all 40 new pages of each came out right.
+| | In the books exactly once, every value right | Tokens an invoice |
+| --- | --- | --- |
+| **GhostAPI** | **48 of 48** | **0** |
+
+The model is always gpt-oss-120b, and the rules were committed before each run. [How reading was
+measured](benchmark), [how entering was measured](benchmark/acas).
+
+## What is new here
+
+**Agents learn, code works.** Agents look at a new page or a new screen once and say what things mean. From then on code
+reads every page and presses every key. A model is asked only about a remark that nobody has judged before. So the
+thousandth invoice costs no tokens to enter, and it goes the same way as the first.
+
+**The paper is the witness.** A message on a screen can be wrong, and an old program can lose what it just confirmed.
+GhostAPI writes a reference that no other entry has, and compares the whole printout with what was asked: every value,
+every line, every sum.
+
+**Exactly once, even after a crash.** The state is on disk before the key that saves. After a dropped line GhostAPI
+looks up what the program really has before it types again. The same `idempotency-key` is always the same entry.
+
+**Every word is accounted for.** A page counts as read only if each word on it is explained exactly once. One word left
+over, and nothing is filed.
+
+**It finds the arithmetic by itself.** Nobody says that net plus tax is the total. GhostAPI tries small equations on the
+first pages, keeps those that always hold, and stops any later page that breaks one.
+
+**It tests itself before you trust it.** For each layout it changes one digit at a time and records which changes would
+get through. What was learned for typing has to work for new examples on a practice copy, and then a person approves it.
+
+**One decision can become a rule.** Decide once about a remark, and an agent suggests a rule for all that mean the same.
+It is tried on every earlier page first, and it can never undo what a person decided.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Apps and<br/>AI agents] -- "POST<br/>or MCP" --> E[Type and check<br/>every field]
+  E -- keys --> O[(Old program,<br/>unchanged)]
+  O -- print job --> R[Explain every word,<br/>check sums and dates]
+  R --> V{Does the paper<br/>show what<br/>was sent?}
+  V -- yes --> F[Filed once:<br/>GET, MCP, webhook]
+  V -- no --> H[A person<br/>decides]
+  V -- not sure --> Q[Look up what<br/>the program has]
+  Q -- keys --> O
+  X[/Agents, once:<br/>the way through<br/>the screens/] -.-> E
+  L[/Agents, once:<br/>the layout<br/>of the page/] -.-> R
+```
+
+Solid lines run every time, in code. Dotted lines are learned once, by agents. Pages that people print themselves take
+the same path: if every word is explained and the sums, the dates, the customer and the remarks are in order, the page
+is filed. Otherwise a person sees it, with the reason marked on the paper.
+
+Every agent has one narrow job, and none of them can release what code has stopped.
+
+| Who | Does what | Cannot |
+| --- | --- | --- |
+| Layout writers A and B | say what the values on a new page mean | say where they are, or run code |
+| Checker | reads the same pages by eye, without seeing the layout | see or change the layout |
+| Explorer | says what each field of a new screen asks for, on a practice copy | touch the real books |
+| Remark reader | judges texts that nobody has judged before | see amounts, or release a page |
+| Rule writer | turns one decision into a rule | switch a rule on |
+| Code | finds positions, widths, forms, sums and the key that saves; reads, types, checks | let one word go unexplained |
+
+Nothing an agent writes is ever run as a program. Text on a page that gives orders to an AI is held for a person.
+
+### Check it yourself
+
+| Claim | Code | Test |
+| --- | --- | --- |
+| Every word is explained exactly once | [`reader.py`](backend/src/ghostapi/reader.py) | [`test_reader.py`](backend/tests/test_reader.py) |
+| Finds its own arithmetic | [`laws.py`](backend/src/ghostapi/laws.py) | [`test_laws.py`](backend/tests/test_laws.py) |
+| Attacks its own layouts | [`attack.py`](backend/src/ghostapi/attack.py) | [`test_attack.py`](backend/tests/test_attack.py) |
+| Learns the way through unknown screens | [`explore.py`](backend/src/ghostapi/explore.py), [`practice.py`](backend/src/ghostapi/practice.py) | [`test_practice.py`](backend/tests/test_practice.py) |
+| Never enters twice, whenever the line drops | [`enter.py`](backend/src/ghostapi/enter.py) | [`test_enter.py`](backend/tests/test_enter.py) |
+| Proves an entry with the printout | [`proof.py`](backend/src/ghostapi/proof.py) | [`test_enter.py`](backend/tests/test_enter.py) |
+| Holds remarks that give orders | [`remarks.py`](backend/src/ghostapi/remarks.py) | [`test_remarks.py`](backend/tests/test_remarks.py) |
+| Offers typed tools to AI agents | [`mcp.py`](backend/src/ghostapi/mcp.py) | [`test_mcp.py`](backend/tests/test_mcp.py), [`test_program.py`](backend/tests/test_program.py) |
+
+The tests need no model and no old program. They bring [a small one](backend/tests/old_program.py) with the same traps: it
+loses its count in a crash, complains and prints the wrong invoice, and prints pages of invoices that do not exist.
+
+## Use it
+
+Ask for what was printed, or have something entered:
+
+```sh
+curl "localhost:8000/v1/invoice?invoice_date_from=2026-04-01" -H "Authorization: Bearer $TOKEN"
+curl localhost:8000/v1/invoice -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: order-70812" --json @invoice.json
+```
+
+Or let an AI agent do both. It gets typed tools such as `find_invoice` and `enter_invoice`:
+
+```sh
+claude mcp add --transport http ghostapi http://localhost:8000/mcp/ --header "Authorization: Bearer $TOKEN"
+```
+
+`localhost:8000/v1/openapi.json` describes the API that was learned. With `GHOSTAPI_DELIVER_TO`, every filed record is also
+sent on to another system, signed, and tried again until it arrives.
 
 ## Try it
 
@@ -81,26 +141,18 @@ docker build -t ghostapi .
 docker run --env-file .env -p 8000:8000 -p 9100:9100 -v ghostapi:/data ghostapi
 ```
 
-Open <http://localhost:8000/#/desk>. The desk comes with two programs whose layouts were already learned: MediBill, a stand-in
-for a billing program from the nineties, and invoices that GnuCash 5.17 really printed. Change a total, slip in a line or
-install MediBill's update, and see what happens.
+![A printed bill on green-bar paper. Every value is violet, and a doubtful remark is underlined in red.](.github/desk.png)
 
-To use your own program, set `GHOSTAPI_PRINTER_TOKEN` in `.env` and add a generic PostScript or text printer at
-`localhost:9100`. What it receives is at `localhost:8000/#/open/YOUR-TOKEN`. Agents learn the layout from the first three
-pages. Once you have confirmed three pages that raise no other doubt, the rest are filed on their own. A new customer is
-confirmed once, or comes from a list in `GHOSTAPI_CUSTOMERS`.
+Open <http://localhost:8000/#/desk> and try to get something wrong past it:
 
-The docs at `localhost:8000/#/docs` say more about all of this.
+1. Print a bill from MediBill, a stand-in for a billing program from the nineties. It is filed in a moment.
+2. Change the printed total, slip in a line, or add a remark that gives orders to the AI. Each page is held, with the
+   reason underlined on the paper.
+3. Install MediBill's update, which moves and renames everything, and print three bills. The agents learn the new layout
+   in about half a minute, and nobody writes a mapping.
 
-Set `GHOSTAPI_DELIVER_TO` to have every filed record sent on to another system. It is signed, carries a key that stays the
-same on every try, and is tried until it arrives. Or ask for the records yourself, or let an AI agent ask over MCP:
-
-```sh
-curl "localhost:8000/v1/invoice?invoice_date_from=2026-04-01" -H "Authorization: Bearer $TOKEN"
-claude mcp add --transport http printed-records http://localhost:8000/mcp/ --header "Authorization: Bearer $TOKEN"
-```
-
-The API view shows both commands with your own token.
+For your own program, add a printer at `localhost:9100`. If it runs at a terminal, GhostAPI can also learn to type into it,
+and the Enter view appears. The docs at `localhost:8000/#/docs` show both, step by step.
 
 ## Develop
 
@@ -111,25 +163,20 @@ cd frontend && pnpm install && pnpm dev
 
 | Folder | What is in it |
 | --- | --- |
-| [`backend`](backend/src/ghostapi) | Python 3.12, FastAPI, SQLite. `reader.py` runs layouts, `learn.py` holds the agents, `laws.py` finds the arithmetic, `attack.py` looks for what would go unnoticed, `service.py` follows a page from printing to filing, `mcp.py` answers agents |
-| [`frontend`](frontend/src) | React and TypeScript. `Sheet.tsx` draws the page, `old/` is MediBill |
-| [`benchmark`](benchmark) | GnuCash corpus, scoring and rules |
+| [`backend`](backend/src/ghostapi) | Python 3.12, FastAPI, SQLite. `service.py` follows a page from printing to filing, `enter.py` an entry from the request to the proof |
+| [`frontend`](frontend/src) | React and TypeScript. `Sheet.tsx` draws the page, `EnterView.tsx` shows the terminal, `old/` is MediBill |
+| [`benchmark`](benchmark) | Both benchmarks with their rules and results, and the [scope](benchmark/scope.md) of GhostAPI |
 
 Checks: `uv run pytest`, `uv run pyright` and `uv run ruff check` in `backend`, `pnpm check` in `frontend`.
-
-## Limits
-
-- A page printed as a picture has no words to read. GhostAPI refuses it and does not guess.
-- Paper shows how things were when it was printed. Every record carries that time and never claims to be current.
-- A value that nothing else on the page confirms, such as an invoice number, can be wrong without anyone noticing. Each
-  layout shows which values those are.
-- MediBill was written for this project. The benchmark uses GnuCash, which was not.
 
 ## Built with
 
 [FastAPI](https://fastapi.tiangolo.com), [Pydantic](https://docs.pydantic.dev), [pdfplumber](https://github.com/jsvine/pdfplumber),
-[Ghostscript](https://www.ghostscript.com), the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk), [React](https://react.dev) and [Vite](https://vite.dev). Set in
-[Archivo](https://fonts.google.com/specimen/Archivo), [Courier Prime](https://quoteunquoteapps.com/courierprime) and
-[VT323](https://fonts.google.com/specimen/VT323). Test invoices were printed with [GnuCash](https://www.gnucash.org).
+[pyte](https://github.com/selectel/pyte), [Ghostscript](https://www.ghostscript.com), the
+[MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk), [React](https://react.dev) and
+[Vite](https://vite.dev). Set in [Archivo](https://fonts.google.com/specimen/Archivo),
+[Newsreader](https://fonts.google.com/specimen/Newsreader), [Courier Prime](https://quoteunquoteapps.com/courierprime) and
+[VT323](https://fonts.google.com/specimen/VT323). Measured with [GnuCash](https://www.gnucash.org) and with
+[ACAS](https://sourceforge.net/projects/acas/) by Vincent Bryan Coen, which is not part of this repository.
 
 MIT licence.
