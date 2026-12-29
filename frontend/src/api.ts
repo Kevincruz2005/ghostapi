@@ -111,6 +111,7 @@ export interface Way {
   document?: string;
   approved?: 0 | 1;
   accounts?: Record<string, string> | null; // only in the demo
+  example?: Invoice;
   links?: { page: Record<string, string[]>; line: Record<string, string[]> };
   always_typed?: Record<string, string>;
   most_lines?: number;

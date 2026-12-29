@@ -2,6 +2,7 @@ import { useState } from "react";
 import * as api from "./api.ts";
 import type { Desk } from "./api.ts";
 import { Banner } from "./Banner.tsx";
+import { programName } from "./words.ts";
 
 export function ApiView({ desk }: { desk: Desk }) {
   const kinds = [...new Set(desk.filed.map((f) => f.document))];
@@ -25,6 +26,8 @@ export function ApiView({ desk }: { desk: Desk }) {
   }
 
   const origin = api.BASE || location.origin;
+  const way = desk.way?.approved ? desk.way : null;
+  const example = Object.fromEntries(Object.entries(way?.example ?? {}).filter(([name]) => name !== "reference"));
   return (
     <div className="plain">
       <Banner colour="blue">
@@ -52,10 +55,25 @@ export function ApiView({ desk }: { desk: Desk }) {
             <pre>{`curl ${origin}${asked} \\\n  -H "Authorization: Bearer ${api.currentToken()}"`}</pre>
           </>
         )}
-        <h2>Let an AI agent ask</h2>
+        {way?.document && (
+          <>
+            <h2>Enter one {way.document}</h2>
+            <p>
+              This types it into {programName(way.program)}. Send the same key again to ask how it went: it is never
+              entered twice. <code>done</code> means that the program has printed it and the paper shows every value.
+            </p>
+            <pre>{`curl ${origin}/v1/${slug(way.document)} \\\n  -H "Authorization: Bearer ${api.currentToken()}" \\\n  -H "Idempotency-Key: order-70812" \\\n  --json '${JSON.stringify(example, null, 2)}'`}</pre>
+          </>
+        )}
+        <h2>Let an AI agent do it</h2>
         <p>
-          GhostAPI is also an MCP server. Each learned document is one search tool, and every answer says how many pages
-          are still held and therefore missing. In Claude Code, for example:
+          GhostAPI is also an MCP server. Each learned document is one search tool
+          {way?.document && (
+            <>
+              , and <code>{`enter_${way.document.replaceAll(" ", "_")}`}</code> types into {programName(way.program)}
+            </>
+          )}
+          . Every answer says how many pages are still held and therefore missing. In Claude Code, for example:
         </p>
         <pre>{`claude mcp add --transport http printed-records ${origin}/mcp/ \\\n  --header "Authorization: Bearer ${api.currentToken()}"`}</pre>
         <h2>Print to it from any computer</h2>
