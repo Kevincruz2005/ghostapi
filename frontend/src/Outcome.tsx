@@ -19,6 +19,8 @@ export function Outcome({ page, desk, act, busy }: Props) {
   const alike = desk.pages.filter(
     (p) => p.program === page.program && (p.status === "learning" || p.problems.some((x) => STRANGE.includes(x.kind))),
   ).length;
+  // The pages that a layout was learned from are read again one after the other.
+  const justLearned = desk.layouts.some((l) => l.program === page.program && l.created >= page.received);
 
   return (
     <section className="outcome" aria-label="What happened to this page" aria-live="polite">
@@ -38,7 +40,7 @@ export function Outcome({ page, desk, act, busy }: Props) {
           ))}
         </fieldset>
       ))}
-      {unread && alike < needed && !desk.agents_off && (
+      {unread && alike < needed && !justLearned && !desk.agents_off && (
         <p className="hint">
           Agents can learn a layout from {needed} pages. So far there {alike === 1 ? "is 1" : `are ${alike}`}, so print{" "}
           {needed - alike} more.
