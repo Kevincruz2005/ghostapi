@@ -3,6 +3,8 @@
 **An API for software that never had one. It reads what an old program prints, types into its screens, and believes only
 the paper.**
 
+**[Try the live demo](https://tryghostapi.vercel.app)** · **[Watch the 3-minute film](https://youtu.be/i20mf0_aRZY)**
+
 Garages, clinics and wholesalers still run on programs from another age. They work, so nobody dares to replace them. But
 they have no API, so somebody reads their printouts, types them into the next system, and types the next system's data back
 in by hand.
@@ -204,10 +206,11 @@ Checks: `uv run pytest`, `uv run pyright` and `uv run ruff check` in `backend`, 
 
 ## Built with
 
-[FastAPI](https://fastapi.tiangolo.com), [Pydantic](https://docs.pydantic.dev), [pdfplumber](https://github.com/jsvine/pdfplumber),
+[FastAPI](https://fastapi.tiangolo.com), [Uvicorn](https://www.uvicorn.org), [HTTPX](https://www.python-httpx.org), [Pydantic](https://docs.pydantic.dev), [pdfplumber](https://github.com/jsvine/pdfplumber),
 [pyte](https://github.com/selectel/pyte), [Ghostscript](https://www.ghostscript.com), the
 [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk), [React](https://react.dev) and
-[Vite](https://vite.dev). Set in [Archivo](https://fonts.google.com/specimen/Archivo),
+[Vite](https://vite.dev). The agents run on OpenAI's open model
+[gpt-oss-120b](https://github.com/openai/gpt-oss), served by Amazon Bedrock. Set in [Archivo](https://fonts.google.com/specimen/Archivo),
 [Newsreader](https://fonts.google.com/specimen/Newsreader), [Courier Prime](https://quoteunquoteapps.com/courierprime) and
 [VT323](https://fonts.google.com/specimen/VT323). Measured with [GnuCash](https://www.gnucash.org) and with
 [ACAS](https://sourceforge.net/projects/acas/) by Vincent Bryan Coen, which is not part of this repository.
